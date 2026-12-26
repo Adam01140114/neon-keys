@@ -398,11 +398,27 @@ export function buildWorld(scene) {
         // NOT swap width for depth.
         const turned = Math.abs(Math.abs(rot) - Math.PI / 2) < .01
         const bw = turned ? d : w, bd = turned ? w : d
-        const g = building(n, bw, bd, districtAt(x))
+        // AND THE BUILDING IS ACTUALLY TURNED. `rot` was worked out three lines up, written about
+        // at length, and then handed only to the SIGN - the building group itself was never
+        // rotated, so every shopfront in the town faced +z no matter which side of the block it
+        // stood on. Measured: 585 shops, 221 of them facing the nearest street. The comment above
+        // describes this exact bug as fixed; it was fixed for the sign and nothing else.
+        //
+        // The box is built unswapped and then turned, so the world footprint still comes out as
+        // bw x bd and matches the solid registered below - swapping AND rotating would turn it
+        // twice.
+        const g = building(n, w, d, districtAt(x))
+        g.rotation.y = rot
         g.position.set(x, 0, z)
         // what this building was told to be, so a check can compare it with what it actually
         // drew AND with the solid registered for it. The three are meant to be the same box.
-        g.userData.building = { w: bw, d: bd }
+        // TWO BOXES, AND THEY ARE NOT THE SAME BOX NOW THE GROUP TURNS. `building` is how it was
+        // built, in its own axes, which is what its children's positions are measured against.
+        // `footprint` is how it lands in the world after the quarter turn, which is what the
+        // solid below has to match. They were one field while nothing rotated, and a check that
+        // compared a child's LOCAL offset against the WORLD footprint was right by accident.
+        g.userData.building = { w, d }
+        g.userData.footprint = { w: bw, d: bd }
         scene.add(g)
         addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where

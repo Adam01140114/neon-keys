@@ -1696,6 +1696,76 @@ check('the phone controls are wired whether or not this is a phone', () => {
   return `${pads} pads; isTouch ends at line ${lineOf(end)}, the pads are wired at ${lineOf(wiring)}`
 })
 
+check('a stolen car is the colour of the car you stole', () => {
+  // HELD BY A COMMENT AND NOTHING ELSE until the sweep asked. car.js says it plainly: you used to
+  // get out of a blue hatchback, into a red one, and drive away in the blue one - every car in
+  // the game looked like your car, which undoes the point of there being different cars. Gut
+  // repaint() and 71 checks stayed green.
+  const blue = '#3f8fd8', red = '#d8484a'
+  const mesh = car.buildCar(blue, car.bodyOf('hatch'))
+  const painted = () => {
+    const seen = []
+    mesh.traverse(o => { if (o.userData && o.userData.paint && o.material) seen.push(String(o.material.color)) })
+    return seen
+  }
+  const before = painted()
+  ok(before.length > 0, 'nothing on the car is tagged as paintwork')
+  ok(before.every(c => c.toLowerCase() === blue), `a car built blue has ${before.filter(c => c.toLowerCase() !== blue).length} panels that are not`)
+  car.repaint(mesh, red)
+  const after = painted()
+  eq(after.length, before.length, 'repainting changed how many panels there are')
+  ok(after.every(c => c.toLowerCase() === red), `after a respray ${after.filter(c => c.toLowerCase() !== red).length} of ${after.length} panels are still the old colour`)
+  return `${after.length} painted panels, all of them resprayed`
+})
+
+check('a shopfront faces the street it is on', () => {
+  // Also held by a comment alone. world.js: the building model puts its glass, door and awning on
+  // its +z face, so the rotation has to be which way is OUT of the block - the first version used
+  // the same angle for the east and west rows and turned half the shops to face the yard. Awnings
+  // over an empty lawn, and a blank wall to everyone driving past.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let checked = 0, inward = 0, worst = null
+  scene.traverse(o => {
+    if (!o.userData || !o.userData.building) return
+    checked++
+    // which way the front points, from the rotation the builder gave it
+    const a = o.rotation.y
+    const fx = Math.sin(a), fz = Math.cos(a)
+    // and which way is out of this building's block
+    const bx = world.blockX(o.position.x), bz = world.blockZ(o.position.z)
+    const ox = o.position.x - bx, oz = o.position.z - bz
+    const len = Math.hypot(ox, oz)
+    if (len < 1) return                       // dead centre of a block: no outward to speak of
+    const facingOut = (fx * ox + fz * oz) / len
+    if (facingOut < .5) { inward++; worst = worst || `a building at ${o.position.x.toFixed(0)},${o.position.z.toFixed(0)} faces ${facingOut.toFixed(2)}` }
+  })
+  ok(checked > 1000, `only ${checked} buildings to check`)
+  eq(inward, 0, `${inward} of ${checked} buildings present their back to the street: ${worst}`)
+  return `${checked} buildings, every one facing out of its block`
+})
+
+check('every texture tiles', () => {
+  // The comment in pixels.js is worth reading: wrapping used to be set only when a repeat count
+  // was passed, and the ground slabs set their repeat afterwards - so on a clamped texture the
+  // single edge texel stretched across the whole plane. It renders perfectly happily as a flat
+  // grey road. Not an error, just the speckle silently gone, which is the hardest kind to notice.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const bad = []
+  let textured = 0
+  scene.traverse(o => {
+    const m = o.material
+    if (!m || !m.map) return
+    textured++
+    if (m.map.wrapS !== stub.THREE.RepeatWrapping || m.map.wrapT !== stub.THREE.RepeatWrapping)
+      bad.push(`${o.userData.ground || o.type} at ${o.position.x.toFixed(0)},${o.position.z.toFixed(0)}`)
+  })
+  ok(textured > 5, `only ${textured} textured surfaces in the whole town`)
+  eq(bad.length, 0, `${bad.length} of ${textured} textures do not tile: ${bad[0]}`)
+  return `${textured} textured surfaces, all of them tiling`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

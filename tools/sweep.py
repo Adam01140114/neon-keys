@@ -52,6 +52,14 @@ MUT = [
  ('dusk never comes',           'src/sky.js',    'export function skyAt(hour) {', 'export function skyAt(hour) {\n  hour = 12'),
  ('traffic tailgates',          'src/life.js',   'along < TRAFFIC.gap && side < 2.4', 'along < 0 && side < 2.4'),
  ('the lock-up is free',        'src/garage.js', 'export const LOCKUP = { cost: 9000 }', 'export const LOCKUP = { cost: 0 }'),
+ # drawn from the bug reports already written into the comments in src/ - each of these is a
+ # thing that went wrong once and was fixed. A SURVIVED line means the fix is held by a comment
+ # and nothing else, which is how it gets undone again.
+ ('a stolen car keeps your old colour', 'src/car.js', 'export function repaint(mesh, col, hp = 100) {', 'export function repaint(mesh, col, hp = 100) {\n  return'),
+ ('every shopfront faces the same way', 'src/world.js', "else { x += off; z += along; rot = Math.PI / 2 }", "else { x += off; z += along; rot = -Math.PI / 2 }"),
+ ('textures stop tiling',       'src/pixels.js', 't.wrapS = t.wrapT = T.RepeatWrapping', 't.wrapS = t.wrapT = T.ClampToEdgeWrapping'),
+ ('districts are scattered, not contiguous', 'src/world.js', 'const i = Math.floor((x + TOWN.width / 2) / span)', 'const i = Math.abs(Math.round(x / 37)) % DISTRICTS.length'),
+ ('the sea rescue drops you in the sea', 'src/main.js', 'me.v = me.vx = me.vz = 0', 'me.v = me.vx = me.vz = 0; me.z += 26; me.x += 26'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

@@ -7,19 +7,33 @@
 // It is deliberately DUMB. It draws nothing and asserts nothing; anything a check asks of it
 // gets a shape-correct answer and no behaviour. A stub that starts imitating three.js is a second
 // renderer to keep in step with the first, and the checks it passes stop meaning anything.
+// A COLOUR WITH COMPONENTS, because the game does arithmetic on them. paintDamage multiplies a
+// car's base colour down toward soot with setRGB(b.r * k, ...), so a Col that only remembers the
+// string it was handed cannot be driven through the code that matters - which is why a respray
+// could be deleted entirely and the suite stayed green. r, g and b are real now, and toString
+// renders them back to hex so a check can say "every panel is #d8484a".
 class Col {
-  constructor(c) { this.v = c }
-  clone() { return new Col(this.v) }
-  copy(o) { this.v = o.v; return this }
-  setHex(h) { this.v = h; return this }
-  set(c) { this.v = c; return this }
-  // A COLOUR THAT PRINTS AS ITSELF. Without this, String(mat.color) is "[object Object]" for
-  // every colour alike, and a tally of what the town wears comes back saying all 26 pedestrians
-  // are identical - which is exactly what it told me, convincingly, before I checked the stub
-  // rather than the game. A measuring instrument that reports equal for everything is worse than
-  // no instrument, so this one has to say what it holds.
-  toString() { return typeof this.v === 'number' ? '#' + this.v.toString(16).padStart(6, '0') : String(this.v) }
-  getHexString() { return String(this).replace('#', '') }
+  constructor(c) { this.set(c) }
+  set(c) {
+    if (c instanceof Col) return this.copy(c)
+    if (typeof c === 'number') { this.r = ((c >> 16) & 255) / 255; this.g = ((c >> 8) & 255) / 255; this.b = (c & 255) / 255; return this }
+    const h = String(c).replace('#', '')
+    const n = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16)
+    if (Number.isFinite(n)) { this.r = ((n >> 16) & 255) / 255; this.g = ((n >> 8) & 255) / 255; this.b = (n & 255) / 255 }
+    else { this.r = this.g = this.b = 1 }
+    return this
+  }
+  setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this }
+  setHex(h) { return this.set(h) }
+  copy(o) { this.r = o.r; this.g = o.g; this.b = o.b; return this }
+  clone() { const c = new Col(0); return c.copy(this) }
+  lerp(o, t) { this.r += (o.r - this.r) * t; this.g += (o.g - this.g) * t; this.b += (o.b - this.b) * t; return this }
+  getHexString() { return String(this).slice(1) }
+  get v() { return String(this) }                 // what older checks read
+  toString() {
+    const hex = x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0')
+    return '#' + hex(this.r) + hex(this.g) + hex(this.b)
+  }
 }
 class Vec {
   constructor() { this.x = this.y = this.z = 0 }
