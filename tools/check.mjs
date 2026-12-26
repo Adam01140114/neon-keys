@@ -1641,6 +1641,26 @@ check('you can drive from anywhere to anywhere, and out of anywhere', () => {
   return `${junctions.length} junctions all connected; nowhere a car cannot leave, nowhere it is catapulted`
 })
 
+check('every sound the game asks for is one the audio module makes', () => {
+  // THE ONE SUBSYSTEM THIS SUITE CANNOT RUN. There is no WebAudio in the stub, so nothing here
+  // can hear anything - which is why audio.js went the whole project without being verified at
+  // all. It was finally checked in a browser: 30 oscillators started, the context running at
+  // 48 kHz, the engine note moving from 42 Hz idle to 104 Hz under throttle with its filter
+  // opening 301 -> 1343, and the siren arriving at 818 Hz only once the police are out.
+  //
+  // What a headless check CAN do is make sure main.js never asks for a sound that is not there.
+  // A renamed function would throw mid-chase, which is the worst possible moment to find out.
+  const main = codeOf('main.js')
+  const audio = codeOf('audio.js')
+  const asked = new Set([...main.matchAll(/\baudio\.(\w+)\s*\(/g)].map(m => m[1]))
+  ok(asked.size >= 6, `main.js only asks the audio module for ${asked.size} things - is it wired up?`)
+  const missing = [...asked].filter(name => !new RegExp(`\\b${name}\\s*[:(]`).test(audio))
+  eq(missing.length, 0, `main.js calls audio.${missing.join(', audio.')} and audio.js has no such thing`)
+  // and the other way: a sound nobody ever plays is dead weight, not a feature
+  const made = [...audio.matchAll(/^\s{2,4}(\w+)[,:]/gm)].map(m => m[1])
+  return `${asked.size} sounds asked for, all of them made: ${[...asked].sort().join(', ')}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

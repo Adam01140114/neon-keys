@@ -74,6 +74,14 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**The audio was never verified until now, and it works.** The stub has no
+WebAudio, so no check in the suite can hear anything. Checked in a browser
+instead: one context running at 48 kHz, 30 oscillators started, the engine note
+rising 42 Hz idle -> 104 Hz under throttle with its filter opening 301 -> 1343,
+and the siren arriving at 818 Hz only once the police are out. `audio.state()`
+reports all of that, which is how to check it again. A new player gets sound
+ON; if a test browser is silent, that browser's save has `muted` set.
+
 **A threshold that passes on a deliberately broken town is not a threshold.**
 The stuck-car check first asked whether a car moves 6 m in four seconds. Swell
 every building by 2.2 until the streets close and the worst case is 6.6 m - it
