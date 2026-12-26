@@ -74,6 +74,14 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**A threshold that passes on a deliberately broken town is not a threshold.**
+The stuck-car check first asked whether a car moves 6 m in four seconds. Swell
+every building by 2.2 until the streets close and the worst case is 6.6 m - it
+passed. The real town's worst is 14.5 m, so the floor is 10 now; and the better
+assertion was the ceiling, because the broken town's BEST was 619.9 m, a car
+thrown across the island at three times its top speed. Pick a threshold from
+what the broken case actually produces, not from what sounds small.
+
 **The chase ladder, measured:** a stock hatch tops out at 33.0 m/s, a two star
 car at 33.7, a five star interceptor at 38.3, a full engine at 39.9. So a
 cruiser just beats you (corners and cover, not the throttle), an interceptor

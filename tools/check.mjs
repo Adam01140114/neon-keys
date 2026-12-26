@@ -1579,6 +1579,68 @@ check('the chase ladder: a cruiser just beats you, an interceptor beats you prop
   return `stock ${stock.toFixed(1)}, two stars ${slowest.toFixed(1)}, five stars ${fastest.toFixed(1)}, full engine ${full.toFixed(1)} m/s`
 })
 
+check('you can drive from anywhere to anywhere, and out of anywhere', () => {
+  // TWO WAYS A TOWN CAN BE UNFINISHABLE AND LOOK PERFECT. A chop shop drop is snapped to a
+  // junction anywhere on the island, so if the road network has an island of its own - a corner
+  // cut off by a beach - the game can hand out a job that cannot be driven to. And if there is a
+  // pocket the car cannot get out of, a player who parks in it is simply finished.
+  //
+  // Neither is visible in a screenshot and neither has ever happened here; both are cheap.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const T = world.TOWN
+
+  const junctions = []
+  for (let c = 0; c <= T.cols; c++) for (let r = 0; r <= T.rows; r++) {
+    const x = (c - T.cols / 2) * T.pitchX, z = (r - T.rows / 2) * T.pitchZ
+    if (world.surfaceAt(x, z) !== 'water') junctions.push({ x, z, c, r })
+  }
+  ok(junctions.length > 100, `only ${junctions.length} junctions on the island`)
+  const key = j => j.c + ',' + j.r
+  const at = new Map(junctions.map(j => [key(j), j]))
+  const dry = (a, b) => {
+    for (let i = 0; i <= 24; i++)
+      if (world.surfaceAt(a.x + (b.x - a.x) * i / 24, a.z + (b.z - a.z) * i / 24) === 'water') return false
+    return true
+  }
+  const seen = new Set([key(junctions[0])]), queue = [junctions[0]]
+  while (queue.length) {
+    const j = queue.pop()
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = at.get((j.c + dc) + ',' + (j.r + dr))
+      if (!n || seen.has(key(n)) || !dry(j, n)) continue
+      seen.add(key(n)); queue.push(n)
+    }
+  }
+  eq(junctions.length - seen.size, 0,
+     `${junctions.length - seen.size} junctions of ${junctions.length} cannot be driven to from the rest of the town`)
+
+  // and nowhere you can be parked that full throttle in all four directions will not leave
+  // SIX SECONDS OF FULL THROTTLE, FROM EVERYWHERE, IN FOUR DIRECTIONS - and the interesting
+  // assertion turned out to be the ceiling, not the floor. Swelling every building by 2.2 until
+  // the streets close leaves a worst case of 6.6 m (the first draft's threshold was 6, so it
+  // passed) but a BEST of 619.9 m: overlapping collision boxes catapult a car across the island
+  // at three times its top speed. A car that outruns its own engine has been thrown, not driven.
+  car.setWalls(world.pushOut)
+  const FOR = 6, FLOOR = 10
+  const ceiling = car.DRIVE.topSpeed * FOR * 1.05
+  const stuck = [], flung = []
+  for (let x = -480; x <= 480; x += 37) for (let z = -240; z <= 240; z += 29) {
+    if (world.surfaceAt(x, z) === 'water') continue
+    let best = 0
+    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const c = { x, z, a, v: 0, vx: 0, vz: 0, body: 'hatch' }
+      for (let i = 0; i < 60 * FOR; i++) car.stepCar(c, { gas: 1, brake: 0, steer: 0, hand: false }, 1 / 60)
+      best = Math.max(best, Math.hypot(c.x - x, c.z - z))
+    }
+    if (best < FLOOR) stuck.push(`${x},${z} (${best.toFixed(1)} m in ${FOR} s)`)
+    if (best > ceiling) flung.push(`${x},${z} (${best.toFixed(0)} m in ${FOR} s, engine allows ${ceiling.toFixed(0)})`)
+  }
+  eq(stuck.length, 0, `${stuck.length} places a car cannot drive out of: ${stuck[0]}`)
+  eq(flung.length, 0, `${flung.length} places a car is thrown faster than it can drive: ${flung[0]}`)
+  return `${junctions.length} junctions all connected; nowhere a car cannot leave, nowhere it is catapulted`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
