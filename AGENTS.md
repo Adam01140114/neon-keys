@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Frames per second is a ceiling, not a measurement.** The game is vsynced, so
+a reading of 60 says only "not below 60" - it cannot tell plenty of headroom
+from only just coping, and both readings look identical. Sample frame TIMES
+over a couple of hundred frames and report the median, the 95th and the worst:
+the twenty-two headlights measured 16.6 / 18.5 / 19.8 ms against 16.6 / 18.8 /
+19.6 without them, which is noise, so they are free. A median of exactly 16.6
+is the vsync interval itself, so even that does not reveal headroom - it proves
+only that nothing regressed.
+
 **`gl.readPixels` after the frame returns zeros.** The drawing buffer is not
 preserved, so measuring brightness that way says the screen is black however
 bright it is. To compare two renders, take two full-resolution screenshots with
