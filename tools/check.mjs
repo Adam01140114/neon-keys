@@ -1335,7 +1335,30 @@ check('a sprint runs out', () => {
   ok(out && out.failed, `driving nowhere for ${(sprint.SPRINT.start * 4)} s never failed the sprint`)
   eq(g2.sprint, null, 'a failed sprint is still running')
   eq(mesh.visible, false, 'the gate is still on screen after the sprint ended')
-  return `${sprint.SPRINT.start} s to start, +${sprint.SPRINT.perGate} a gate, fails after ${(step * .5).toFixed(0)} s of nothing`
+
+  // AND YOU CAN HAVE ANOTHER GO. Played this by hand: started a sprint, took GATE 1 / 6, drove
+  // into a building, got WRECKED, walked to another car and pressed R again. One sprint per
+  // session would be the kind of thing nobody notices until the second run, and the checks above
+  // all end at the failure rather than asking what comes after it.
+  // NOR CAN YOU REROLL ONE YOU ARE LOSING. startSprint opens with `if (g.sprint) return false`,
+  // which is the whole reason a fresh clock cannot be bought by pressing R again at gate five.
+  // Found by a mutation that SURVIVED: pointing the new clock at the old one changes nothing,
+  // because the guard returns before the object is ever built. The mutation was unreachable, so
+  // the thing worth checking was the guard itself.
+  const live = { sprint: null, money: 0, t: 0 }
+  sprint.startSprint(live, { x: 0, z: 0 }, 0)
+  const clock = live.sprint.until
+  eq(sprint.startSprint(live, { x: 0, z: 0 }, 100), false,
+     'pressing R mid-sprint starts a new one, so a losing run can be rerolled')
+  eq(live.sprint.until, clock, 'a refused restart moved the clock of the sprint already running')
+
+  const again = sprint.startSprint(g2, { x: 0, z: 0 }, 300)
+  ok(again, 'a sprint cannot be started again after one has failed')
+  ok(g2.sprint && g2.sprint.until > 300,
+     'the second sprint starts on the first one\'s clock, so it is already over')
+  eq(sprint.sprintLeft(g2, 300).toFixed(0), String(sprint.SPRINT.start),
+     'the second sprint does not get a full clock')
+  return `${sprint.SPRINT.start} s to start, +${sprint.SPRINT.perGate} a gate, fails after ${(step * .5).toFixed(0)} s of nothing, and restarts`
 })
 
 check('there are police to run from', () => {
