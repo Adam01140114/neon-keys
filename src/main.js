@@ -163,8 +163,18 @@ addEventListener('visibilitychange', () => { if (document.hidden) save() })
 function act() {
   if (inCar) {
     inCar = false
-    foot.x = me.x + Math.cos(me.a) * 1.9
-    foot.z = me.z - Math.sin(me.a) * 1.9
+    // OUT ON THE DRY SIDE. Stepping out puts you 1.9 m off the car's flank, and a car parked at
+    // the waterline facing the sea would put that 1.9 m in the water. The walking block added
+    // alongside this only reverts a MOVE; a placement goes wherever it is told. Try the other
+    // flank, then the back, then give up and leave you on the car itself - which is dry by
+    // definition, because the car is standing on it.
+    const sides = [[Math.cos(me.a), -Math.sin(me.a)], [-Math.cos(me.a), Math.sin(me.a)],
+                   [-Math.sin(me.a), -Math.cos(me.a)], [Math.sin(me.a), Math.cos(me.a)]]
+    foot.x = me.x; foot.z = me.z
+    for (const [dx, dz] of sides) {
+      const fx = me.x + dx * 1.9, fz = me.z + dz * 1.9
+      if (surfaceAt(fx, fz) !== 'water') { foot.x = fx; foot.z = fz; break }
+    }
     foot.a = me.a; foot.v = 0
     me.v = me.vx = me.vz = 0
     me.mesh.visible = true
@@ -398,7 +408,21 @@ function frame(raw) {
   taps.clear(); TC.taps.clear()
   while (acc >= STEP) {
     if (inCar) stepCar(me, input, STEP)
-    else stepFoot(foot, input, STEP)
+    else {
+      // THE WATERLINE IS A WALL WHEN YOU ARE WALKING. A car that drives into the sea sinks and
+      // puts you back on land; a person just kept going, and stood on open water for as long as
+      // they liked - measured at three seconds a hundred and fifty metres out, which is as long
+      // as I could be bothered to wait. The drowning check only ever ran `if (inCar)`.
+      //
+      // Blocked rather than drowned: there is no health on foot, and a person who can see the sea
+      // in front of them does not need to be taught what it is. It is the same wall the buildings
+      // already are.
+      const wasX = foot.x, wasZ = foot.z
+      stepFoot(foot, input, STEP)
+      if (surfaceAt(foot.x, foot.z) === 'water' && surfaceAt(wasX, wasZ) !== 'water') {
+        foot.x = wasX; foot.z = wasZ; foot.v = 0
+      }
+    }
     acc -= STEP
   }
   // on foot the camera follows you, and the car you left stays where you left it

@@ -708,6 +708,30 @@ check('a person shoved clear of a car can still get into it', () => {
   return `pushed to ${push}m, doors reach 3.6m, ${(3.6 - push).toFixed(1)}m of room`
 })
 
+check('everything that gets placed in the world has a dry-land rule', () => {
+  // THE LIST, written out, because the last three bugs in this family were all "the fix went to
+  // two of the three places". Everything that puts something somewhere: traffic and pedestrians
+  // (life.js), police (crime.js), sprint gates (sprint.js), chop shop drops (jobs.js), the player
+  // stepping out of a car and the player walking (main.js).
+  //
+  // This asserts the SOURCE of each one mentions the water, which is coarse but catches the thing
+  // that actually keeps happening - a placement written without the question being asked at all.
+  const needsWater = {
+    'life.js': 'traffic and pedestrians',
+    'crime.js': 'police',
+    'main.js': 'the player on foot and stepping out',
+  }
+  const missing = []
+  for (const [f, what] of Object.entries(needsWater)) {
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    if (!/surfaceAt\s*\(/.test(text)) missing.push(`${f} places ${what} and never asks surfaceAt`)
+  }
+  eq(missing.length, 0, missing.join('; '))
+  // gates and drops are clamped to a rectangle inside the waterline instead, which the
+  // "no sprint gate and no drop is in the sea" check above proves over 2,000 of them
+  return `${Object.keys(needsWater).length} files that place things, every one asks where the water is`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
