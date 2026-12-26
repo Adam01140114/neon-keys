@@ -1,0 +1,124 @@
+// THE CAR: what it is made of, and how it drives.
+//
+// BUILT FROM BOXES, NOT FROM A SPRITE, and that is the one structural decision in this file.
+// The camera never rotates but a car does, constantly. A single pixel sprite would therefore need
+// one drawing per heading - the old top-down games shipped 16 or 32 of them per vehicle - and
+// every one would have to be redrawn by hand the moment a shape changed. A handful of boxes turns
+// correctly at any angle for free, and because the whole frame is resolved at 426x240 the result
+// arrives on screen already pixelated: the chunky silhouette, the hard colour steps and the two
+// visible faces come out of the renderer, not out of an art file. The reference's description
+// says the same thing in four words - "pixel art and 3D graphics".
+//
+// Flat materials, no specular, no smooth normals: a shaded gradient across a bonnet is what would
+// break the limited-palette look, so the lighting in view.js is deliberately weak and ambient-heavy.
+
+const T = window.THREE
+
+// Bodywork a Florida hire fleet would actually carry, plus the ones you steal for fun.
+export const PAINT = [
+  '#d8484a', '#e8973a', '#f0c93f', '#4aa35c', '#2f7fd8',
+  '#8a56c4', '#e7e3da', '#2b2f3a', '#28b4a8', '#e05a9a',
+]
+
+// One body shape for now - a hatchback. The sizes are metres and they matter: at 8 pixels per
+// metre a 4.2 m car is 34 pixels long on screen, which is about where the reference's cars sit
+// and is the smallest a car can be and still read as a particular car rather than a coloured
+// rectangle.
+export const CAR = { len: 4.2, wide: 1.9, high: 1.45 }
+
+function slab(group, x, y, z, w, h, d, col) {
+  const m = new T.Mesh(
+    new T.BoxGeometry(w, h, d),
+    new T.MeshLambertMaterial({ color: col, flatShading: true })
+  )
+  m.position.set(x, y, z)
+  group.add(m)
+  return m
+}
+
+export function buildCar(paint) {
+  const g = new T.Group()
+  const { len, wide, high } = CAR
+  const dark = '#1b2033'
+
+  // the body: a lower slab the full length, and a cabin set in and back, which is the whole
+  // silhouette of a car at this size - anything finer is lost before it reaches the screen
+  slab(g, 0, .42, 0, wide, .58, len, paint)
+  slab(g, 0, .92, -.25, wide - .34, .46, len * .48, paint)
+  // glass, as a single darker box slightly proud of the cabin so it catches the light differently
+  slab(g, 0, .95, -.3, wide - .26, .34, len * .40, '#2d4668')
+  // bumpers, picked out dark so the ends of the car are legible against the road
+  slab(g, 0, .34, len * .48, wide - .1, .26, .22, dark)
+  slab(g, 0, .34, -len * .48, wide - .1, .26, .22, dark)
+  // lights: two forward, two back. Four pixels each on screen, and they are what tells you which
+  // way a parked car is pointing before you are close enough to see its shape.
+  for (const s of [-1, 1]) {
+    slab(g,  s * (wide / 2 - .3), .52,  len * .47, .36, .18, .1, '#fff3c4')
+    slab(g,  s * (wide / 2 - .3), .52, -len * .47, .36, .18, .1, '#c9333a')
+  }
+  // wheels: dark blocks at the corners, just proud of the body
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    slab(g, sx * (wide / 2 - .06), .26, sz * (len * .31), .22, .5, .78, '#191d28')
+  }
+  return g
+}
+
+// ---------------------------------------------------------------------------------- how it drives
+//
+// Arcade, not a simulator. The reference is a game you throw a car around in, so this is tuned for
+// a car that turns in when you ask and slides when you ask too much, and never for realism.
+//
+// The model is deliberately the simplest one that produces a slide: a heading, a speed along that
+// heading, and a SEPARATE velocity vector that the heading drags toward itself at a rate called
+// GRIP. When grip is high the two stay locked and the car is on rails; when it drops - handbrake,
+// or simply too much speed through too much steering - the velocity keeps pointing where the car
+// used to be going, which IS the slide. One number, and the whole feel hangs off it.
+
+export const DRIVE = {
+  power: 15.5,      // m/s^2 at full throttle
+  brake: 26,        // m/s^2 on the brake
+  drag: .42,        // how quickly it coasts down
+  topSpeed: 33,     // about 74 mph
+  turn: 2.5,        // radians a second at the speed it turns best
+  grip: 7.4,        // how fast the velocity swings round to the heading
+  slideGrip: 1.9,   // and the same with the handbrake down
+  // A CAR THAT TURNS AS WELL AT 2 M/S AS AT 30 IS A CURSOR. Steering is scaled by a curve that
+  // peaks in the middle of the speed range: nothing at a standstill, most at a town speed, less
+  // flat out - which is what stops the car spinning on the spot at the top end.
+  turnAt: v => Math.min(1, v / 6) * (1 - .45 * Math.min(1, Math.max(0, (v - 12) / 24))),
+}
+
+export function newCar(x, z, heading = 0, paint = PAINT[0]) {
+  return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, mesh: null }
+}
+
+export function stepCar(c, input, dt) {
+  const { gas, brake, steer, hand } = input
+
+  // along-heading speed first
+  if (gas) c.v += DRIVE.power * gas * dt
+  if (brake) c.v -= DRIVE.brake * brake * dt
+  c.v -= c.v * DRIVE.drag * dt
+  c.v = Math.max(-DRIVE.topSpeed * .35, Math.min(DRIVE.topSpeed, c.v))
+  if (!gas && !brake && Math.abs(c.v) < .35) c.v = 0      // or it creeps for ever
+
+  // steering, which only exists while the car is actually moving
+  const dir = Math.sign(c.v) || 1
+  c.a += steer * DRIVE.turn * DRIVE.turnAt(Math.abs(c.v)) * dir * dt
+
+  // the heading's own velocity, and the real one being dragged toward it
+  const hx = Math.sin(c.a) * c.v, hz = Math.cos(c.a) * c.v
+  const grip = hand ? DRIVE.slideGrip : DRIVE.grip
+  const k = 1 - Math.exp(-grip * dt)                       // frame-rate independent approach
+  c.vx += (hx - c.vx) * k
+  c.vz += (hz - c.vz) * k
+  if (hand) c.v -= c.v * 1.1 * dt                          // the handbrake also scrubs speed off
+
+  c.x += c.vx * dt
+  c.z += c.vz * dt
+
+  // how far sideways the car is actually travelling - the number the tyre smoke and the sound
+  // will both want later, and the honest definition of "sliding"
+  c.slip = Math.abs(Math.sin(c.a) * c.vz - Math.cos(c.a) * c.vx)
+  return c
+}
