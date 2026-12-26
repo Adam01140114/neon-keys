@@ -74,6 +74,18 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**A lesson written only in a comment is a lesson waiting to be undone.** There
+are 47 comment blocks in `src/` recording a past bug. Five were turned into
+sweep mutations and FOUR survived - the fix was held by prose and nothing else.
+One of them was not being held at all: `rot` was computed for every building,
+written about at length, and handed only to the sign, so 62% of the town's
+shopfronts faced away from their street. If you fix something and write a
+paragraph about it, add a mutation to `tools/sweep.py` in the same breath.
+
+**If a thing cannot be checked where it lives, move it.** The sea rescue sat
+inside `main.js`, which the suite cannot import, so nothing held it. It is
+`world.js`'s `dryLandFrom(x, z)` now and the refactor was the fix.
+
 **It plays on a phone, checked at 812x375.** Portrait shows TURN YOUR PHONE;
 landscape gives the full screen as a steering pad split down the middle, with
 IN/OUT, SLIDE and MENU taking 248x52 - about 4% of the frame - and tapping
