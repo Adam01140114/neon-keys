@@ -17,6 +17,10 @@ Lucia, no Vice City. This is its own town.
 | start a street sprint | `R` |
 | handbrake / slide | `Space` |
 | in and out of a car | `E` |
+| the map | `Tab` |
+| the garage | `G` |
+| sound on and off | `M` |
+| menu, or back out of the map or garage | `Esc` |
 
 Get out, walk to any car — traffic, parked, or a police car — and press `E`.
 If somebody sees you take it you get a star, and the stars only cool down

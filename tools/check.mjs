@@ -2711,6 +2711,29 @@ check('no tuning constant is decoration', () => {
   return `${files.length} files scanned, every tuning key is read somewhere`
 })
 
+// A CONTROL NOBODY WROTE DOWN DOES NOT EXIST. The README's table listed driving, the sprint, the
+// handbrake and the door, and said nothing about Tab, G, M or Esc - so the map and the garage,
+// which are half of what there is to do here, were unreachable for anyone who had not read
+// main.js. Nothing failed; the game was simply smaller than it is. This project has now watched
+// documentation go quietly false three times in one session (two stale counts and this), so the
+// drift gets a check rather than another apology.
+check('every key the game binds is written down', () => {
+  const main = codeOf('main.js')
+  const bound = new Set()
+  for (const m of main.matchAll(/['"](Key([A-Z])|Space|Tab|Escape)['"]/g)) {
+    const k = m[2] ? m[2] : m[1]
+    bound.add(k === 'Escape' ? 'Esc' : k)
+  }
+  // the arrow keys are only ever preventDefault'd and steer alongside WASD; the README says so
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const table = readme.slice(readme.indexOf('| drive'), readme.indexOf('| drive') + 600)
+  const missing = [...bound].filter(k => !new RegExp('`[^`]*\\b' + k + '\\b[^`]*`').test(table))
+  eq(missing.length, 0,
+     `keys the game binds that the README's control table never mentions: ${missing.join(', ')}`)
+  ok(bound.size >= 8, `only ${bound.size} bound keys found, so this scan has stopped reading main.js`)
+  return `${bound.size} bound keys, all in the table`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
