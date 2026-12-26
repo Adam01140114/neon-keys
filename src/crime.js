@@ -16,6 +16,7 @@
 
 import { buildCar, newCar, stepCar, PAINT, CAR, DRIVE } from './car.js'
 import { mix, pick } from './pixels.js'
+import { shadowMat } from './props.js'
 import { TOWN } from './world.js'
 
 const T = window.THREE
@@ -67,8 +68,7 @@ export function buildPlayerWalker() {
     m.position.y = y; return m
   }
   g.add(mk(.5, .5, .36, '#2d3550', .25), mk(.58, .95, .42, '#f0e9d8', .95), mk(.46, .46, .44, '#e8b48c', 1.66))
-  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4),
-    new T.MeshBasicMaterial({ color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false }))
+  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)
   sh.rotation.x = -Math.PI / 2
   sh.rotation.z = -Math.atan2(.62, .78)
   sh.position.set(.62 * 2.2, .04, .78 * 2.2)

@@ -23,7 +23,9 @@ const T = window.THREE
 // beach shot, which is what pins the time of day at late afternoon.
 export const SUN = { x: .62, z: .78, long: 2.35 }
 
-const shadowMat = new T.MeshBasicMaterial({
+// EXPORTED because the day-night cycle fades every cast shadow in the world by setting the
+// opacity on this ONE object. A shadow needs a sun; at midnight there is nothing to cast one.
+export const shadowMat = new T.MeshBasicMaterial({
   color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false,
 })
 

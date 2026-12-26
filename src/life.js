@@ -14,6 +14,7 @@
 import { TOWN, highwayZ } from './world.js'
 import { buildCar, PAINT, CAR } from './car.js'
 import { mix, pick } from './pixels.js'
+import { shadowMat } from './props.js'
 
 const T = window.THREE
 
@@ -72,8 +73,9 @@ export function makeWalkers(scene) {
       new T.MeshLambertMaterial({ color: '#36405c', flatShading: true }))
     legs.position.y = .25
     // the same flat cast shadow every prop gets, so a person is lit like the palm beside them
-    const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4),
-      new T.MeshBasicMaterial({ color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false }))
+    // the SHARED shadow material, so a person's shadow fades with the palm's at dusk rather
+    // than hanging about on an unlit pavement
+    const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)
     sh.rotation.x = -Math.PI / 2
     sh.rotation.z = -Math.atan2(.62, .78)
     sh.position.set(.62 * 2.2, .04, .78 * 2.2)

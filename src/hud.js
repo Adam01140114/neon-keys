@@ -79,6 +79,13 @@ export function drawHud(hud, g) {
   x.fillRect(426 - w - 12, 6, w + 8, 16)
   text(x, money, 426 - w - 8, 10, '#f5d76e', 2)
 
+  // the time, under the money - small, because it is reference rather than a readout you watch
+  if (g.hour != null) {
+    const hh = Math.floor(g.hour), mm = Math.floor((g.hour % 1) * 60)
+    const clock = (hh < 10 ? '0' : '') + hh + ' ' + (mm < 10 ? '0' : '') + mm
+    text(x, clock, 426 - textWidth(clock, 1) - 8, 26, '#9aa6bd', 1)
+  }
+
   // ------------------------------------------------------------------- wanted stars, top centre
   // Five, always visible, dark when unlit - so you learn where they are before you ever earn one,
   // and the gap between 2 and 5 is legible at a glance rather than something you have to count.

@@ -1,0 +1,55 @@
+# Neon Keys
+
+A retro top-down crime driver, built to match the art direction of Grenzo's
+*"I Remade GTA 6 as a Retro Game"* (`youtube.com/watch?v=J1UWxP6eYUk`).
+
+The style is matched deliberately — a look is not owned. The trademarked
+furniture is not: no Grand Theft Auto branding, no Rockstar marks, no Jason and
+Lucia, no Vice City. This is its own town.
+
+## Play it
+
+    node tools/serve.mjs          # then open http://127.0.0.1:5599
+
+| | |
+|---|---|
+| drive | `W A S D` or the arrow keys |
+| handbrake / slide | `Space` |
+| in and out of a car | `E` |
+
+Get out, walk to any car — traffic, parked, or a police car — and press `E`.
+If somebody sees you take it you get a star, and the stars only cool down
+while nothing can see you.
+
+## How it is put together
+
+| file | |
+|---|---|
+| `src/view.js` | the 426x240 frame, the fixed 3/4 orthographic camera, and the pixel snap |
+| `src/pixels.js` | every texture, drawn into a canvas from a position hash — there are no art files |
+| `src/world.js` | the island, the street grid, the blocks and the buildings |
+| `src/props.js` | palms, lamps, hedges, neon, and the cast shadows |
+| `src/car.js` | the car's boxes, and the handling model |
+| `src/life.js` | traffic and pedestrians, as fixed pools |
+| `src/crime.js` | on foot, car theft, the wanted level, the police |
+| `src/sky.js` | the day–night cycle and the headlights |
+| `src/hud.js` | the HUD, on its own canvas, in a hand-built 3x5 font |
+| `tools/serve.mjs` | a dev server that cannot serve you a stale file |
+
+Everything in the world is a pure function of position. There is no
+`Math.random()` anywhere: drive away and come back and it is the same town, and
+two screenshots differ only by whatever changed between them — which is the
+only way an art direction can be judged.
+
+`PLAN.md` has the ten steps, what each frame of the reference established, and
+the reasoning behind the decisions that are not obvious.
+
+## What is done, and what is not
+
+Done: the look, driving, the island, the town, props and shadows, traffic and
+pedestrians, the HUD, on-foot, car theft, the wanted level, police pursuit, and
+the day–night cycle.
+
+Not done, and not pretended otherwise: missions, any way to earn the money the
+HUD displays, combat, boats and aircraft, collisions between the player and the
+world (you currently drive through buildings), sound, and saving.

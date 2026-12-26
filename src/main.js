@@ -12,6 +12,8 @@ import { buildWorld, TOWN, onRoad } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
+import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
+import { shadowMat } from './props.js'
 import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
 
 const T = window.THREE
@@ -31,6 +33,17 @@ const traffic = makeTraffic(scene)
 const walkers = makeWalkers(scene)
 const hud = makeHud()
 
+// --------------------------------------------------------------------------------- the daylight
+const applySky = makeSky(view, shadowMat)
+let hour = startHour
+// PINNED, for checks and screenshots. Without this a dev handle that sets the hour is overwritten
+// by the loop's own clock on the very next frame - the value changes, nothing on screen does, and
+// it looks exactly like a day-night cycle that is not wired up.
+let pinned = null
+// headlights on the player and on every police car: flat lit quads parented to the car, so they
+// turn with it for free and cost one transparent plane each
+const beam = makeBeam()
+
 // The player's state that the HUD reads. Money and wanted are stubs until step 8 puts police in -
 // the readouts are built now so the layout is settled before anything depends on it.
 const you = { money: 1250, wanted: 0, place: 'NEON KEYS' }
@@ -41,9 +54,11 @@ const PLACES = ['NORTH KEY', 'THE STRIP', 'OLD TOWN', 'SOUTH SHORE', 'MARINA']
 const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
 me.mesh = buildCar(me.paint)
 scene.add(me.mesh)
+me.mesh.add(beam)
 
 // ------------------------------------------------------------------------- on foot, and the law
 const police = makePolice(scene)
+for (const p of police) { p.beam = makeBeam(); p.g.add(p.beam) }
 const foot = { x: me.x, z: me.z, a: me.a, v: 0, g: buildPlayerWalker() }
 foot.g.visible = false
 scene.add(foot.g)
@@ -135,6 +150,12 @@ function frame(now) {
   stepWanted(G, dt)
   stepPolice(G, dt, now)
 
+  // the clock, and everything that hangs off it
+  hour = pinned ?? (startHour + now * (24 / DAY_SECONDS)) % 24
+  const sky = applySky(hour)
+  beam.material.opacity = inCar ? sky.night * .3 : 0
+  for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
+
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a
 
@@ -148,7 +169,7 @@ function frame(now) {
   // the place name comes from where you are, so the town reads as having districts
   const col = Math.floor((who.x + TOWN.width / 2) / TOWN.pitchX)
   you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
-  drawHud(hud, { money: you.money, wanted: G.wanted, place: you.place,
+  drawHud(hud, { money: you.money, wanted: G.wanted, place: you.place, hour,
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })
 }
 requestAnimationFrame(frame)
@@ -156,6 +177,7 @@ addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
 window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G,
+  setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
   act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
   drive: (secs, input) => {            // for checks: run the model without a browser frame

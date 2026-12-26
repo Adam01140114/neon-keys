@@ -1,0 +1,123 @@
+// THE DAY, AND THE NIGHT.
+//
+// The reference has a cycle and this is why it matters beyond atmosphere: a town called Neon Keys
+// has no neon until it gets dark. Every sign in props.js has been lit since step 5 and nobody
+// could tell, because at noon a lit box on a sunlit wall is just a box. The cycle is what turns
+// all of that on.
+//
+// FOUR THINGS MOVE and nothing else needs to:
+//   the sun's colour and strength        - warm and low, then nothing
+//   the ambient fill                     - daylight blue, then a deep blue that keeps shapes legible
+//   the clear colour behind the world    - which IS the sea, so the water changes with the sky
+//   the cast shadows                     - they fade out, because a shadow needs a sun
+//
+// WHAT DELIBERATELY DOES NOT MOVE: the neon, the street lamps and the lit shop windows. They are
+// MeshBasicMaterial, so no light touches them and they hold their exact colour at every hour. That
+// is the entire trick - they do not "come on" at dusk, everything around them goes down, and they
+// are simply what is left. It costs nothing and it is what real neon does.
+
+const T = window.THREE
+
+// A key frame per part of the day. Hours are game hours; the cycle interpolates between them.
+const KEYS = [
+  { h: 0,  sun: [0x16203c, .05], amb: [0x40527f, .54], sea: 0x0d2138, shade: .05 },
+  { h: 5,  sun: [0x2a3356, .10], amb: [0x4a5c8e, .56], sea: 0x143550, shade: .08 },
+  { h: 7,  sun: [0xffbb7a, .45], amb: [0x9fb6e0, .70], sea: 0x1a7a90, shade: .22 },
+  { h: 12, sun: [0xfff1cf, .58], amb: [0xbfd4ff, .85], sea: 0x179aa6, shade: .26 },
+  { h: 17, sun: [0xffd49a, .52], amb: [0xb6c8ee, .78], sea: 0x1a93a2, shade: .30 },
+  { h: 19, sun: [0xff9a5c, .34], amb: [0x8e9ad0, .60], sea: 0x2a6f86, shade: .20 },
+  { h: 20.5, sun: [0x6a4b7a, .14], amb: [0x55639c, .58], sea: 0x18485f, shade: .09 },
+  { h: 22, sun: [0x1c2648, .06], amb: [0x44568a, .56], sea: 0x0f2740, shade: .05 },
+  { h: 24, sun: [0x16203c, .05], amb: [0x40527f, .54], sea: 0x0d2138, shade: .05 },
+]
+
+const lerp = (a, b, t) => a + (b - a) * t
+function mixHex(a, b, t) {
+  const ar = a >> 16 & 255, ag = a >> 8 & 255, ab = a & 255
+  const br = b >> 16 & 255, bg = b >> 8 & 255, bb = b & 255
+  return (Math.round(lerp(ar, br, t)) << 16) | (Math.round(lerp(ag, bg, t)) << 8) | Math.round(lerp(ab, bb, t))
+}
+
+export function skyAt(hour) {
+  const h = ((hour % 24) + 24) % 24
+  let i = 0
+  while (i < KEYS.length - 2 && KEYS[i + 1].h <= h) i++
+  const a = KEYS[i], b = KEYS[i + 1]
+  const t = (h - a.h) / (b.h - a.h)
+  return {
+    sunCol: mixHex(a.sun[0], b.sun[0], t), sunPow: lerp(a.sun[1], b.sun[1], t),
+    ambCol: mixHex(a.amb[0], b.amb[0], t), ambPow: lerp(a.amb[1], b.amb[1], t),
+    sea: mixHex(a.sea, b.sea, t),
+    shade: lerp(a.shade, b.shade, t),
+    // HOW DARK IS IT, as one number other systems can ask. Headlights, the light bar's reach and
+    // the lit windows all want the same answer, and three systems each deciding for themselves
+    // when night starts is three systems that disagree at dusk.
+    night: Math.max(0, Math.min(1, (0.30 - lerp(a.sun[1], b.sun[1], t)) / 0.26)),
+  }
+}
+
+// THE CLOCK. A full day in DAY_SECONDS of real time. Eight minutes is short enough that a player
+// who sits still sees a sunset, and long enough that a drive across the island happens at one
+// time of day rather than three.
+export const DAY_SECONDS = 480
+export const startHour = 16.5          // late afternoon, where the reference's frames sit
+
+export function makeSky(view, shadowMat) {
+  const { scene, gl } = view
+  const sun = scene.children.find(o => o.isDirectionalLight)
+  const amb = scene.children.find(o => o.isAmbientLight)
+  return function apply(hour) {
+    const s = skyAt(hour)
+    sun.color.setHex(s.sunCol); sun.intensity = s.sunPow
+    amb.color.setHex(s.ambCol); amb.intensity = s.ambPow
+    gl.setClearColor(s.sea)
+    // the shared shadow material - one object, so every cast shadow in the world fades together
+    if (shadowMat) shadowMat.opacity = s.shade
+    return s
+  }
+}
+
+// HEADLIGHTS. A flat cone of light on the road in front of a car, drawn only when it is dark
+// enough to matter. Not a real light: twenty spotlights would cost more than the rest of the game
+// put together, and at this resolution a lit patch of road is indistinguishable from one.
+// The beam's SHAPE is a texture, not geometry: a trapezoid that fades out along its length and
+// off both sides. As a plain rectangle it reads as a tan mat laid on the road - the thing you
+// notice is the straight edge, and a light does not have one. Drawn at 16x32 so its own fade is
+// made of the same coarse steps as everything else rather than a smooth 8-bit ramp.
+function beamTex() {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 32
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false
+  for (let row = 0; row < 32; row++) {
+    const t = row / 31                       // 0 at the car, 1 at the far end
+    const halfW = 2.2 + t * 5.4              // the spread
+    const fade = (1 - t) * (1 - t)           // bright near, gone far
+    for (let col = 0; col < 16; col++) {
+      const d = Math.abs(col + .5 - 8) / halfW
+      if (d > 1) continue
+      const a = fade * (1 - d * d)
+      if (a < .02) continue
+      x.fillStyle = 'rgba(255,233,168,' + a.toFixed(3) + ')'
+      x.fillRect(col, row, 1, 1)
+    }
+  }
+  const t = new T.Texture(c)
+  t.magFilter = t.minFilter = T.NearestFilter
+  t.generateMipmaps = false
+  t.needsUpdate = true
+  return t
+}
+let BEAM_TEX = null
+
+export function makeBeam() {
+  if (!BEAM_TEX) BEAM_TEX = beamTex()
+  const g = new T.Mesh(
+    new T.PlaneGeometry(7.6, 12),
+    new T.MeshBasicMaterial({ map: BEAM_TEX, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })
+  )
+  g.rotation.x = -Math.PI / 2
+  g.position.set(0, .06, 7.0)         // ahead of the car, and CLEAR OF THE ROAD: at y=0 it sits
+  // exactly on the carriageway and z-fights with it, which draws as a torn wedge rather than a
+  // pool of light - the shape in the first night screenshot that looked like a bug in the mesh.
+  g.renderOrder = 2
+  return g
+}
