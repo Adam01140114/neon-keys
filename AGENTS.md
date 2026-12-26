@@ -195,6 +195,15 @@ that only reached full at zero distance, cars turning into an occupied lane,
 and cars spawning on top of live ones. Zero now, closest approach 5.62 m, and
 traffic still flows at 8.06 m/s.
 
+**A check that passes its own mutation test looks proven, and is not.** The
+mutation came from the same hand, in the same minute, carrying the same
+assumptions. "The colour names are written out once" was tested by hand against
+`'RED', 'ORANGE', 'YELLOW'` and shipped - then survived a sweep whose mutation
+wrote `'RED','ORANGE','YELLOW'`, no spaces, which the needle could not see.
+**A mutation written separately from the check is the only one that can
+disagree with it**, and that is the real argument for `tools/sweep.py` over a
+one-off test in a terminal, beyond its running every time.
+
 **A SURVIVED line means one of three things, and only one is worth a new
 check.** They look identical from the outside, so find out which before you
 write anything:
