@@ -230,6 +230,19 @@ export function stepTraffic(cars, player, dt, t) {
 
 // `cars` is every car that can shove somebody: the player's and the traffic. Optional, so the
 // checks can call this without building a town.
+// A PERSON AND A CAR CANNOT STAND IN THE SAME SQUARE METRE, and this is the player-on-foot half
+// of it. main.js used to hand-write the push - its own copy of the arithmetic separate() already
+// does, which is exactly the duplication this project keeps paying for. One call now, and a
+// function a check can reach, because main.js is not importable.
+export function shoveClearOfCars(p, lists) {
+  let moved = 0
+  for (const list of lists) for (const c of list) {
+    if (!c || c.live === false) continue
+    moved += separate(p, c, bumpRadius(c.body) + .5)
+  }
+  return moved
+}
+
 export function stepWalkers(ws, player, dt, t, cars) {
   const px = player.x, pz = player.z
   for (const w of ws) {

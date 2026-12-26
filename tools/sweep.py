@@ -60,6 +60,11 @@ MUT = [
  ('textures stop tiling',       'src/pixels.js', 't.wrapS = t.wrapT = T.RepeatWrapping', 't.wrapS = t.wrapT = T.ClampToEdgeWrapping'),
  ('districts are scattered, not contiguous', 'src/world.js', 'const i = Math.floor((x + TOWN.width / 2) / span)', 'const i = Math.abs(Math.round(x / 37)) % DISTRICTS.length'),
  ('the sea rescue drops you in the sea', 'src/world.js', 'for (let i = 0; i < 60 && surfaceAt(x, z) === \'water\'; i++) {', 'for (let i = 0; i < 0; i++) {'),
+ ('traffic is born too far to be seen', 'src/life.js', 'const ring = TRAFFIC.near * (.46 + (n % 100) / 220)', 'const ring = TRAFFIC.near * (.86 + (n % 100) / 220)'),
+ ('police re-find you the moment they arrive', 'src/crime.js', 'const c = g.seenAt || g.player', 'const c = g.player'),
+ ('a car drives through you on foot', 'src/life.js', 'moved += separate(p, c, bumpRadius(c.body) + .5)', 'moved += 0'),
+ ('you can walk into the sea',   'src/world.js', "surfaceAt(x, z) === 'water' && surfaceAt(wasX, wasZ) !== 'water'", 'false'),
+ ('the block pitch forgets the pavements', 'src/world.js', 'TOWN.pitchX = TOWN.block + TOWN.road + TOWN.pave * 2', 'TOWN.pitchX = TOWN.block + TOWN.road'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

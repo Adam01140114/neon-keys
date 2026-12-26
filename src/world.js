@@ -297,6 +297,16 @@ function addSolid(x, z, w, d) {
 // It walks in a step at a time until the ground answers something other than water, gives up at
 // the middle of the island (dry by construction), and then goes one street further so you are not
 // left standing on the waterline.
+// THE WATERLINE IS A WALL WHEN YOU ARE WALKING. A car that drives into the sea sinks and puts you
+// ashore; a person who walks in has nothing to stop them, and used to keep going until the land
+// was a long way behind. Takes where you were and where the step would put you, and refuses the
+// step if it would put you in the water. Lives here rather than in main.js because a check cannot
+// import main.js - see dryLandFrom below for the same story.
+export const stayAshore = (wasX, wasZ, x, z) =>
+  surfaceAt(x, z) === 'water' && surfaceAt(wasX, wasZ) !== 'water'
+    ? { x: wasX, z: wasZ, blocked: true }
+    : { x, z, blocked: false }
+
 export function dryLandFrom(x, z) {
   const stepX = Math.sign(x) || 1, stepZ = Math.sign(z) || 1
   for (let i = 0; i < 60 && surfaceAt(x, z) === 'water'; i++) {

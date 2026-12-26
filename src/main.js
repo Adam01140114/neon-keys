@@ -8,8 +8,8 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom } from './world.js'
-import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls } from './life.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
+import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
@@ -438,9 +438,9 @@ function frame(raw) {
       // already are.
       const wasX = foot.x, wasZ = foot.z
       stepFoot(foot, input, STEP)
-      if (surfaceAt(foot.x, foot.z) === 'water' && surfaceAt(wasX, wasZ) !== 'water') {
-        foot.x = wasX; foot.z = wasZ; foot.v = 0
-      }
+      const ashore = stayAshore(wasX, wasZ, foot.x, foot.z)
+      foot.x = ashore.x; foot.z = ashore.z
+      if (ashore.blocked) foot.v = 0
     }
     acc -= STEP
   }
@@ -459,19 +459,7 @@ function frame(raw) {
   // is the same thing the buildings already do to you. You get pushed aside, which at a junction
   // in traffic is quite enough to make standing in the road a bad idea.
   if (!inCar) {
-    for (const list of [traffic, police]) for (const c of list) {
-      if (!c.live) continue
-      const dx = foot.x - c.x, dz = foot.z - c.z
-      const d = Math.hypot(dx, dz)
-      // from the car's own size, like everything else now - a van moves you further than a hatch
-      const clear = bumpRadius(c.body) + .5
-      if (d > clear) continue
-      // dead centre has no direction to be pushed in, so pick one - see life.js for the same case
-      const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0
-      const push = clear - d
-      foot.x += ux * push
-      foot.z += uz * push
-    }
+    shoveClearOfCars(foot, [traffic, police])
   }
 
   // CARS MEET CARS. Resolved once a frame rather than inside the fixed step: a shunt is a one-off

@@ -1794,6 +1794,97 @@ check('the sea puts you back on dry land', () => {
   return `${tried} rescues from open sea, every one ending on dry land`
 })
 
+check('traffic is born close enough to drive into shot', () => {
+  // life.js records this one: the spawn ring was 0.72 to 0.99 of `near` - 86 to 119 m - and the
+  // frame is 85 by 48, so every car was born four frame-widths away and usually recycled before
+  // it ever came into view. Measured then: ZERO traffic within 50 m of the player after two and
+  // a half seconds of a full pool. Fixed, written up, and held by nothing.
+  const cars = lifeMod.makeTraffic({ add() {} })
+  const player = { x: 34, z: 0, v: 0 }
+  let near = 0, live = 0
+  for (let t = 0; t < 60 * 6; t++) {
+    lifeMod.stepTraffic(cars, player, 1 / 60, t * 0.013)
+    if (t < 60 * 2.5) continue                       // give the pool the same two and a half seconds
+    const L = cars.filter(c => c.live)
+    live = Math.max(live, L.length)
+    near = Math.max(near, L.filter(c => Math.hypot(c.x - player.x, c.z - player.z) < 50).length)
+  }
+  ok(live > 10, `only ${live} cars ever came alive`)
+  ok(near >= 2, `only ${near} cars ever came within 50 m of a standing player - the traffic is born out of shot`)
+  return `${live} cars alive, ${near} of them within 50 m of the player`
+})
+
+check('a chase can be lost by driving away', () => {
+  // crime.js records it: replacements used to spawn 95 m from the PLAYER, so they re-found you
+  // the instant they arrived and the heat could never cool. They aim at seenAt - where you were
+  // last seen - instead. Put g.player back in its place and the wanted level never falls, which
+  // is a game with no escape in it, and nothing in the suite had an opinion.
+  const cops = crime.makePolice({ add() {} }, 6)
+  const player = { x: 0, z: 0, v: 30 }
+  const g = { wanted: 3, peak: 3, cool: 0, police: cops, player, seenAt: { x: 0, z: 0 }, money: 0, t: 0 }
+  let cooled = -1
+  for (let t = 0; t < 60 * 90; t++) {
+    // drive away down a long street, which is what escaping is
+    player.z += 30 / 60
+    g.t = t / 60
+    crime.stepWanted(g, 1 / 60)
+    crime.stepPolice(g, 1 / 60, t / 60)
+    if (g.wanted === 0) { cooled = t / 60; break }
+  }
+  ok(cooled > 0, 'driving away for ninety seconds never lost the police - a chase with no escape')
+  ok(cooled > 5, `the heat fell off in ${cooled.toFixed(1)} s, which is not a chase`)
+  return `three stars shaken off after ${cooled.toFixed(0)} s of driving away`
+})
+
+check('you cannot walk into the sea, and a car cannot stand on you', () => {
+  // THE TWO THAT WERE UNREACHABLE. Both lived inside main.js, which nothing here can import, so
+  // both were held by the paragraphs above them and a sweep walked through each. They are
+  // world.js's stayAshore and life.js's shoveClearOfCars now - the same move as dryLandFrom, and
+  // the second one took a hand-written copy of separate() out of main.js on the way.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+
+  // walking at the waterline: a step that ends in the sea is refused, a step on land is not
+  let refused = 0, allowed = 0, wrongly = 0
+  // BOTH SHORES AND BOTH DIRECTIONS. The first draft walked z from -300 to 300 and found nothing
+  // to refuse: the beach runs to 303 on the south side, so every step it took that ended in the
+  // sea was outside its own range. A sampling range that misses the thing it is sampling for
+  // reports a clean zero and looks like a pass.
+  for (let x = -400; x <= 400; x += 23) {
+    for (let z = -360; z <= 360; z += 7) for (const d of [7, -7]) {
+      const here = world.surfaceAt(x, z), next = world.surfaceAt(x, z + d)
+      if (here === 'water') continue
+      const step = world.stayAshore(x, z, x, z + d)
+      if (next === 'water') {
+        if (step.blocked && step.z === z) refused++
+        else wrongly++
+      } else {
+        if (!step.blocked && step.z === z + d) allowed++
+        else wrongly++
+      }
+    }
+  }
+  ok(refused > 20, `only ${refused} steps into the sea were there to refuse`)
+  ok(allowed > 500, `only ${allowed} ordinary steps on dry land`)
+  eq(wrongly, 0, `${wrongly} steps were handled the wrong way round`)
+
+  // and a person standing where a car is gets moved out of it, by the car's own size
+  const person = { x: 0, z: 0 }
+  const hatch = { x: 0, z: 0, live: true, body: 'hatch' }
+  const van = { x: 0, z: 0, live: true, body: 'van' }
+  lifeMod.shoveClearOfCars(person, [[hatch]])
+  const fromHatch = Math.hypot(person.x, person.z)
+  person.x = person.z = 0
+  lifeMod.shoveClearOfCars(person, [[van]])
+  const fromVan = Math.hypot(person.x, person.z)
+  ok(fromHatch > 1.5, `standing dead centre of a hatchback moved the player ${fromHatch.toFixed(2)} m`)
+  ok(fromVan > fromHatch, `a van moved the player ${fromVan.toFixed(2)} m and a hatch ${fromHatch.toFixed(2)} - size is not being read`)
+  // a car that is not live, or far away, moves nobody
+  person.x = 40; person.z = 40
+  eq(lifeMod.shoveClearOfCars(person, [[hatch, { ...van, live: false }]]), 0, 'a distant or dead car still shoved the player')
+  return `${refused} steps into the sea refused, ${allowed} allowed; a hatch moves you ${fromHatch.toFixed(1)} m and a van ${fromVan.toFixed(1)}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
