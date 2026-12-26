@@ -912,16 +912,44 @@ check('nothing is exported that nobody reads', () => {
   const everything = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n')
     + readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
     + readFileSync(new URL('./stub-three.mjs', import.meta.url), 'utf8')
-  const unused = []
+  // AND THIS USED TO BE WEAKER THAN ITS OWN NAME. It counted the name across every file at once
+  // and flagged it only when it appeared exactly once - so anything exported and then used once
+  // INSIDE ITS OWN FILE sailed through, which is seven names it should have caught: buildPolice,
+  // FOOT, BODY_ODDS, streetLamp, and view.js's WIDTH, PITCH and YAW. `export` is a claim that
+  // somebody else needs this; it is worth testing the claim rather than whether the line is dead.
+  const unused = [], private_ = []
+  const text = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+  // who imports what, with `as` aliases unwrapped and dynamic imports counted
+  const importsOf = new Set()
   for (const f of files) {
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
-    for (const m of text.matchAll(/export (?:const|function|let|class) (\w+)/g)) {
-      const uses = everything.split(new RegExp(`\\b${m[1]}\\b`)).length - 1
-      if (uses <= 1) unused.push(`${f}: ${m[1]}`)
+    for (const m of text(f).matchAll(/import \{([^}]*)\} from '\.\/(\w+)\.js'/g))
+      for (const part of m[1].split(','))
+        importsOf.add(`${m[2]}.js:${part.trim().split(' as ')[0].trim()}`)
+    for (const m of text(f).matchAll(/import\('\.\/(\w+)\.js'\)/g)) importsOf.add(`${m[1]}.js:*`)
+  }
+  // WITH THE COMMENTS STRIPPED, and this is not fussiness. The first draft of this searched its
+  // own source for the name - and the comment above names the seven exports it was written to
+  // catch, so every one of them matched a sentence about itself and was waved through. Putting
+  // YAW back as an export did not fail it. A check that reads prose is a check its own author
+  // can talk out of failing.
+  const checkText = readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
+    .split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n')
+  for (const f of files) {
+    const body = text(f)
+    for (const m of body.matchAll(/export (?:const|function|let|class) (\w+)/g)) {
+      const name = m[1]
+      const uses = everything.split(new RegExp(`\\b${name}\\b`)).length - 1
+      if (uses <= 1) { unused.push(`${f}: ${name}`); continue }
+      // exported, but does anything outside this file actually take it?
+      if (importsOf.has(`${f}:${name}`) || importsOf.has(`${f}:*`)) continue
+      if (new RegExp(`\\b${name}\\b`).test(checkText)) continue   // the checks are a real consumer
+      if (new RegExp(`export \\{[^}]*\\b${name}\\b`).test(body)) continue   // re-exported under another name
+      private_.push(`${f}: ${name}`)
     }
   }
   eq(unused.length, 0, 'exported and never read: ' + unused.join(', '))
-  return `${files.length} modules, every export read somewhere`
+  eq(private_.length, 0, 'exported but nothing outside the file takes it: ' + private_.join(', '))
+  return `${files.length} modules, every export read somewhere and taken by somebody`
 })
 
 check('every push-apart distance comes from the car, not a literal', () => {

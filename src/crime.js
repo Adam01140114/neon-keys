@@ -52,7 +52,7 @@ const INTERCEPTOR = {
 // which rank turns up at each star level: cruisers until it is serious
 export const UNIT_AT = [0, 0, 0, 1, 1, 1]
 
-export function buildPolice() {
+function buildPolice() {
   const g = buildCar(POLICE_PAINT)
   // the white door panel and the light bar - two boxes, and they are the entire difference between
   // "a dark car" and "the police" at this resolution
@@ -96,7 +96,7 @@ export function buildPlayerWalker() {
   return g
 }
 
-export const FOOT = { speed: 4.2, turn: 7 }
+const FOOT = { speed: 4.2, turn: 7 }
 let wallFn = null
 export const setFootWalls = fn => { wallFn = fn }
 

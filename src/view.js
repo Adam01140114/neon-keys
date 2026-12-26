@@ -22,9 +22,9 @@
 
 const T = window.THREE
 
-export const WIDTH = 426, HEIGHT = 240          // 16:9, and 426 is wide enough to read a street
-export const PITCH = 52 * Math.PI / 180         // degrees above the horizon
-export const YAW   = 32 * Math.PI / 180         // and round from due north
+const WIDTH = 426, HEIGHT = 240          // 16:9, and 426 is wide enough to read a street
+const PITCH = 52 * Math.PI / 180         // degrees above the horizon
+const YAW   = 32 * Math.PI / 180         // and round from due north
 // PIXELS PER METRE - the scale of the whole game, and the number that decides how much town you
 // can see at once. Set to 8 first, which put a 4.2 m car at 34 pixels and looked right in
 // isolation - and then the town went in and the frame held four buildings. Measured off the

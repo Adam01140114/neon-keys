@@ -100,7 +100,7 @@ export const LAMP = {
 
 // The lamp's materials are shared; WHEN they come on is sky.js's `lit`, because deciding that
 // here made it the second definition of dusk in the codebase.
-export function streetLamp(n) {
+function streetLamp(n) {
   const g = new T.Group()
   box(g, 0, 2.6, 0, .26, 5.2, .26, '#5b6372')
   box(g, .9, 5.1, 0, 2.0, .22, .22, '#5b6372')

@@ -122,7 +122,7 @@ function dropPoint(x, z, seed) {
 // A SHAPE ORDER PAYS LESS, and the reason is arithmetic rather than taste: there are ten colours
 // and four shapes, so roughly one car in ten matches a colour and one in four matches a shape.
 // Paying the same for both would make "wants a colour" the order you groan at.
-export const BODY_ODDS = 38          // percent of orders that ask for a shape
+const BODY_ODDS = 38          // percent of orders that ask for a shape
 export const BODY_PAY = .78          // and what one pays, against a colour
 
 export function newOrder(g, t) {
