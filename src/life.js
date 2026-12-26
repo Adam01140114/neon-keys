@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt } from './world.js'
-import { buildCar, PAINT, CAR, BODIES } from './car.js'
+import { buildCar, PAINT, CAR, CAR_R, BODIES } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
 
@@ -32,6 +32,8 @@ export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9] }
 const nearestX = x => Math.round(x / TOWN.pitchX) * TOWN.pitchX
 const nearestZ = z => Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
 const LANE = TOWN.lane / 2
+// how far a person ends up from the middle of a car that has run into them
+const SHOVE = CAR_R + .4
 
 // WHICH SIDE OF THE ROAD. Right-hand traffic: travelling in +x you keep to the +z side of the
 // centre line, travelling -x to the -z side, and the same rotated for the north-south streets.
@@ -188,7 +190,9 @@ export function stepTraffic(cars, player, dt, t) {
   }
 }
 
-export function stepWalkers(ws, player, dt, t) {
+// `cars` is every car that can shove somebody: the player's and the traffic. Optional, so the
+// checks can call this without building a town.
+export function stepWalkers(ws, player, dt, t, cars) {
   const px = player.x, pz = player.z
   for (const w of ws) {
     if (!w.live) {
@@ -252,6 +256,25 @@ export function stepWalkers(ws, player, dt, t) {
     if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3) {
       w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2
     } else { w.x = nx; w.z = nz }
+    // A CAR AND A PERSON CANNOT STAND IN THE SAME PLACE. The car bumped traffic and it bumped
+    // police, and pedestrians were in neither list - so you drove through them, and they through
+    // you. Measured by holding a walker inside the player's car: 0.22 m apart, for ever, with no
+    // crunch and no damage.
+    //
+    // A SHOVE, NOT AN INJURY, the same as the player gets on foot. This game does not model being
+    // run over and should not start; what it owes you is that a person is not inside your bonnet.
+    // Being shoved by something moving also sets them running, which is what the flee state is
+    // already for.
+    if (cars) for (const c of cars) {
+      if (c.live === false) continue
+      const dx = w.x - c.x, dz = w.z - c.z
+      const d = Math.hypot(dx, dz)
+      if (d > SHOVE || d < 1e-4) continue
+      const push = SHOVE - d
+      w.x += (dx / d) * push
+      w.z += (dz / d) * push
+      if (Math.abs(c.v || 0) > 3 && w.flee <= 0) { w.flee = 1.6; w.fa = Math.atan2(dx, dz) }
+    }
     w.g.position.set(w.x, 0, w.z)
     w.g.rotation.y = w.a
     // the walk: a small vertical bob. At this scale legs cannot swing readably, but a body that

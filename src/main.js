@@ -494,7 +494,9 @@ function frame(raw) {
 
   const who = inCar ? me : foot
   stepTraffic(traffic, who, dt, now)
-  stepWalkers(walkers, who, dt, now)
+  // everything that can shove somebody out of the way: the car you are driving, when you are in
+  // one, and all the traffic. Built fresh each frame rather than kept, because `inCar` changes.
+  stepWalkers(walkers, who, dt, now, inCar ? [me, ...traffic] : traffic)
   G.t = now; G.player = who
   stepWanted(G, dt)
   G.inCar = inCar

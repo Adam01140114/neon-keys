@@ -732,6 +732,26 @@ check('everything that gets placed in the world has a dry-land rule', () => {
   return `${Object.keys(needsWater).length} files that place things, every one asks where the water is`
 })
 
+check('a car and a person never stand in the same place', () => {
+  // Both directions of this were broken, a commit apart. Traffic drove through the player on
+  // foot; the player and the traffic drove through pedestrians. Each was found by putting the two
+  // things in the same spot and watching nothing happen, so that is what this does.
+  const people = lifeMod.makeWalkers({ add() {} })
+  const player = { x: 0, z: 0, v: 0 }
+  for (let t = 0; t < 120; t++) lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017)
+  const victim = people.find(p => p.live)
+  ok(victim, 'no pedestrian was alive to test with')
+  const car = { x: victim.x, z: victim.z, v: 0, live: true }
+  let closest = Infinity
+  for (let t = 0; t < 90; t++) {
+    victim.x = car.x; victim.z = car.z; victim.flee = 0    // put them inside it again each frame
+    lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017, [car])
+    closest = Math.min(closest, Math.hypot(victim.x - car.x, victim.z - car.z))
+  }
+  ok(closest > 1.2, `a pedestrian ended up ${closest.toFixed(2)}m from the middle of a car`)
+  return `shoved clear to ${closest.toFixed(1)}m every time`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
