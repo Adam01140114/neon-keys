@@ -82,6 +82,15 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**To test a tool that refuses a dirty tree, put the probe in `shots/`.** It is
+already in .gitignore, so a one-entry copy of sweep.py and a try.py pointed at
+it leave `git status` empty and the guard lets them run. Found while exercising
+try.py's NO CHECK path - a path added this morning and never run, since only
+sweep.py's twin had been tested. It works: a mutation that merely breaks the
+parser reports "the suite did not run - broken syntax, not a regression"
+instead of counting as a catch. A guard that stops you testing the guard is not
+a reason to leave the path unrun.
+
 **Never put `&` inside a command you are already running in the background.**
 The harness backgrounds it for you and watches THAT process; an inner `&` makes
 the wrapper exit 0 at once, so you are told the sweep "completed" seconds after
