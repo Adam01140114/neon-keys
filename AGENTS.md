@@ -82,6 +82,13 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A silent engine is usually a muted save.** `muted` persists in localStorage,
+so an M-key press in an earlier test leaves every audio reading at zero for
+every run afterwards - master, engine gain, siren, all of it, which looks
+precisely like an audio module that was never wired up. Check the save before
+concluding anything, and use `audio.state()`, which exists because a screenshot
+says nothing about sound.
+
 **One check is listed as never tripped, on purpose.** `proven.py` reports
 "every mutation still has something to grab" as unproved, because it stands
 down whenever a mutation is applied and a sweep cannot reach a check that is

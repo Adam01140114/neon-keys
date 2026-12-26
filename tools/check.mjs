@@ -1816,6 +1816,12 @@ check('every sound the game asks for is one the audio module makes', () => {
   // 48 kHz, the engine note moving from 42 Hz idle to 104 Hz under throttle with its filter
   // opening 301 -> 1343, and the siren arriving at 818 Hz only once the police are out.
   //
+  // READ THE SAVE'S `muted` BEFORE BELIEVING A SILENT ENGINE. Re-measured today and every number
+  // came back zero - master 0, engine gain 0, siren 0 - which reads exactly like an audio module
+  // that does nothing. The save said muted: true, left there by an earlier M-key test, and mute
+  // persists across reloads. Unmuted, the same run gave master 0.5, the engine moving 42 -> 133.7
+  // Hz with its filter opening 300 -> 1869, and the siren warbling 560 <-> 820 under a chase.
+  //
   // What a headless check CAN do is make sure main.js never asks for a sound that is not there.
   // A renamed function would throw mid-chase, which is the worst possible moment to find out.
   const main = codeOf('main.js')
