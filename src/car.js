@@ -20,10 +20,12 @@ export const PAINT = [
   '#8a56c4', '#e7e3da', '#2b2f3a', '#28b4a8', '#e05a9a',
 ]
 
-// One body shape for now - a hatchback. The sizes are metres and they matter: at 8 pixels per
-// metre a 4.2 m car is 34 pixels long on screen, which is about where the reference's cars sit
-// and is the smallest a car can be and still read as a particular car rather than a coloured
-// rectangle.
+// FOUR BODY SHAPES - hatch, van, pickup, sports - each carrying its own size in BODIES. This
+// said "one body shape for now, a hatchback" long after the other three arrived; it was the only
+// unfinished-sounding line left in the game's source and it was describing a version that had
+// stopped existing. Sizes are metres and they matter: at 8 pixels per metre a 4.2 m car is 34
+// pixels long on screen, which is about where the reference's cars sit and is the smallest a car
+// can be and still read as a particular car rather than a coloured rectangle.
 export const CAR = { wide: 1.9 }   // only the door mesh reads this; each body carries its own size
 
 function slab(group, x, y, z, w, h, d, col) {
