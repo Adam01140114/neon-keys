@@ -12,9 +12,17 @@ that video actually established. `README.md` says what is done and what is not.
 
 ## Where the project actually stands
 
-The game is finished and plays end to end: drive, steal, two jobs, a wanted
-level that escalates in kind as well as number, a garage, a lock-up, a map,
-records, phone controls, music, and a first minute that teaches itself.
+The game is finished and plays end to end: drive, steal, two kinds of job
+(chop-shop orders and street sprints), a wanted level that escalates in kind as
+well as number - a different unit comes out from three stars - a garage with
+three upgrade lines, a lock-up, a map, records, phone controls with thumb
+steering, synthesised engine, siren and music, and a first minute that teaches
+itself.
+
+And the day-night cycle this is named after, which the list above left out
+until somebody checked it line by line: eight minutes to the day, the lamps and
+every car's headlights coming up on one shared number at dusk, lit windows, and
+neon that only earns the name after dark.
 
 - `npm run check` - the headless checks. Run it and READ the last line.
 - `?watch` - the same invariants asserted ten times a second during real play
