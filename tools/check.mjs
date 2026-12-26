@@ -793,6 +793,45 @@ check('about half the buildings have windows that light up', () => {
   return `${withLit} of ${buildings} buildings light up, ${(share * 100).toFixed(0)}%`
 })
 
+check('the town is identical every time it is built', () => {
+  // THE CLAIM THE WHOLE DESIGN RESTS ON, and until now only ever asserted in a comment: every
+  // building, roof, sign, tree and road is a pure function of position, so driving away and
+  // coming back gives the same town and two screenshots differ only by what changed between
+  // them. If one Math.random() ever gets in, nothing breaks - the town simply stops being the
+  // same town, which is invisible until a before-and-after screenshot quietly lies to somebody.
+  const fingerprint = () => {
+    const scene = new stub.THREE.Scene()
+    world.buildWorld(scene)
+    const parts = []
+    scene.traverse(o => {
+      if (!o.geometry || !o.geometry.parameters) return
+      const p = o.geometry.parameters
+      parts.push([o.position.x.toFixed(3), o.position.y.toFixed(3), o.position.z.toFixed(3),
+        (p.width || 0).toFixed(2), (p.height || 0).toFixed(2), (p.depth || 0).toFixed(2),
+        o.material && o.material.color ? o.material.color.v : ''].join(','))
+    })
+    return parts
+  }
+  const a = fingerprint(), b = fingerprint()
+  eq(a.length, b.length, `the town had ${a.length} pieces and then ${b.length}`)
+  let differ = 0
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differ++
+  eq(differ, 0, `${differ} of ${a.length} pieces came out different the second time`)
+
+  // and the proxy for it, so a stray Math.random() is named rather than just measured
+  const stray = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url))) {
+    if (!f.endsWith('.js') || f === 'audio.js') continue      // audio noise is meant to be random
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    text.split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '')
+      if (/Math\.random/.test(code)) stray.push(`${f}:${i + 1}`)
+    })
+  }
+  eq(stray.length, 0, 'Math.random outside the audio: ' + stray.join(', '))
+  return `${a.length} pieces, identical on a second build, no stray randomness`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

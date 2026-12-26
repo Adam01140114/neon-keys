@@ -298,3 +298,11 @@ were missing at various points and each was found by putting the two things in
 the same spot and watching nothing happen. **Pedestrians had no building
 collision at all** - one in five was standing inside a wall, some twelve metres
 deep, where a person is simply invisible.
+
+#### A comment that describes intent rather than what the code does
+Three of these have turned up: `WANTED.heatPerHit` with "ramming a police car"
+beside it and nothing reading it; sky.js naming "the lit windows" as a consumer
+of its night value when none existed; and `pixels.js` asserting the town is
+deterministic, which happened to be true and had never been tested. **A comment
+is a claim. Check it or delete it.** `npm run check` now holds the determinism
+one over 30,831 pieces, and asserts every `WANTED`/`BUST` constant is read.
