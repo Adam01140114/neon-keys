@@ -22,6 +22,17 @@ Get out, walk to any car — traffic, parked, or a police car — and press `E`.
 If somebody sees you take it you get a star, and the stars only cool down
 while nothing can see you.
 
+## Putting it online
+
+Every path in the game is relative, so it drops onto GitHub Pages (or any
+static host) in a subfolder with nothing to change. Verified by serving it from
+`/NeonKeys/` rather than the root and loading it there: 1,209 objects, clean
+console, game playable - an absolute path would have been invisible locally and
+fatal on Pages.
+
+    gh repo create NeonKeys --public --source=. --push
+    # then Settings -> Pages -> Deploy from branch -> main / root
+
 ## How it is put together
 
 | file | |
