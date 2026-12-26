@@ -51,7 +51,8 @@ export function makeTraffic(scene) {
     const g = buildCar(PAINT[i % PAINT.length])
     g.visible = false
     scene.add(g)
-    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i })
+    // the colour is kept on the car, not just on its mesh, so a job can ask for one
+    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i, paint: PAINT[i % PAINT.length] })
   }
   return cars
 }

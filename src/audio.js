@@ -110,5 +110,22 @@ export function makeAudio() {
 
     crunch(hard) { burst(.3 + hard * .3, 160 + hard * 140, .25 + hard * .35) },
     scrape() { burst(.12, 1800, .06) },
+
+    // PAID. Two notes a fifth apart, the second a beat after the first - the shortest phrase that
+    // reads as "that went well" rather than as a beep. Money arriving was silent until now, which
+    // meant the single most rewarding event in the game was the one thing you could not hear.
+    paid(big = 0) {
+      if (!ctx || !on) return
+      const t0 = ctx.currentTime
+      const notes = [[0, 660], [.11, 990], [.24, 1320]]
+      for (const [when, hz] of notes.slice(0, big ? 3 : 2)) {
+        const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0, t0 + when)
+        g.gain.linearRampToValueAtTime(.16, t0 + when + .012)
+        g.gain.setTargetAtTime(0, t0 + when + .05, .06)
+        o.connect(g); g.connect(master); o.start(t0 + when); o.stop(t0 + when + .4)
+      }
+    },
   }
 }

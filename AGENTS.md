@@ -128,3 +128,10 @@ errors in the console", which is equally true of an engine that is silent.
   mock-up of itself.
 - Never give a sprite an absolute path — this deploys to a subfolder.
 - Never claim a check you did not run, or a number you did not measure.
+
+### Stealing a car gives you THAT car
+`act()` used to change only where you were: you got out of a blue hatchback,
+got into a red one, and drove off in the blue one. Every car in the game looked
+like your car. Body parts are tagged `userData.paint` and `repaint()` resprays
+them, which is also the only way bodywork damage is ever undone - a stolen car
+is a fresh car, so a wreck is a setback rather than the end of the save.

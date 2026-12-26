@@ -16,7 +16,8 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
+import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -32,6 +33,7 @@ const { scene, cam, gl } = view
 // Anything assigned from inside the build-up below is declared here instead. Order of ASSIGNMENT
 // can then be whatever the dependencies need; order of DECLARATION stops being a trap.
 let gateMesh = null
+let dropMesh = null
 // Muted is remembered: somebody who turned the sound off once did not mean "until this page
 // reloads", and a game that comes back loud is a game you close. Declared HERE with the other
 // forward declarations rather than beside the save that reads it - the first attempt put it
@@ -48,6 +50,7 @@ setWalls(pushOut)      // the car can hit things now; world.js owns what is soli
 setFootWalls(pushOut)
 setSurface(surfaceAt)
 gateMesh = makeGate(scene)
+dropMesh = makeDrop(scene)
 
 // ----------------------------------------------------------------------------------- the living
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
@@ -137,12 +140,22 @@ function act() {
   if (got === me.parked) me.parked = null          // back in your own car
   me.v = me.vx = me.vz = 0
   if (got.live !== undefined) { got.live = false; got.g.visible = false }
+  // YOU ARE NOW DRIVING THAT CAR, not your old one wearing its position. This also hands you a
+  // clean body: a stolen car is a fresh car, which is the only way bodywork damage can ever be
+  // undone and the reason a wrecked car is a setback rather than the end of the save.
+  if (got.paint) {
+    me.paint = got.paint
+    me.hp = got.hp ?? 100
+    repaint(me.mesh, got.paint, me.hp)
+  }
   inCar = true
   foot.g.visible = false
   // seen? every police car within sight, and every pedestrian within half that, is a witness
   let seen = police.some(p => p.live && Math.hypot(p.x - me.x, p.z - me.z) < WANTED.seen)
   if (!seen) seen = walkers.some(w => w.live && Math.hypot(w.x - me.x, w.z - me.z) < WANTED.seen * .5)
   if (seen) G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerCar)
+  const filled = offerCar(G, got, me, G.t)
+  if (filled) G.say = { text: 'ORDER MATCHED  DELIVER IT', until: G.t + 2.6 }
 }
 
 
@@ -332,10 +345,22 @@ function frame(now) {
 
   const ev = stepSprint(G, who, gateMesh, now)
   if (ev) {
-    if (ev.done) { G.money += ev.paid; G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US'), until: now + 3.4 }; save() }
+    if (ev.done) { G.money += ev.paid; G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US'), until: now + 3.4 }; audio.paid(1); save() }
     else if (ev.failed) G.say = { text: 'OUT OF TIME', until: now + 2.4 }
     else G.say = { text: 'GATE ' + ev.gate + ' / ' + SPRINT.gates, until: now + 1.1 }
   }
+  const del = stepOrder(G, me, dropMesh, inCar, now)
+  if (del) {
+    G.money += del.paid
+    // say WHY it paid what it paid. A number on its own teaches nothing; "+$740  HOT" is the
+    // game telling you that the chase you just survived was worth money, which is the only way
+    // anybody learns that taking heat to the drop is a choice rather than a mistake.
+    const why = del.heat ? '  HOT x' + del.heat : (del.dmg > .25 ? '  ROUGH' : '  CLEAN')
+    G.say = { text: 'DELIVERED  +$' + del.paid.toLocaleString('en-US') + why, until: now + 3.4 }
+    audio.paid(del.heat > 0)
+    save()
+  }
+
   const fine = stepBust(G, dt)
   if (fine !== null) {
     G.say = { text: 'BUSTED  -$' + fine.toLocaleString('en-US'), until: now + 3.4 }
@@ -383,6 +408,11 @@ function frame(now) {
 
   drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
     clock: G.sprint ? sprintLeft(G, now) : null,
+    order: G.order ? (G.order.taken
+      ? 'DELIVER  ' + Math.round(Math.hypot(me.x - G.order.drop.x, me.z - G.order.drop.z)) + 'M'
+      : 'WANTED  ' + PAINT_NAME[G.order.paint] + ' CAR') : null,
+    orderHot: !!(G.order && G.order.taken),
+    drop: G.order && G.order.taken ? G.order.drop : null,
     gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
     say: G.say && G.say.until > now ? G.say.text : null,
     cops: police.filter(p => p.live), t: now,

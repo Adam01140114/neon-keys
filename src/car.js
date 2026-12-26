@@ -46,8 +46,11 @@ export function buildCar(paint) {
 
   // the body: a lower slab the full length, and a cabin set in and back, which is the whole
   // silhouette of a car at this size - anything finer is lost before it reaches the screen
-  slab(g, 0, .42, 0, wide, .58, len, paint)
-  slab(g, 0, .92, -.25, wide - .34, .46, len * .48, paint)
+  // tagged as bodywork, so a car can be resprayed when you steal a different one - without the
+  // tag the only way to change colour is to rebuild the mesh, and rebuilding the player's car
+  // mid-drive loses whatever the frame was in the middle of doing to it
+  slab(g, 0, .42, 0, wide, .58, len, paint).userData.paint = true
+  slab(g, 0, .92, -.25, wide - .34, .46, len * .48, paint).userData.paint = true
   // glass, as a single darker box slightly proud of the cabin so it catches the light differently
   slab(g, 0, .95, -.3, wide - .26, .34, len * .40, '#2d4668')
   // bumpers, picked out dark so the ends of the car are legible against the road
@@ -251,4 +254,19 @@ export function bumpCars(a, b, mineIsA) {
     return hit
   }
   return 0
+}
+
+
+// RESPRAY. Stealing a car used to change WHERE you were and nothing else: you got out of a blue
+// hatchback, got into a red one, and drove away in the blue one. Every car in the game looked
+// like your car, which quietly undid the whole point of there being different cars in it.
+export function repaint(mesh, col, hp = 100) {
+  const c = new T.Color(col)
+  mesh.traverse(o => {
+    if (o.userData && o.userData.paint && o.material) {
+      o.userData.base = c.clone()
+      o.material.color.copy(c)
+    }
+  })
+  paintDamage(mesh, hp)
 }

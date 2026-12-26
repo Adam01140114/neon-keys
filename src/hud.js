@@ -151,6 +151,14 @@ export function drawHud(hud, g) {
     text(x, g.say, 213 - w2 / 2, 58, '#7af0a0', 2)
   }
 
+  // ------------------------------------------------------- the standing order, top left
+  // Small, and only ever one line. The order is a thing you keep in the back of your mind while
+  // you drive, not a quest log: the moment it needs two lines it has stopped being something you
+  // can read at 60 mph and started being something you stop to read.
+  if (g.order) {
+    text(x, g.order, 8, 8, g.orderHot ? '#56e0a0' : '#9aa6bd', 1)
+  }
+
   // ------------------------------------------------------------------- minimap, bottom left
   // THE STREETS COME FROM THE SAME FUNCTION THE WORLD IS BUILT FROM, not from a drawn map: the
   // minimap asks world.js where the roads are, so it can never disagree with the town. A map that
@@ -179,6 +187,21 @@ export function drawHud(hud, g) {
   if (g.gate) {
     const gi = Math.round((g.gate.x - g.x) / span * R), gj = Math.round((g.gate.z - g.z) / span * R)
     if (Math.hypot(gi, gj) < R - 2) { x.fillStyle = '#ff4d8d'; x.fillRect(cx + gi - 1, cy + gj - 1, 3, 3) }
+  }
+
+  // THE DROP, as a green dot - and CLAMPED TO THE RIM when it is off the map rather than hidden.
+  // A marker you can only see once you are nearly there is no help at all: the whole question
+  // during a delivery is "which way", and a dot pinned to the edge of the circle answers it from
+  // anywhere on the island. It is drawn hollow at the rim and solid once it is really in range,
+  // so the map never claims the drop is closer than it is.
+  if (g.drop) {
+    const di = (g.drop.x - g.x) / span * R, dj = (g.drop.z - g.z) / span * R
+    const far = Math.hypot(di, dj)
+    const k = far > R - 4 ? (R - 4) / far : 1
+    const px = Math.round(cx + di * k), py = Math.round(cy + dj * k)
+    x.fillStyle = '#56e0a0'
+    if (k < 1) { x.fillRect(px - 1, py - 1, 3, 3); x.fillStyle = '#0d1422'; x.fillRect(px, py, 1, 1) }
+    else x.fillRect(px - 1, py - 1, 3, 3)
   }
 
   // THE POLICE, as red dots. A chase in which you cannot tell whether they are behind you or
