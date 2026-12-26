@@ -144,7 +144,7 @@ MUT = [
  ('five stars sends no more cars than one', 'src/crime.js', 'perStar: [0, 1, 2, 3, 4, 5]', 'perStar: [0, 1, 1, 1, 1, 1]'),
  ('a mix value is shifted with a signed >>', 'src/props.js', '(n >>> 9) % 5', '(n >> 9) % 5'),
  ('the order name comes from its own list', 'src/jobs.js', 'return PAINT_NAME[order.paint]', "return ['RED','ORANGE','YELLOW','GREEN','BLUE','PURPLE','WHITE','BLACK','TEAL','PINK'][order.paint]"),
- ('the grass shades spread far from the base', 'src/pixels.js', "grass:    ['#3a7a38', '#43863e', '#336d33', '#4d9245'],", "grass:    ['#3a7a38', '#11ff00', '#003311', '#88ff88'],"),
+ ('the grass shades spread far from the base', 'src/pixels.js', "grass:    ['#5f8a45', '#68964b', '#587d40', '#72a252'],", "grass:    ['#3a7a38', '#11ff00', '#003311', '#88ff88'],"),
  ('the ground speckle is turned off', 'src/pixels.js', 'export function grain(sh, x0, y0, w, h, cols, n, density = 0.5) {', 'export function grain(sh, x0, y0, w, h, cols, n, density = 0) {'),
  ('the camera looks from a different angle', 'src/view.js', 'const PITCH = 52 * Math.PI / 180', 'const PITCH = 20 * Math.PI / 180'),
  # NOT 'a car stops finding its lane'. Replacing nearestZ with the identity changes nothing
