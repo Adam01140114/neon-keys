@@ -94,6 +94,25 @@ of the screen, found every mismatch in one pass. Separate his gameplay from the
 real GTA 6 footage and the talking head by fingerprinting his own road and
 grass colours - most frames of that video are not his game.
 
+**The stub can only catch what it can tell apart.** It mapped every material
+class to one object, so MeshBasicMaterial and MeshLambertMaterial were the same
+thing headlessly and no check could ever ask "is this lit?" - which is how road
+paint that glowed at midnight got past the whole suite. It also never set `isMesh`
+or `parent`, so `scene.traverse(o => o.isMesh)` matched NOTHING (a check
+written that way counted zero, found zero faults and passed), and world height
+could not be worked out at all, because position.y inside a group is a local
+offset. All three fixed. When a check cannot see something, suspect the stub
+before you decide the game is fine.
+
+**A one-shot string replace proves nothing if the string is not unique.** To
+show the unlit-paint check worked I swapped `MeshLambertMaterial({ color: col
+})` for the Basic one and watched it go red. It went red on line 156, not line
+411: the same text appears twice in world.js and `.replace(x, y, 1)` takes the
+first. The check fired, the count was wrong (296 at a height my paint does not
+use), and only checking WHICH meshes it named showed the proof had tested a
+different bug entirely. Assert the anchor is unique, then read the failure and
+make sure it names the thing you broke.
+
 **His colours survive YouTube; his resolution does not.** Colour averages are
 robust to compression - a block's mean barely moves - so the palette measured
 off the stream is real, and the 480p and 1080p readings agreed to a unit. The

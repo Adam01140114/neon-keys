@@ -387,6 +387,68 @@ export function buildWorld(scene) {
     ground('road', 0, z, TOWN.width + TOWN.overX * 2, isHwy ? TOWN.highway : TOWN.road, 0.03)
   }
 
+  // ROAD MARKINGS. The reference's streets carry a double yellow line down the middle and white
+  // lane dashes on the wide ones, and ours carried nothing at all - 8.8 m of bare grain, which
+  // reads as a car park rather than a road. It is the most visible thing on his tarmac and it was
+  // the one thing of his the tarmac did not have.
+  //
+  // MARKINGS STOP AT JUNCTIONS. Running a solid line through every crossing is what you get for
+  // free and it looks wrong immediately - real paint gives way at an intersection. So each line
+  // is drawn as the gaps BETWEEN the crossing roads, inset by half the crossing road's own width,
+  // and the highway being wider than the rest falls out of that arithmetic instead of being
+  // special-cased.
+  //
+  // Nothing here names a road. The lane dashes appear on anything wide enough to hold two lanes a
+  // side, which today is the highway and tomorrow is whatever else gets built wide.
+  // LAMBERT, NOT BASIC. Written first with MeshBasicMaterial, which ignores every light in the
+  // scene - so the paint sat at full brightness at midnight while the grass beside it was black.
+  // Glowing road markings, in the game whose whole identity is the day going round. Caught by
+  // reading the material back off the scene rather than by the pixel test, which said "paint
+  // darkens" because the downscale was blending it with now-black tarmac and dropping it under
+  // my own threshold. An unlit material cannot darken; that answer was the instrument, not
+  // the island.
+  const paint = (x, z, w, d, col, y) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: col }))
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m)
+  }
+  const YELLOW = '#d7a93c', WHITE = '#d8d4c4'
+  const crossZ = [], crossX = []
+  for (let r = 0; r <= TOWN.rows; r++) {
+    const z = (r - TOWN.rows / 2) * TOWN.pitchZ
+    crossZ.push([z, Math.abs(z - highwayZ) < .01 ? TOWN.highway : TOWN.road])
+  }
+  for (let c = 0; c <= TOWN.cols; c++) crossX.push([(c - TOWN.cols / 2) * TOWN.pitchX, TOWN.road])
+  // a run of paint from a to b along one axis, broken wherever a road crosses it
+  const runs = (from, to, crossings) => {
+    const out = []
+    let at = from
+    for (const [pos, wide] of crossings.slice().sort((p, q) => p[0] - q[0])) {
+      const lo = pos - wide / 2 - 1.2, hi = pos + wide / 2 + 1.2
+      if (hi < at || lo > to) continue
+      if (lo > at) out.push([at, Math.min(lo, to)])
+      at = Math.max(at, hi)
+    }
+    if (at < to) out.push([at, to])
+    return out.filter(([a, b]) => b - a > 2)
+  }
+  const dashesAlong = (a, b, lay) => {
+    for (let t = a; t < b; t += 6) lay(t, Math.min(3.4, b - t))
+  }
+  for (const [x] of crossX) {
+    for (const [a, b] of runs(-TOWN.depth / 2 - TOWN.overZ, TOWN.depth / 2 + TOWN.overZ, crossZ)) {
+      for (const off of [-.26, .26]) paint(x + off, (a + b) / 2, .17, b - a, YELLOW, 0.021)
+      if (TOWN.road > 11) for (const off of [-TOWN.road / 4, TOWN.road / 4])
+        dashesAlong(a, b, (t, len) => paint(x + off, t + len / 2, .15, len, WHITE, 0.021))
+    }
+  }
+  for (const [z, wide] of crossZ) {
+    for (const [a, b] of runs(-TOWN.width / 2 - TOWN.overX, TOWN.width / 2 + TOWN.overX, crossX)) {
+      for (const off of [-.26, .26]) paint((a + b) / 2, z + off, b - a, .17, YELLOW, 0.031)
+      if (wide > 11) for (const off of [-wide / 4, wide / 4])
+        dashesAlong(a, b, (t, len) => paint(t + len / 2, z + off, len, .15, WHITE, 0.031))
+    }
+  }
+
   // KERBS AND PAVEMENTS. A pavement is what separates a street from a yard at a glance, and the
   // kerb's bright top edge is the line your eye follows when you are driving fast.
   // The pavement is the largest single surface after the road itself - 480 slabs, 70,000 square

@@ -45,12 +45,21 @@ class Obj3 {
     this.children = []; this.position = new Vec(); this.rotation = new Vec()
     this.scale = new Vec().set(1, 1, 1); this.userData = {}; this.visible = true
   }
-  add(...o) { this.children.push(...o); return this }
-  remove(o) { const i = this.children.indexOf(o); if (i >= 0) this.children.splice(i, 1); return this }
+  // PARENT, because real three.js sets it and a check cannot work out where anything actually
+  // IS without it. position.y is an offset within the parent group, so a sign board six metres
+  // up a post reads 0 on its own; walking parents is the only way to get the real height, and
+  // walking parents needs this line. A check that asked for world height without it reported 376
+  // meshes lying in the road, not one of which was in the road.
+  add(...o) { for (const c of o) if (c) c.parent = this; this.children.push(...o); return this }
+  remove(o) { const i = this.children.indexOf(o); if (i >= 0) { this.children.splice(i, 1); if (o) o.parent = null } return this }
   traverse(f) { f(this); for (const c of this.children) c.traverse && c.traverse(f) }
 }
 class Mesh extends Obj3 {
-  constructor(geo, mat) { super(); this.geometry = geo; this.material = mat }
+  // isMesh, because real three.js sets it and every check that wants to walk the scene asks for
+  // it. Without it `scene.traverse(o => o.isMesh && ...)` matches NOTHING, and a check written
+  // that way counts zero, finds zero faults and passes - which is how the unlit road paint got
+  // a green check written specially to catch it.
+  constructor(geo, mat) { super(); this.geometry = geo; this.material = mat; this.isMesh = true }
 }
 // CLASSES, NOT FACTORIES. The game writes `new T.BoxGeometry(...)`, and an arrow function is not
 // a constructor - the first run of these checks died on exactly that.
@@ -71,8 +80,16 @@ export const THREE = {
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
   BoxGeometry: BoxGeo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
   CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
-  MeshBasicMaterial: Mat, MeshLambertMaterial: Mat, MeshStandardMaterial: Mat,
-  MeshPhongMaterial: Mat, LineBasicMaterial: Mat, SpriteMaterial: Mat,
+  // EACH MATERIAL ITS OWN CLASS. They were all one Mat, so the stub could not tell a lit
+  // material from an unlit one - and "is this lit?" is not a pedantic question: road markings
+  // written with MeshBasicMaterial glowed at midnight, and no headless check could have seen it
+  // because headlessly they were the same object. A stub that answers every question the same
+  // way is a stub that cannot catch anything.
+  MeshBasicMaterial: class extends Mat { constructor(o) { super(o); this.type = 'MeshBasicMaterial'; this.isMeshBasicMaterial = true } },
+  MeshLambertMaterial: class extends Mat { constructor(o) { super(o); this.type = 'MeshLambertMaterial'; this.isMeshLambertMaterial = true } },
+  MeshStandardMaterial: class extends Mat { constructor(o) { super(o); this.type = 'MeshStandardMaterial'; this.isMeshStandardMaterial = true } },
+  MeshPhongMaterial: class extends Mat { constructor(o) { super(o); this.type = 'MeshPhongMaterial'; this.isMeshPhongMaterial = true } },
+  LineBasicMaterial: Mat, SpriteMaterial: Mat,
   Sprite: Mesh, Line: Mesh, LineSegments: Mesh, Points: Mesh, PointsMaterial: Mat,
   Color: Col, Vector3: Vec, Vector2: Vec,
   // textures need the handful of fields the game writes to them: repeat and offset are vectors

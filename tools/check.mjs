@@ -3277,6 +3277,51 @@ check('no material is given a property it ignores', () => {
 // mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
 // `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
 // code against an impossible input is not a gap, and a check for it would assert nothing.
+check('nothing lying on the ground is lit by nothing at all', () => {
+  // THE ROAD MARKINGS GLOWED AT MIDNIGHT. Written with MeshBasicMaterial, which ignores every
+  // light in the scene, so fresh yellow paint sat at full brightness while the grass beside it
+  // was black - in the game whose whole point is the day going round.
+  //
+  // It took three goes to see, because every pixel test I wrote answered about something else:
+  // one said "paint darkens" (the downscale was blending paint with black tarmac and dropping it
+  // under my threshold), the next found the lit windows, which are SUPPOSED to be bright at
+  // night. What settled it was hiding every other mesh and reading the peak: noon 255,242,197
+  // against midnight 32,40,57. Isolate the thing, then measure it.
+  //
+  // So: anything flat on the ground has to answer to the lights. Neon and lit windows stand
+  // above it and are exempt by construction - they are not on the floor.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  // OPAQUE is the line, and it is not a trick to get the number to zero. Everything on this
+  // island that is unlit ON PURPOSE represents light itself or its absence - cast shadows, the
+  // pools under the lamps, the job pads, the headlight beams - and every one of them is an
+  // OVERLAY: transparent, often additive, blended onto whatever lies beneath. They must not be
+  // lit, or a shadow would darken at dusk and a lamp pool would go out exactly when it is needed.
+  // An opaque slab lying on the ground is not an overlay. It is a surface, and surfaces answer
+  // to the sun. The road paint was opaque and unlit, which is the combination that cannot be
+  // right.
+  // WORLD height, not local. position.y on a mesh inside a group is its offset WITHIN that
+  // group, so every part of every building and prop reads 0 and looks like it is lying in the
+  // road. Written that way this check reported 376 opaque unlit meshes "on the ground", none of
+  // which were on the ground. Walk the parents and add them up.
+  const worldY = o => { let y = 0, n = o; while (n) { y += n.position?.y ?? 0; n = n.parent } return y }
+  const flatUnlit = []
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material) return
+    if (worldY(o) > 0.1) return
+    if (o.material.isMeshBasicMaterial && !o.material.transparent) flatUnlit.push(+worldY(o).toFixed(3))
+  })
+  eq(flatUnlit.length, 0, `${flatUnlit.length} opaque ground meshes use an unlit material `
+     + `(at y ${[...new Set(flatUnlit)].join(', ')}) - they will not darken when the sun goes down`)
+  let flat = 0, overlays = 0
+  scene.traverse(o => { if (!o.isMesh || worldY(o) > 0.1) return
+    flat++; if (o.material?.isMeshBasicMaterial) overlays++ })
+  ok(flat > 1000, `only ${flat} meshes on the floor - this check has stopped seeing the island`)
+  ok(overlays > 0, 'no unlit overlays found at all - the shadows and lamp pools have gone missing, '
+     + 'or this check can no longer tell a material apart')
+  return `${flat} on the floor, ${overlays} unlit overlays (shadows, pools, pads), 0 opaque unlit`
+})
+
 check('the island is lit warm by day, the way the reference is', () => {
   // MEASURED, NOT CHOSEN. The brief was the reference video's art style, and for ten steps nobody
   // had compared the two. Reading his frames off a canvas and this game's the same way gave three
