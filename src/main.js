@@ -411,9 +411,21 @@ function frame(raw) {
   // event and running it 120 times a second would multiply every contact by the number of
   // substeps, which reads as the two cars exploding apart.
   if (inCar) {
-    let worst = 0
+    let worst = 0, worstWasPolice = false
     for (const c of traffic) if (c.live) worst = Math.max(worst, bumpCars(me, c, true))
-    for (const p of police) if (p.live) worst = Math.max(worst, bumpCars(me, p, true))
+    for (const p of police) if (p.live) {
+      const hit = bumpCars(me, p, true)
+      if (hit > worst) { worst = hit; worstWasPolice = true }
+    }
+    // RAMMING A POLICE CAR IS A CRIME, and until now it was free. WANTED.heatPerHit has been
+    // sitting in crime.js since the police were written, with the comment "ramming a police car"
+    // next to it, and nothing anywhere ever read it - so you could shunt them off the road all
+    // day and the only cost was your own paintwork. A constant that describes a consequence and
+    // is never used is worse than no constant: it reads, to anyone looking, as a thing that works.
+    if (worstWasPolice && worst > .08) {
+      G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerHit)
+      G.seenAt = { x: me.x, z: me.z }
+    }
     if (worst > .08) {
       G.say = { text: 'CRUNCH', until: now + .8 }
       audio.crunch(worst)

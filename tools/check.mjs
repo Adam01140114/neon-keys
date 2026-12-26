@@ -667,6 +667,28 @@ check('you can be arrested on foot, not just in a car', () => {
   return 'caught on foot beside them, free a hundred metres off'
 })
 
+check('every constant that names a consequence is actually read', () => {
+  // WANTED.heatPerHit sat in crime.js from the day the police were written, with the comment
+  // "ramming a police car" beside it, and nothing anywhere read it. You could shunt them off the
+  // road all day for free. A constant that describes a consequence and is never used is worse
+  // than no constant: to anyone reading, it looks like a thing that works.
+  const srcDir = new URL('../src/', import.meta.url)
+  const all = readdirSync(srcDir).filter(f => f.endsWith('.js'))
+    .map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n')
+  const unused = []
+  for (const name of Object.keys(crime.WANTED)) {
+    // the declaration itself, plus any use of it - two or more mentions means somebody reads it
+    const uses = all.split(new RegExp(`WANTED\\.${name}\\b`)).length - 1
+    if (uses < 1) unused.push(`WANTED.${name}`)
+  }
+  for (const name of Object.keys(crime.BUST)) {
+    const uses = all.split(new RegExp(`BUST\\.${name}\\b`)).length - 1
+    if (uses < 1) unused.push(`BUST.${name}`)
+  }
+  eq(unused.length, 0, 'declared but never read: ' + unused.join(', '))
+  return `${Object.keys(crime.WANTED).length + Object.keys(crime.BUST).length} crime constants, all of them read somewhere`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

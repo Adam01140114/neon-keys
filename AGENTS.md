@@ -275,3 +275,10 @@ show up.
   mock-up of itself.
 - Never give a sprite an absolute path — this deploys to a subfolder.
 - Never claim a check you did not run, or a number you did not measure.
+
+#### A constant that names a consequence but is never read
+`WANTED.heatPerHit` sat in crime.js from the day the police were written, with
+the comment "ramming a police car" beside it, and nothing anywhere read it -
+so shunting them off the road was free. To anyone reading the file it looked
+like a thing that worked. A check now asserts every `WANTED` and `BUST` field
+is read somewhere.
