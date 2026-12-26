@@ -1356,6 +1356,50 @@ check('building the town twice does not build it twice over', () => {
   return `${one} solids, however many times the town is built`
 })
 
+check('everything placed in the town stands where it should, by the drawn tarmac', () => {
+  // THE SAME LENS AS THE ROAD TEST, pointed at everything the town places. Street furniture and
+  // parked cars both decide where to stand by asking onRoad - the function that was half a pitch
+  // out for the whole life of the project - so a check that asks onRoad back would have agreed
+  // with them while a bench stood in the middle of a carriageway. This reads the road slabs out
+  // of the scene instead, and asks the solid registry about the buildings.
+  const scene = new stub.THREE.Scene()
+  const built = world.buildWorld(scene)
+  const slabs = []
+  scene.traverse(o => {
+    if (!o.userData || o.userData.ground !== 'road') return
+    const p = o.geometry && o.geometry.parameters
+    if (p) slabs.push({ x: o.position.x, z: o.position.z, w: p.width, d: p.height })
+  })
+  const onTarmac = (x, z) => slabs.some(s =>
+    Math.abs(x - s.x) <= s.w / 2 && Math.abs(z - s.z) <= s.d / 2)
+
+  // street furniture belongs on the pavement: never on the carriageway, never in a wall, never wet
+  const bad = { road: [], wall: [], water: [] }
+  let props = 0
+  scene.traverse(o => {
+    const kind = o.userData && o.userData.prop
+    if (!kind) return
+    props++
+    const x = o.position.x, z = o.position.z
+    if (onTarmac(x, z)) bad.road.push(`${kind} at ${x.toFixed(0)},${z.toFixed(0)}`)
+    if (world.pushOut(x, z, 0)) bad.wall.push(`${kind} at ${x.toFixed(0)},${z.toFixed(0)}`)
+    if (world.surfaceAt(x, z) === 'water') bad.water.push(`${kind} at ${x.toFixed(0)},${z.toFixed(0)}`)
+  })
+  ok(props > 900, `only ${props} pieces of street furniture to check`)
+  eq(bad.road.length, 0, `${bad.road.length} pieces of street furniture in the carriageway: ${bad.road[0]}`)
+  eq(bad.wall.length, 0, `${bad.wall.length} pieces inside a building: ${bad.wall[0]}`)
+  eq(bad.water.length, 0, `${bad.water.length} pieces standing on the sea: ${bad.water[0]}`)
+
+  // a parked car is the opposite case: it belongs AT the kerb, which means on the tarmac
+  const parked = (built && built.parked) || []
+  ok(parked.length > 100, `only ${parked.length} parked cars in the town`)
+  const offKerb = parked.filter(p => !onTarmac(p.x, p.z))
+  const inWall = parked.filter(p => world.pushOut(p.x, p.z, 0))
+  eq(offKerb.length, 0, `${offKerb.length} parked cars are not on any road slab`)
+  eq(inWall.length, 0, `${inWall.length} parked cars are inside a building`)
+  return `${props} props all off the carriageway, ${parked.length} parked cars all on it`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
