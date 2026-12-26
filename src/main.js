@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, priceOf, applyUpgrades } from './garage.js'
 
@@ -85,7 +85,7 @@ const you = { place: 'NEON KEYS' }
 // ------------------------------------------------------------------------------------- the car
 // start on the highway, pointing east along the island's spine
 const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
-me.mesh = buildCar(me.paint)
+me.mesh = buildCar(me.paint, bodyOf(me.body))
 scene.add(me.mesh)
 me.mesh.add(beam)
 
@@ -108,7 +108,7 @@ const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 
 // what has been bought. Applied before the first frame, so a returning player's car drives the
 // way they left it rather than the way it came out of the box.
 const up = Object.assign({ engine: 0, tyres: 0, plating: 0 }, saved.up || {})
-applyUpgrades(up)
+applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
   try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up })) } catch (_) {}
@@ -154,7 +154,27 @@ function act() {
   if (got.paint) {
     me.paint = got.paint
     me.hp = got.hp ?? 100
-    repaint(me.mesh, got.paint, me.hp)
+    // A DIFFERENT SHAPE NEEDS A DIFFERENT MESH, so this one is rebuilt rather than recoloured -
+    // but only when the shape actually changed, because most steals are hatch-to-hatch and
+    // rebuilding on every one of those would be work for nothing. The headlight beam is a CHILD
+    // of the car, so it has to be carried across; forgetting that is a car that drives at night
+    // with no lights and no error anywhere.
+    const want = got.body || 'hatch'
+    if (want !== me.body) {
+      me.body = want
+      const old = me.mesh
+      me.mesh = buildCar(me.paint, bodyOf(want))
+      me.mesh.position.copy(old.position)
+      me.mesh.rotation.y = old.rotation.y
+      me.mesh.add(beam)
+      scene.add(me.mesh)
+      scene.remove(old)
+      old.traverse(o => { if (o.geometry) o.geometry.dispose() })
+      applyUpgrades(up, me.body)
+      G.say = { text: bodyOf(want).name, until: G.t + 1.4 }
+    } else {
+      repaint(me.mesh, got.paint, me.hp)
+    }
   }
   inCar = true
   foot.g.visible = false
@@ -497,7 +517,7 @@ function drawGarage() {
         if (G.money < price) return
         G.money -= price
         up[u.key] = lvl + 1
-        applyUpgrades(up)
+        applyUpgrades(up, me.body)   // keep the shape you are driving, not a default hatch
         audio.paid(1)
         save()
         drawGarage()

@@ -39,33 +39,76 @@ function slab(group, x, y, z, w, h, d, col) {
   return m
 }
 
-export function buildCar(paint) {
-  const g = new T.Group()
-  const { len, wide, high } = CAR
-  const dark = '#1b2033'
+// FOUR SHAPES, NOT ONE.
+//
+// Every car in this game was the same hatchback wearing a different colour, which is a strange
+// thing for a game whose whole subject is cars. Shape reads at this resolution where detail does
+// not: a van is a tall box, a pickup is a cab with a hole behind it, a sports car is low and long.
+// You can tell them apart across a junction, which is the only test that matters here.
+//
+// AND THEY DRIVE DIFFERENTLY, which is what makes it more than a paint job. Stealing becomes a
+// choice: the van you took because it was nearest will not win a sprint, and a sports car is
+// worth crossing the road for. The numbers are multipliers on the car you already had, so the
+// handling tuning is still in one place and a body cannot invent its own physics.
+export const BODIES = [
+  // THESE DIFFERENCES ARE EXAGGERATED ON PURPOSE. The first set were realistic proportions and
+  // they failed the only test that counts: shown four of them side by side, zoomed in, I misread
+  // four out of six - called the van a pickup and the pickup a sports car. From 52 degrees up at
+  // five pixels per metre you see a ROOF and an OUTLINE, so the roof has to do all the work. A
+  // van is now nearly a cube, a pickup is a tall cab with a visibly empty hole behind it, and a
+  // sports car is a slab you could not sit upright in.
+  { key: 'hatch',  name: 'HATCH',
+    len: 4.2, wide: 1.9, cabZ: -.06, cabLen: .46, cabH: .52, bed: false, low: .42,
+    drive: { power: 1,    topSpeed: 1,    grip: 1    } },
+  { key: 'van',    name: 'VAN',
+    len: 5.2, wide: 2.2, cabZ: -.02, cabLen: .88, cabH: 1.5, bed: false, low: .46,
+    drive: { power: .87,  topSpeed: .90, grip: 1.06 } },
+  { key: 'pickup', name: 'PICKUP',
+    len: 5.2, wide: 2.1, cabZ:  .22, cabLen: .30, cabH: .95, bed: true,  low: .44,
+    drive: { power: .95,  topSpeed: .96, grip: .90  } },
+  { key: 'sports', name: 'SPORTS',
+    len: 4.8, wide: 2.1, cabZ: -.08, cabLen: .30, cabH: .22, bed: false, low: .26,
+    drive: { power: 1.18, topSpeed: 1.14, grip: 1.12 } },
+]
 
-  // the body: a lower slab the full length, and a cabin set in and back, which is the whole
-  // silhouette of a car at this size - anything finer is lost before it reaches the screen
+export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]
+
+export function buildCar(paint, body = BODIES[0]) {
+  const g = new T.Group()
+  const { len, wide } = body
+  const dark = '#1b2033'
+  const low = body.low                                // how high the body sits off the road
+
+  // the body: a lower slab the full length, and a cabin set in. That is the whole silhouette of a
+  // car at this size - anything finer is lost before it reaches the screen.
   // tagged as bodywork, so a car can be resprayed when you steal a different one - without the
-  // tag the only way to change colour is to rebuild the mesh, and rebuilding the player's car
-  // mid-drive loses whatever the frame was in the middle of doing to it
-  slab(g, 0, .42, 0, wide, .58, len, paint).userData.paint = true
-  slab(g, 0, .92, -.25, wide - .34, .46, len * .48, paint).userData.paint = true
+  // tag the only way to change colour is to rebuild the mesh.
+  slab(g, 0, low, 0, wide, .58, len, paint).userData.paint = true
+  slab(g, 0, low + .5, body.cabZ * len, wide - .34, body.cabH, len * body.cabLen, paint).userData.paint = true
   // glass, as a single darker box slightly proud of the cabin so it catches the light differently
-  slab(g, 0, .95, -.3, wide - .26, .34, len * .40, '#2d4668')
+  slab(g, 0, low + .53, body.cabZ * len - .05, wide - .26, body.cabH * .74, len * body.cabLen * .84, '#2d4668')
+  // A PICKUP IS A CAB WITH A HOLE BEHIND IT, and the hole is the whole read. Two low side walls
+  // and a tailgate, so the bed is an absence rather than a flat deck - at one texel per pixel a
+  // deck and a roof are the same thing.
+  if (body.bed) {
+    for (const sx of [-1, 1])
+      slab(g, sx * (wide / 2 - .1), low + .3, -len * .2, .22, .36, len * .46, paint).userData.paint = true
+    slab(g, 0, low + .3, -len * .45, wide - .16, .36, .2, paint).userData.paint = true
+  }
   // bumpers, picked out dark so the ends of the car are legible against the road
-  slab(g, 0, .34, len * .48, wide - .1, .26, .22, dark)
-  slab(g, 0, .34, -len * .48, wide - .1, .26, .22, dark)
+  slab(g, 0, low - .08, len * .48, wide - .1, .26, .22, dark)
+  slab(g, 0, low - .08, -len * .48, wide - .1, .26, .22, dark)
   // lights: two forward, two back. Four pixels each on screen, and they are what tells you which
   // way a parked car is pointing before you are close enough to see its shape.
   for (const s of [-1, 1]) {
-    slab(g,  s * (wide / 2 - .3), .52,  len * .47, .36, .18, .1, '#fff3c4')
-    slab(g,  s * (wide / 2 - .3), .52, -len * .47, .36, .18, .1, '#c9333a')
+    slab(g,  s * (wide / 2 - .3), low + .1,  len * .47, .36, .18, .1, '#fff3c4')
+    slab(g,  s * (wide / 2 - .3), low + .1, -len * .47, .36, .18, .1, '#c9333a')
   }
   // wheels: dark blocks at the corners, just proud of the body
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     slab(g, sx * (wide / 2 - .06), .26, sz * (len * .31), .22, .5, .78, '#191d28')
   }
+  g.userData.body = body.key
   return g
 }
 
@@ -94,8 +137,8 @@ export const DRIVE = {
   turnAt: v => Math.min(1, v / 6) * (1 - .45 * Math.min(1, Math.max(0, (v - 12) / 24))),
 }
 
-export function newCar(x, z, heading = 0, paint = PAINT[0]) {
-  return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, mesh: null, hp: 100 }
+export function newCar(x, z, heading = 0, paint = PAINT[0], body = 'hatch') {
+  return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, body, mesh: null, hp: 100 }
 }
 
 // DAMAGE IS A CONSEQUENCE, NOT A HEALTH BAR. A crash already costs speed; what it did not cost

@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ } from './world.js'
-import { buildCar, PAINT, CAR } from './car.js'
+import { buildCar, PAINT, CAR, BODIES } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
 
@@ -48,11 +48,14 @@ const DIRA = [Math.PI / 2, Math.PI, -Math.PI / 2, 0]
 export function makeTraffic(scene) {
   const cars = []
   for (let i = 0; i < TRAFFIC.count; i++) {
-    const g = buildCar(PAINT[i % PAINT.length])
+    // the shape is spread by a different stride from the colour, so the pool does not pair one
+    // colour to one shape for ever - a red van and a red hatch both exist
+    const body = BODIES[(i * 3 + (i >> 2)) % BODIES.length]
+    const g = buildCar(PAINT[i % PAINT.length], body)
     g.visible = false
     scene.add(g)
     // the colour is kept on the car, not just on its mesh, so a job can ask for one
-    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i, paint: PAINT[i % PAINT.length] })
+    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i, paint: PAINT[i % PAINT.length], body: body.key })
   }
   return cars
 }

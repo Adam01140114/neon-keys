@@ -17,7 +17,7 @@
 // before you can act on a decision you have already made. The menu pauses the game; the decision
 // is the content, not the journey to it.
 
-import { DRIVE, DAMAGE } from './car.js'
+import { DRIVE, DAMAGE, bodyOf } from './car.js'
 
 // The untouched car. Captured ONCE, at module load, before anything has been bought - every
 // apply() recomputes from these rather than scaling what is already there, or buying level 1
@@ -53,12 +53,17 @@ export function priceOf(u, level) {
   return level >= MAX_LEVEL ? null : u.cost[level]
 }
 
-export function applyUpgrades(levels) {
+// WHAT YOU BOUGHT TIMES WHAT YOU ARE DRIVING. The upgrades belong to the player and the shape
+// belongs to the car, so a van with a full engine is still a van and a stolen sports car is fast
+// before you have spent a penny. Both are multipliers on the ONE original tuning, recomputed from
+// it every time - never applied on top of whatever is there now.
+export function applyUpgrades(levels, bodyKey = 'hatch') {
   const L = k => Math.max(0, Math.min(MAX_LEVEL, (levels && levels[k]) || 0))
   const eng = UPGRADES[0], tyr = UPGRADES[1], pla = UPGRADES[2]
-  DRIVE.power    = BASE.power    * eng.power[L('engine')]
-  DRIVE.topSpeed = BASE.topSpeed * eng.topSpeed[L('engine')]
-  DRIVE.grip     = BASE.grip     * tyr.grip[L('tyres')]
+  const b = bodyOf(bodyKey).drive
+  DRIVE.power    = BASE.power    * eng.power[L('engine')]       * b.power
+  DRIVE.topSpeed = BASE.topSpeed * eng.topSpeed[L('engine')]    * b.topSpeed
+  DRIVE.grip     = BASE.grip     * tyr.grip[L('tyres')]         * b.grip
   DRIVE.turn     = BASE.turn     * tyr.turn[L('tyres')]
   DAMAGE.scale   = BASE.scale    * pla.armour[L('plating')]
 }

@@ -143,3 +143,15 @@ behind the menu. Opening the garage mid-sprint quietly ran the sprint out while
 you read the prices. Paused time is subtracted from the game clock
 (`pauseOffset` in `main.js`). Anything added later that holds the world still
 has to do the same.
+
+### Shapes have to be exaggerated, and you have to test yourself blind
+Four car bodies were first built at realistic proportions. Shown four of them
+side by side, ZOOMED IN, I misread four out of six - called the van a pickup
+and the pickup a sports car. At 52 degrees and five pixels per metre you see a
+roof and an outline, nothing else, so the roof has to carry the whole read.
+The test that caught it: line them up, say what you think each one is BEFORE
+asking the code, then compare. A test you grade after seeing the answer grades
+nothing.
+
+Known and left alone: `CAR_R` is a single 1.6 m radius for every body, so a
+5.2 m van overlaps another car by about a metre - five pixels on screen.
