@@ -1049,7 +1049,21 @@ check('every push-apart distance comes from the car, not a literal', () => {
   const byHatch = shoved('hatch'), byVan = shoved('van')
   ok(byHatch > 1, `a hatchback standing on a pedestrian moved them ${byHatch.toFixed(2)} m`)
   ok(byVan > byHatch + .2, `a van moves a pedestrian ${byVan.toFixed(2)} m and a hatchback ${byHatch.toFixed(2)} - the size is not being read`)
-  return `${Object.keys(wants).length} files push things apart; a hatch moves you ${byHatch.toFixed(1)} m, a van ${byVan.toFixed(1)}`
+
+  // BOTH SIDES OF IT. The one above is the player on foot; this is a crowd pedestrian, which is a
+  // different function with its own copy of the distance - and the sweep mutation that found this
+  // gap pointed at THAT one, so testing only the player would have left it exactly as it was.
+  const crowdShove = body => {
+    const ws = lifeMod.makeWalkers({ add() {} })
+    const w = ws[0]
+    w.live = true; w.x = 0; w.z = 0; w.flee = 0; w.a = 0; w.v = 0
+    lifeMod.stepWalkers(ws, { x: 400, z: 400, v: 0 }, 1 / 60, 1, [{ x: 0, z: 0, live: true, body, v: 0 }])
+    return Math.hypot(w.x, w.z)
+  }
+  const crowdHatch = crowdShove('hatch'), crowdVan = crowdShove('van')
+  ok(crowdHatch > 1, `a hatchback standing on a crowd pedestrian moved them ${crowdHatch.toFixed(2)} m`)
+  ok(crowdVan > crowdHatch + .2, `a van moves a crowd pedestrian ${crowdVan.toFixed(2)} m and a hatchback ${crowdHatch.toFixed(2)}`)
+  return `a hatch moves you ${byHatch.toFixed(1)} m and a van ${byVan.toFixed(1)}; in a crowd ${crowdHatch.toFixed(1)} and ${crowdVan.toFixed(1)}`
 })
 
 check('the streets are furnished, not just lit', () => {
