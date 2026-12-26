@@ -10,9 +10,12 @@
 //   1. You are only wanted for what is SEEN. Stealing a car in an empty street costs nothing;
 //      doing it in front of a patrol costs two stars. That is what makes the town's emptiness a
 //      resource rather than a mood.
-//   2. It cools down only while NOTHING CAN SEE YOU. Not on a timer - a timer rewards driving in
-//      a straight line until a number runs out, which is the least interesting thing a player can
-//      do. Break the line of sight and it falls; stay in it and it does not.
+//   2. It cools down only while NO POLICE CAR IS NEAR - within WANTED.seen metres, with nothing
+//      claimed about walls (stepWanted says why). Not on a timer: a timer rewards driving in a
+//      straight line until a number runs out, which is the least interesting thing a player can
+//      do. Get clear of them and it falls; stay close and it does not. This paragraph used to say
+//      "break the line of sight", which the code has never done and the comment inside stepWanted
+//      has always admitted - prose drifting from the code it sits beside.
 
 import { buildCar, newCar, stepCar, PAINT, CAR, BASE_DRIVE, bumpRadius, separate } from './car.js'
 import { mix, pick } from './pixels.js'

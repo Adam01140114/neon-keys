@@ -16,6 +16,7 @@ export const FIELDS = {
   muted:    { read: v => !!v, sample: true },
   musicOff: { read: v => !!v, sample: true },
   coached:  { read: v => !!v, sample: true },
+  tipped:   { read: v => !!v, sample: true },
   lockup:   { read: v => !!v, sample: true },
   up:       { read: v => Object.assign({ engine: 0, tyres: 0, plating: 0 }, v || {}),
               sample: { engine: 2, tyres: 1, plating: 3 } },

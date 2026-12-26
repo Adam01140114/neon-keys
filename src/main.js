@@ -19,7 +19,7 @@ import { shadowMat, LAMP, applyLights } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
-import { makeCoach, stepCoach } from './coach.js'
+import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
 // what carries over, as one list rather than eight scattered variables
 import { SAVE_KEY, load as loadSave, dump as dumpSave } from './save.js'
@@ -51,6 +51,7 @@ let mapOpen = false
 let menuOpen = false
 let menuEl = null          // looked up below; declared here because the frame loop calls openMenu
 let coachSaved = false
+let tipped = false
 let musicOff = false       // music off is remembered separately from sound off
 let watchdog = null
 let gameTime = 0, lastRaw = performance.now() / 1000
@@ -148,6 +149,7 @@ if (lockup && saved.car && saved.car.body) {
 }
 // the lesson happens once; after that the game is the game
 const coach = makeCoach(saved.coached)
+tipped = !!saved.tipped
 // what you have done, kept between visits
 const records = makeRecords(saved.records)
 applyUpgrades(up, me.body)
@@ -155,7 +157,7 @@ let saveAt = 0
 function save() {
   try {
     localStorage.setItem(SAVE_KEY, dumpSave({
-      money: G.money, muted, musicOff, up, coached: coach.done, lockup, records,
+      money: G.money, muted, musicOff, up, coached: coach.done, tipped, lockup, records,
       // only a bought lock-up keeps a car; without one you always start in the stock hatch
       car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null,
     }))
@@ -646,6 +648,12 @@ function frame(raw) {
       touch: document.body.classList.contains('touch'),
     })
     return
+  }
+  // the first star is the moment the rule matters, and the only moment a player will read it
+  if (playing && needsChaseTip(G.wanted, tipped)) {
+    tipped = true
+    G.say = { text: CHASE_TIP, until: now + 4 }
+    save()
   }
   const coachLine = playing ? stepCoach(coach, {
     speed: Math.abs(inCar ? me.v : foot.v),

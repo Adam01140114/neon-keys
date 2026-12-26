@@ -2761,6 +2761,34 @@ check('the coach teaches every screen a player has to find', () => {
   return `${coachMod.COACH.length} steps, widest ${Math.max(...[...lines(false), ...lines(true)].map(t => hud.textWidth(t, 1)))}px of 426`
 })
 
+// THE RULE NOBODY COULD GUESS. Stars do not tick away: they fall only while no police car is
+// within WANTED.seen, and the cars go hunting the spot you were LAST seen - so the move is to put
+// distance between you and THAT, which is the opposite of what a cornered player does. The game
+// never said it. I spent two ticks of this session concluding the police were broken, with the
+// source open in front of me; a player has no chance at all.
+//
+// It also caught crime.js telling itself the wrong story: the header said "break the line of
+// sight and it falls", and stepWanted has never done a line-of-sight test - its own comment says
+// so. A hint written from that header would have taught a rule the game does not implement.
+check('the game explains the one rule a player cannot guess', () => {
+  const { CHASE_TIP, needsChaseTip } = coachMod
+  ok(needsChaseTip(1, false), 'the first star does not bring up the chase rule')
+  ok(!needsChaseTip(1, true), 'the chase rule comes back after it has been read once')
+  ok(!needsChaseTip(0, false), 'the chase rule appears with no stars at all')
+  ok(hud.textWidth(CHASE_TIP, 1) <= 426 - 8, `the chase tip is ${hud.textWidth(CHASE_TIP, 1)}px wide`)
+  // it must describe the rule the code ACTUALLY implements: distance, not walls
+  ok(/AWAY|CLEAR|FAR/.test(CHASE_TIP), `the chase tip does not tell you to get away: "${CHASE_TIP}"`)
+  ok(!/SIGHT|HIDE|BEHIND/.test(CHASE_TIP),
+     `the chase tip promises line-of-sight hiding, which stepWanted has never done: "${CHASE_TIP}"`)
+  const crimeSrc = codeOf('crime.js')
+  ok(!/Math\.hypot[^\n]*WANTED\.seen[^\n]*wall/i.test(crimeSrc), 'unreachable, kept as a tripwire')
+  ok(/WANTED\.seen/.test(crimeSrc), 'the cooling rule stopped reading WANTED.seen')
+  // the save has to remember, or every chase re-teaches you
+  ok('tipped' in saveMod.FIELDS, 'the save forgot the tipped flag, so the lesson repeats for ever')
+  eq(saveMod.FIELDS.tipped.read(true), true, 'the tipped flag does not read back')
+  return `"${CHASE_TIP}" (${hud.textWidth(CHASE_TIP, 1)}px), once, remembered`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

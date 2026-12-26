@@ -47,6 +47,13 @@ export const COACH = [
   },
 ]
 
+// THE ONE RULE A PLAYER CANNOT GUESS. Stars do not tick away on their own: they fall only while
+// no police car is near, and the cars go looking at the spot you were LAST seen. So the move is to
+// put distance between you and that spot - which is the opposite of what a cornered player does,
+// and nothing in the game said it. Shown once, the first time you have a star.
+export const CHASE_TIP = 'DRIVE AWAY FROM WHERE THEY LAST SAW YOU'
+export const needsChaseTip = (wanted, shown) => wanted > 0 && !shown
+
 export function makeCoach(skip) {
   return { at: skip ? COACH.length : 0, since: null, done: !!skip }
 }

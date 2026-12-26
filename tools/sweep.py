@@ -168,6 +168,9 @@ MUT = [
  ('a new dead constant slips in', 'src/car.js', 'export const CAR = { wide: 1.9 }', 'export const CAR = { wide: 1.9, tall: 9 }'),
  ('a new key is bound and never written down', 'src/main.js', "if (taps.has('KeyG') || TC.taps.has('KeyG')) {", "if (taps.has('KeyQ') || TC.taps.has('KeyG')) {"),
  ('the keyboard coach forgets the garage again', 'src/coach.js', "'R  SPRINT   TAB  MAP   G  GARAGE'", "'R  FOR A SPRINT    TAB  FOR THE MAP'"),
+ ('the chase rule repeats every star', 'src/coach.js', 'export const needsChaseTip = (wanted, shown) => wanted > 0 && !shown', 'export const needsChaseTip = (wanted, shown) => wanted > 0'),
+ ('the tip promises hiding the game does not do', 'src/coach.js', "'DRIVE AWAY FROM WHERE THEY LAST SAW YOU'", "'HIDE BEHIND A BUILDING TO BREAK THEIR SIGHT'"),
+ ('the save forgets the lesson', 'src/save.js', '  tipped:   { read: v => !!v, sample: true },\n', ''),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
