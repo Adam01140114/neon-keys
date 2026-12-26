@@ -174,3 +174,12 @@ every car). **Run it before you commit, and add a check whenever you fix
 something that had no symptom.** Keep the stub dumb - a stub that imitates
 three.js is a second renderer to keep in step, and the checks it passes stop
 meaning anything.
+
+### Three pads is the limit on a phone
+Every feature wants a button and the phone row is where they land. Five pads -
+in/out, slide, sound, map, garage - took HALF the width of an 844 px screen,
+covered the right steering half, and hid the speedometer behind SLIDE. Only
+what you press WHILE DRIVING belongs there (in/out, slide); everything you
+press between drives goes behind MENU. **Check the phone layout whenever you
+add a control**, at 844x390 with `body.touch` forced - it is the only way these
+show up.

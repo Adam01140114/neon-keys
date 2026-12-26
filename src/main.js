@@ -44,6 +44,8 @@ let muted = false
 // the garage is read by the frame loop, which runs above where it is set up
 let inGarage = false
 let mapOpen = false
+let menuOpen = false
+let menuEl = null       // looked up below; declared here because the frame loop calls openMenu
 let pauseOffset = 0, lastRaw = 0
 
 // --------------------------------------------------------------------------------- the island
@@ -297,7 +299,7 @@ function frame(now) {
   // and the clock running, opening the garage mid-sprint quietly ran your sprint out while you
   // read the prices. Time the game is paused for is subtracted from the game's clock, so the
   // deadline you come back to is the deadline you left.
-  if (inGarage || mapOpen) pauseOffset += Math.min(.25, now - lastRaw)
+  if (inGarage || mapOpen || menuOpen) pauseOffset += Math.min(.25, now - lastRaw)
   lastRaw = now
   now -= pauseOffset
   acc += Math.min(.25, now - last)
@@ -307,13 +309,25 @@ function frame(now) {
   // car keeps the throttle it had, drives on while you read, and you come back to a wreck or a
   // chase you never saw start. Freezing the input AND the clock is what makes it a menu rather
   // than a sticker on the windscreen.
-  const frozen = inGarage || mapOpen
+  const frozen = inGarage || mapOpen || menuOpen
+  // the "hold both sides to brake" hint is advice for driving, so it goes away whenever the game
+  // is not being driven - over a paused map it is just text on top of text
+  const hint = $('brakeHint')
+  if (hint) hint.style.visibility = frozen ? 'hidden' : ''
   const input = (playing && !frozen) ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   // the three one-shot actions, drained so a tap between frames is never lost
   if (!frozen && (taps.has('KeyE') || TC.taps.has('KeyE'))) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
+  if (taps.has('Escape') || TC.taps.has('Escape')) {
+    taps.delete('Escape'); TC.taps.delete('Escape')
+    // from the map or the garage, the menu button takes you back to the menu rather than to the
+    // street - it is the way back out of where you are, which is what a player presses it for
+    if (mapOpen) { mapOpen = false; openMenu(true) }
+    else if (inGarage) { openGarage(false); openMenu(true) }
+    else if (playing) openMenu(!menuOpen)
+  }
   if (taps.has('Tab') || TC.taps.has('Tab')) {
     taps.delete('Tab'); TC.taps.delete('Tab')
-    if (playing && !inGarage) mapOpen = !mapOpen
+    if (playing && !inGarage) { mapOpen = !mapOpen; if (mapOpen) openMenu(false) }
   }
   if (taps.has('KeyG') || TC.taps.has('KeyG')) {
     taps.delete('KeyG'); TC.taps.delete('KeyG')
@@ -464,6 +478,7 @@ function frame(now) {
       drop: G.order && G.order.taken ? G.order.drop : null,
       gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
       cops: police.filter(p => p.live),
+      touch: document.body.classList.contains('touch'),
     })
     return
   }
@@ -478,7 +493,10 @@ function frame(now) {
     say: G.say && G.say.until > now ? G.say.text : null,
     cops: police.filter(p => p.live), t: now,
     sayLeft: G.say ? G.say.until - now : 0,
-    speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })
+    speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a,
+    // asked of the BODY, not of the device check - the phone layout is what puts buttons in the
+    // corner, and that class is what turns it on
+    touch: document.body.classList.contains('touch') })
 }
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
@@ -544,12 +562,32 @@ function drawGarage() {
 }
 function openGarage(on) {
   inGarage = on
-  if (on) mapOpen = false
+  if (on) { mapOpen = false; openMenu(false) }
   garageEl.hidden = !on
   garageEl.classList.toggle('on', on)
   if (on) drawGarage()
 }
 $('shut').addEventListener('click', () => openGarage(false))
+
+// ------------------------------------------------------------------------------- the pause menu
+menuEl = $('menu')
+function openMenu(on) {
+  if (!menuEl) return                 // before the page is wired up there is nothing to open
+  menuOpen = on
+  menuEl.hidden = !on
+  menuEl.classList.toggle('on', on)
+  if (on) $('mSound').textContent = muted ? 'SOUND  OFF' : 'SOUND  ON'
+}
+$('mResume').addEventListener('click', () => openMenu(false))
+$('mMap').addEventListener('click', () => { openMenu(false); mapOpen = true })
+$('mGarage').addEventListener('click', () => { openMenu(false); openGarage(true) })
+$('mSound').addEventListener('click', () => {
+  muted = !muted
+  audio.mute(muted)
+  $('mSound').textContent = muted ? 'SOUND  OFF' : 'SOUND  ON'
+  const pad = $('mutePad'); if (pad) pad.textContent = muted ? 'MUTED' : 'SOUND'
+  save()
+})
 $('play').addEventListener('pointerdown', e => { e.preventDefault(); begin() })
 addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].includes(e.code)) begin() })
 

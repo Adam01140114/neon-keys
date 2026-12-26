@@ -94,3 +94,17 @@ body.touch #keys{display:none}
   background:#101a2c;color:#f5d76e;font:700 clamp(11px,2.8vw,13px) ui-monospace,monospace;
   letter-spacing:.14em;cursor:pointer}
 #shut:active{background:#f5d76e;color:#101a2c}
+
+
+/* The pause menu - the same furniture as the title and the garage, because all three are the
+   game stopping to ask the player something. */
+#menu{position:absolute;inset:0;z-index:10;display:none;place-content:center;justify-items:center;
+  gap:.5rem;background:rgba(8,12,22,.95);font-family:ui-monospace,monospace;text-align:center}
+#menu.on{display:grid}
+#menu h2{margin:0 0 .4rem;color:#f5d76e;letter-spacing:.2em;font-size:clamp(16px,4vw,24px)}
+#menu button{width:min(76vw,320px);padding:.7rem 1rem;border-radius:12px;border:2px solid #2a3550;
+  background:#0d1626;color:#cdd6e6;font:700 clamp(11px,2.8vw,13px) ui-monospace,monospace;
+  letter-spacing:.14em;cursor:pointer}
+#menu button:active{background:#cdd6e6;color:#0d1626}
+#mResume{border-color:#f5d76e66;color:#f5d76e}
+#mResume:active{background:#f5d76e;color:#101a2c}

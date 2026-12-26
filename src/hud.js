@@ -127,10 +127,17 @@ export function drawHud(hud, g) {
   for (let i = 0; i < n; i++) star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)
 
   // ------------------------------------------------------------------- speed, bottom right
+  //
+  // LIFTED CLEAR OF THE BUTTONS ON A PHONE. The touch pads live in the bottom-right corner, which
+  // is exactly where this was drawn - so on a phone your speed was behind the SLIDE button. The
+  // HUD is one canvas over the whole screen and the pads are DOM on top of it, so nothing
+  // overlaps in a way either side can detect; it only shows up by looking at a phone-shaped
+  // window, which is the only reason I found it.
   const mph = Math.round(Math.abs(g.speed) * 2.23694)
   const sp = String(mph)
-  text(x, sp, 426 - textWidth(sp, 3) - 26, 214, '#fffdf6', 3)
-  text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226, '#9aa6bd', 1)
+  const lift = g.touch ? 40 : 0
+  text(x, sp, 426 - textWidth(sp, 3) - 26, 214 - lift, '#fffdf6', 3)
+  text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226 - lift, '#9aa6bd', 1)
 
   // the sprint clock, centred and big - the only number that ever needs to be read in a hurry
   if (g.clock != null) {
@@ -322,6 +329,8 @@ export function drawMap(hud, g) {
 
   const title = 'THE KEYS'
   text(x, title, Math.round(213 - textWidth(title, 2) / 2), 6, '#f5d76e', 2)
-  const legend = g.drop ? 'GREEN  THE DROP' : g.gate ? 'PINK  NEXT GATE' : 'TAB  BACK TO THE STREET'
+  // the way back named for the device you are on - a phone has no TAB key to press
+  const back = g.touch ? 'MENU  TO GO BACK' : 'TAB  BACK TO THE STREET'
+  const legend = g.drop ? 'GREEN  THE DROP' : g.gate ? 'PINK  NEXT GATE' : back
   text(x, legend, Math.round(213 - textWidth(legend, 1) / 2), 240 - 12, '#7f8ca3', 1)
 }

@@ -25,7 +25,7 @@
   <h1>NEON<em>KEYS</em></h1>
   <p id="titleSub">a retro top-down crime driver</p>
   <button id="play">PRESS TO DRIVE</button>
-  <p id="keys">W A S D drive &middot; SPACE slide &middot; E in / out &middot; R sprint &middot; TAB map &middot; G garage &middot; M sound</p>
+  <p id="keys">W A S D drive &middot; SPACE slide &middot; E in / out &middot; R sprint &middot; TAB map &middot; G garage &middot; M sound &middot; ESC menu</p>
 </div>
 
 <!-- PHONE CONTROLS. Two invisible halves of the screen steer, the throttle holds itself, and two
@@ -36,11 +36,14 @@
 <div id="touch" hidden>
   <div id="steer"><div class="half" data-side="l"></div><div class="half" data-side="r"></div></div>
   <div id="pads">
+    <!-- ONLY WHAT YOU PRESS WHILE DRIVING LIVES DOWN HERE. There were five of these at one point -
+         in/out, slide, sound, map, garage - and together they took HALF the width of a phone
+         screen, sat on top of the right-hand steering half, and put the last one 14 px from the
+         edge where a notch would eat it. Three of the five were things you press between drives,
+         not during one, so they moved behind the menu. -->
     <button class="pad" data-key="KeyE">IN/OUT</button>
     <button class="pad" data-key="Space">SLIDE</button>
-    <button class="pad" id="mutePad" data-key="KeyM">SOUND</button>
-    <button class="pad" data-key="Tab">MAP</button>
-    <button class="pad" data-key="KeyG">GARAGE</button>
+    <button class="pad" data-key="Escape">MENU</button>
   </div>
   <div id="brakeHint">hold both sides to brake</div>
 </div>
@@ -56,6 +59,17 @@
   <div id="upgrades"></div>
   <p id="wallet"></p>
   <button id="shut">BACK TO THE STREET</button>
+</div>
+
+<!-- THE PAUSE MENU. Everything you do between drives rather than during one. It is also the only
+     way to reach the map and the garage on a phone now, which is why RESUME is first and biggest:
+     the commonest thing to want from a menu you opened is to leave it. -->
+<div id="menu" hidden>
+  <h2>PAUSED</h2>
+  <button id="mResume">BACK TO THE STREET</button>
+  <button id="mMap">MAP</button>
+  <button id="mGarage">GARAGE</button>
+  <button id="mSound">SOUND  ON</button>
 </div>
 
 <div id="rotate">TURN YOUR PHONE</div>
