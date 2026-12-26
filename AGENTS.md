@@ -44,6 +44,14 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**The sweep found a real bug, not just holes.** Writing the check for "traffic
+tailgates" turned up 1,272 moments in fifteen seconds where two cars in the
+same lane were inside each other, the worst 0.34 m apart - in the shipped game.
+Three causes, found one at a time by measuring rather than guessing: a brake
+that only reached full at zero distance, cars turning into an occupied lane,
+and cars spawning on top of live ones. Zero now, closest approach 5.62 m, and
+traffic still flows at 8.06 m/s.
+
 **Run `python3 tools/sweep.py` before you trust a green suite.** It breaks the
 game sixteen ways on purpose - no steering, no throttle, no police, free
 upgrades, a sprint that never ends, a minimap that paints the sea green - and

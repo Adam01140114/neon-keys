@@ -32,6 +32,13 @@ MUT = [
                                                   'export function makePolice(scene, n = 6) {\n  n = 0'),
  ('the minimap shows sea as grass', 'src/hud.js', 'MAP_COL[surfaceAt(wx, wz)] || MAP_COL.grass', 'MAP_COL.grass'),
  ('a car drives through buildings', 'src/car.js', 'export const wallRadius =', 'export const wallRadius = () => 0 ||'),
+ ('a crash never damages the car', 'src/car.js', 'c.hp = Math.max(0, (c.hp ?? 100) - d)', 'c.hp = Math.max(0, (c.hp ?? 100) - 0)'),
+ ('any nudge counts as a crash', 'src/car.js', 'if (closing < DAMAGE.from) return 0', 'if (closing < 0) return 0'),
+ ('plating does nothing',       'src/garage.js', 'DAMAGE.scale   = BASE.scale    * pla.armour', 'DAMAGE.scale   = BASE.scale    * 1 *  pla.armour && BASE.scale'),
+ ('the day never turns',        'src/sky.js',    'export const DAY_SECONDS = 480', 'export const DAY_SECONDS = 1e12'),
+ ('dusk never comes',           'src/sky.js',    'export function skyAt(hour) {', 'export function skyAt(hour) {\n  hour = 12'),
+ ('traffic tailgates',          'src/life.js',   'along < TRAFFIC.gap && side < 2.4', 'along < 0 && side < 2.4'),
+ ('the lock-up is free',        'src/garage.js', 'export const LOCKUP = { cost: 9000 }', 'export const LOCKUP = { cost: 0 }'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

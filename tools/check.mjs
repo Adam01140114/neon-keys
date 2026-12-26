@@ -1192,6 +1192,81 @@ check('the minimap draws the sea as sea', () => {
   return `at sea ${sea[WATER] || 0} water pixels, inland ${land[WATER] || 0}`
 })
 
+check('a crash hurts, and a nudge does not', () => {
+  // SURVIVED A SWEEP twice over: damage could be set to zero, or every gentle touch could count
+  // as a crash, and the suite had nothing to say either way. Damage is the only lasting cost of
+  // driving badly, so both halves matter - no damage makes the plating upgrade pointless, and
+  // damage on every kerb makes a careful driver poorer than a reckless one.
+  const car0 = () => ({ hp: 100 })
+  const gentle = car0(); car.hurt(gentle, car.DAMAGE.from - 1)
+  eq(gentle.hp, 100, `a ${(car.DAMAGE.from - 1).toFixed(1)} m/s touch cost ${(100 - gentle.hp).toFixed(1)} hp`)
+  const knock = car0(); const d1 = car.hurt(knock, car.DAMAGE.from + 8)
+  const smash = car0(); const d2 = car.hurt(smash, car.DAMAGE.from + 20)
+  ok(d1 > 0, 'a real crash cost nothing at all')
+  ok(d2 > d1 * 2, `a 20 m/s crash cost ${d2.toFixed(1)} against an 8 m/s crash's ${d1.toFixed(1)}`)
+  ok(knock.hp < 100 && knock.hp > 0, `one knock took the car to ${knock.hp.toFixed(0)} hp`)
+  // and it bottoms out rather than going negative
+  const dead = { hp: 1 }; car.hurt(dead, 99)
+  eq(dead.hp, 0, `a huge crash left ${dead.hp} hp`)
+  return `nothing under ${car.DAMAGE.from} m/s; +8 costs ${d1.toFixed(1)}, +20 costs ${d2.toFixed(1)}`
+})
+
+check('plating makes a crash hurt less', () => {
+  // survived: the armour multiplier could be dropped and the whole third upgrade would be a
+  // button that takes your money and changes nothing a player could feel.
+  const crash = () => { const c = { hp: 100 }; car.hurt(c, car.DAMAGE.from + 15); return 100 - c.hp }
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const bare = crash()
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: garage.MAX_LEVEL })
+  const armoured = crash()
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  ok(armoured < bare, `full plating took ${armoured.toFixed(1)} damage against bare ${bare.toFixed(1)}`)
+  ok(armoured > 0, 'full plating made the car indestructible')
+  return `the same crash: ${bare.toFixed(1)} hp bare, ${armoured.toFixed(1)} fully plated`
+})
+
+check('a day passes while you play', () => {
+  // survived: DAY_SECONDS could be set to a thousand years and the sky would simply stop. The
+  // night, the street lights and the headlights are all downstream of this one number.
+  ok(skyMod.DAY_SECONDS > 60 && skyMod.DAY_SECONDS < 3600,
+     `a full day takes ${skyMod.DAY_SECONDS} seconds`)
+  const hourAt = t => (skyMod.startHour + t * (24 / skyMod.DAY_SECONDS)) % 24
+  const seen = new Set()
+  for (let t = 0; t < skyMod.DAY_SECONDS; t += skyMod.DAY_SECONDS / 240) seen.add(Math.floor(hourAt(t)))
+  eq(seen.size, 24, `only ${seen.size} of the 24 hours happen in a full day`)
+  // and it has to get properly dark at some point, or the lights have nothing to come on for
+  const nights = [...seen].filter(h => skyMod.skyAt(h).night > .5)
+  ok(nights.length >= 4, `only ${nights.length} hours of the day are night`)
+  return `${skyMod.DAY_SECONDS} s a day, all 24 hours, ${nights.length} of them night`
+})
+
+check('traffic keeps its distance', () => {
+  // SURVIVED A SWEEP: the following distance could be switched off entirely and no check minded,
+  // while on screen the cars would drive through one another down the same lane. The gap is the
+  // only thing that makes traffic read as traffic rather than as a column of ghosts.
+  const scene = { add() {} }
+  const cars = lifeMod.makeTraffic(scene)
+  const player = { x: 0, z: 0, v: 0 }
+  let worst = Infinity, pairs = 0, overlaps = 0
+  for (let t = 0; t < 900; t++) {
+    lifeMod.stepTraffic(cars, player, 1 / 60, t * 0.013)
+    const live = cars.filter(c => c.live)
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j]
+      if (a.dir !== b.dir) continue                     // only cars going the same way share a lane
+      const d = Math.hypot(a.x - b.x, a.z - b.z)
+      if (d > 30) continue                              // not in each other's way at all
+      pairs++
+      worst = Math.min(worst, d)
+      if (d < 3.4) overlaps++                           // closer than two cars can physically be
+    }
+  }
+  ok(pairs > 50, `only ${pairs} car-behind-car moments in 15 seconds of traffic - nothing was tested`)
+  ok(overlaps === 0, `${overlaps} moments where two cars in the same lane were inside each other`)
+  ok(worst > 3.4, `the closest two cars in one lane came was ${worst.toFixed(2)} m`)
+  return `${pairs} same-lane pairs watched, closest approach ${worst.toFixed(1)} m`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
