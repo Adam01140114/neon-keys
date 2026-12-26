@@ -13,7 +13,7 @@
 // coast; a clock that only ever just survives the next gate keeps the pressure on every corner,
 // and it is what makes the last gate feel like the last gate.
 
-import { TOWN } from './world.js'
+import { TOWN, nearRoadX, nearRoadZ } from './world.js'
 import { mix } from './pixels.js'
 
 const T = window.THREE
@@ -48,8 +48,14 @@ export function makeGate(scene) {
 // driving between.
 function route(x, z, n, seed) {
   const out = []
-  let cx = Math.round(x / TOWN.pitchX) * TOWN.pitchX
-  let cz = Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
+  // THE FIFTH COPY OF THE GRID ARITHMETIC, and it was the old wrong one: rounding to multiples
+  // of the pitch lands on 0, 68, 136 - which on the x axis is a BLOCK CENTRE, because the
+  // north-south roads sit at -34, 34, 102. So "collecting junctions" collected points that were
+  // on an east-west road and half a block from any north-south one. Every gate still landed on
+  // tarmac, which is why nothing complained: the east-west roads run the full width of the
+  // island, so being on one is enough. They were simply never at a junction.
+  let cx = nearRoadX(x)
+  let cz = nearRoadZ(z)
   let dir = 0
   for (let i = 0; i < n; i++) {
     const m = mix(seed, i, 29)

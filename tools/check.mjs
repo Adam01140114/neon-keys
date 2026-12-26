@@ -1400,6 +1400,44 @@ check('everything placed in the town stands where it should, by the drawn tarmac
   return `${props} props all off the carriageway, ${parked.length} parked cars all on it`
 })
 
+check('everything that uses the street grid lands on a real street', () => {
+  // I SAID THERE WERE FOUR COPIES OF THE GRID ARITHMETIC AND THREE WERE WRONG. There were six,
+  // and I had not looked. The other two - sprint gates and chop shop drops - both snapped with
+  // Math.round(v / pitch) * pitch, and both LOOKED fine for the same sly reason: that lands on
+  // an east-west road, which runs the full width of the island, so the point was always on
+  // tarmac. It was just never at a junction, which is what both of them say they are picking.
+  // The full map drew its vertical streets down the middle of every block for the same reason.
+  //
+  // So this asks the one question that catches all of them: is it on a road BOTH ways?
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const junction = (x, z) => world.roadAtX(x) && world.roadAtZ(z)
+
+  let gates = 0, gateJunctions = 0
+  for (let i = 0; i < 40; i++) {
+    const g = { sprint: null }
+    sprint.startSprint(g, { x: (i % 9 - 4) * 60, z: (i % 7 - 3) * 60 }, i * 3.1)
+    if (!g.sprint) continue
+    for (const p of g.sprint.gates) { gates++; if (junction(p.x, p.z)) gateJunctions++ }
+  }
+  ok(gates > 100, `only ${gates} sprint gates to check`)
+  eq(gates - gateJunctions, 0, `${gates - gateJunctions} of ${gates} sprint gates are not at a junction`)
+
+  // the drops come out of offerCar, which is the only way the game makes one
+  let drops = 0, dropJunctions = 0
+  for (let i = 0; i < 60; i++) {
+    const g = { order: { paint: i % 10, drop: null, taken: false, since: 0 } }
+    const o = jobs.offerCar(g, { body: 'hatch', paint: car.PAINT[i % 10] },
+                            { x: (i % 11 - 5) * 55, z: (i % 9 - 4) * 55 }, i * 3.7)
+    if (!o || !o.drop) continue
+    drops++
+    if (junction(o.drop.x, o.drop.z)) dropJunctions++
+  }
+  ok(drops > 20, `only ${drops} chop shop drops to check`)
+  eq(drops - dropJunctions, 0, `${drops - dropJunctions} of ${drops} drops are not at a junction`)
+  return `${gates} sprint gates and ${drops} drops, every one of them at a road junction`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

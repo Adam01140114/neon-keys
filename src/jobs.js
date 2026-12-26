@@ -20,7 +20,7 @@
 // against each other on purpose: the fastest line through town is the one that collects police,
 // and the car that arrives perfect is usually the one that took the long way round.
 
-import { TOWN } from './world.js'
+import { TOWN, nearRoadX, nearRoadZ } from './world.js'
 import { mix } from './pixels.js'
 import { PAINT, BODIES } from './car.js'
 
@@ -84,7 +84,12 @@ function dropPoint(x, z, seed) {
   const halfW = TOWN.width / 2 - TOWN.pitchX, halfD = TOWN.depth / 2 - TOWN.pitchZ
   // EACH AXIS SNAPS TO ITS OWN PITCH. Using the X pitch for both put drops off the road grid on
   // Z - they still looked fine, because a drop pad draws wherever you put it.
-  const snap = (v, pitch, half) => Math.max(-half, Math.min(half, Math.round(v / pitch) * pitch))
+  // THE SIXTH COPY, and the same old rounding: multiples of the pitch are 0, 68, 136, which on
+  // the x axis is the middle of a block - the north-south roads are at -34, 34, 102. Drops landed
+  // on an east-west road (those run the full width, so they looked fine) and never at a junction.
+  // world.js knows where the lines are; clamp to the island first, then snap to one.
+  const snapX = v => nearRoadX(Math.max(-halfW, Math.min(halfW, v)))
+  const snapZ = v => nearRoadZ(Math.max(-halfD, Math.min(halfD, v)))
   let best = null, bestD = -1
   for (let i = 0; i < 8; i++) {
     const m = mix(seed, 7 + i, 101)
@@ -92,7 +97,7 @@ function dropPoint(x, z, seed) {
     const far = MIN_DRIVE + 40 + (m >>> 9) % 130
     const px = x + Math.sin(ang) * far, pz = z + Math.cos(ang) * far
     if (Math.abs(px) > halfW || Math.abs(pz) > halfD) continue      // off the island, try another
-    const p = { x: snap(px, TOWN.pitchX, halfW), z: snap(pz, TOWN.pitchZ, halfD) }
+    const p = { x: snapX(px), z: snapZ(pz) }
     const d = Math.hypot(p.x - x, p.z - z)
     if (d > bestD) { bestD = d; best = p }
     if (d >= MIN_DRIVE) return p
@@ -105,8 +110,8 @@ function dropPoint(x, z, seed) {
   // destination, which is the clamping mistake this file already made once.
   const m = mix(seed, 31, 7)
   return {
-    x: snap(-x * (.4 + (m % 40) / 100), TOWN.pitchX, halfW),
-    z: snap(-z * (.4 + ((m >>> 6) % 40) / 100), TOWN.pitchZ, halfD),
+    x: snapX(-x * (.4 + (m % 40) / 100)),
+    z: snapZ(-z * (.4 + ((m >>> 6) % 40) / 100)),
   }
 }
 

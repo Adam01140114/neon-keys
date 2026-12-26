@@ -307,14 +307,18 @@ export function drawMap(hud, g) {
     }
   }
 
-  // the streets, straight from the same grid the world is built on
+  // THE STREETS, FROM THE SAME ARITHMETIC THAT LAYS THE SLABS - which is what the comment here
+  // used to claim while drawing u * pitch, multiples of 68. The north-south roads are at -34, 34,
+  // 102, so this map drew its vertical streets down the middle of every block, half a block from
+  // the real ones, and had done since it was written. The town is laid at (c - cols / 2) * pitch;
+  // so is this.
   x.fillStyle = '#6a7384'
-  for (let u = -Math.ceil(TOWN.cols / 2); u <= Math.ceil(TOWN.cols / 2); u++) {
-    const px = toX(u * TOWN.pitchX)
+  for (let c = 0; c <= TOWN.cols; c++) {
+    const px = toX((c - TOWN.cols / 2) * TOWN.pitchX)
     if (px >= ox && px <= ox + w) x.fillRect(px, oy, 1, h)
   }
-  for (let u = -Math.ceil(TOWN.rows / 2); u <= Math.ceil(TOWN.rows / 2); u++) {
-    const pz = toZ(u * TOWN.pitchZ)
+  for (let r = 0; r <= TOWN.rows; r++) {
+    const pz = toZ((r - TOWN.rows / 2) * TOWN.pitchZ)
     if (pz >= oy && pz <= oy + h) x.fillRect(ox, pz, w, 1)
   }
   x.fillStyle = '#8c95a6'
