@@ -23,6 +23,8 @@ import { makeCoach, stepCoach } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
 // the live invariant watchdog, off unless the page is loaded with ?watch
 import { makeWatchdog } from './watch.js'
+// what carries over, as one list rather than eight scattered variables
+import { SAVE_KEY, load as loadSave, dump as dumpSave } from './save.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -129,18 +131,17 @@ let inCar = true                      // you start behind the wheel
 // WHAT CARRIES OVER. Only money and the clock - not where you were standing, not the car you had
 // stolen. A save that restores a half-finished chase is a save that can drop you into a police
 // cordon you have no memory of, and the town rebuilds itself identically from its seed anyway.
-const SAVE = 'neonkeys.v1'
 let saved = {}
-try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}') } catch (_) {}
-muted = !!saved.muted
-musicOff = !!saved.musicOff
+try { saved = loadSave(localStorage.getItem(SAVE_KEY)) } catch (_) { saved = loadSave(null) }
+muted = saved.muted
+musicOff = saved.musicOff
 const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
-  money: Number.isFinite(saved.money) ? saved.money : 1250, say: null }
+  money: saved.money, say: null }
 // what has been bought. Applied before the first frame, so a returning player's car drives the
 // way they left it rather than the way it came out of the box.
-const up = Object.assign({ engine: 0, tyres: 0, plating: 0 }, saved.up || {})
+const up = saved.up
 // the lock-up, and the car standing in it
-let lockup = !!saved.lockup
+let lockup = saved.lockup
 if (lockup && saved.car && saved.car.body) {
   me.body = saved.car.body
   me.paint = saved.car.paint || me.paint
@@ -154,9 +155,13 @@ const records = makeRecords(saved.records)
 applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, musicOff, up, coached: coach.done, lockup, records,
+  try {
+    localStorage.setItem(SAVE_KEY, dumpSave({
+      money: G.money, muted, musicOff, up, coached: coach.done, lockup, records,
       // only a bought lock-up keeps a car; without one you always start in the stock hatch
-      car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null })) } catch (_) {}
+      car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null,
+    }))
+  } catch (_) {}
 }
 addEventListener('pagehide', save)
 addEventListener('visibilitychange', () => { if (document.hidden) save() })

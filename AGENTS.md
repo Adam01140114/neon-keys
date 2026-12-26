@@ -339,3 +339,11 @@ headless check stayed green because it never passed any cars, so nothing ever
 fled. **A live watchdog found it in twenty-five seconds.** When a function has
 an early return, ask whether your fix is above or below it, and make the check
 enter that branch on purpose.
+
+#### The save is one list, in `src/save.js`
+Money, mute, music, upgrades, the coach flag, the lock-up, the records and the
+car in it. It used to be written in one place and read in eight others as
+separate variables, with nothing holding the halves together - add a setting
+and forget one half and you get a preference that silently stops persisting.
+Nobody files that bug; they find the sound back on tomorrow. `FIELDS` also says
+how to read each one back, because a save on disk is untrusted input.

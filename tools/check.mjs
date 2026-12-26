@@ -39,6 +39,7 @@ const propsMod = await import('../src/props.js')
 const skyMod = await import('../src/sky.js')
 const rec = await import('../src/records.js')
 const stub = await import('./stub-three.mjs')
+const saveMod = await import('../src/save.js')
 
 // a car that fills whatever the shop happens to be asking for
 const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
@@ -843,6 +844,36 @@ check('the town is identical every time it is built', () => {
   }
   eq(stray.length, 0, 'Math.random outside the audio: ' + stray.join(', '))
   return `${a.length} pieces, identical on a second build, no stray randomness`
+})
+
+check('every setting survives being saved and loaded', () => {
+  // The save used to be written in one place and read in eight others, with nothing holding the
+  // halves together. Add a setting and forget to write it - or write it and forget to read it -
+  // and you get a preference that silently stops persisting. Nobody files that bug; they find the
+  // sound back on tomorrow and assume they imagined turning it off.
+  const sample = {}
+  for (const [k, f] of Object.entries(saveMod.FIELDS)) sample[k] = f.sample
+  const back = saveMod.load(saveMod.dump(sample))
+  const lost = []
+  for (const k of Object.keys(saveMod.FIELDS))
+    if (JSON.stringify(back[k]) !== JSON.stringify(sample[k]))
+      lost.push(`${k}: ${JSON.stringify(sample[k])} came back as ${JSON.stringify(back[k])}`)
+  eq(lost.length, 0, 'lost in the round trip:\n    ' + lost.join('\n    '))
+
+  // and a save that is rubbish is a new game, not a crash - it may be hand-edited, truncated or
+  // from a version that no longer exists
+  for (const junk of ['', 'not json', '{', 'null', '[]', '{"money":"lots"}']) {
+    const g = saveMod.load(junk)
+    ok(Number.isFinite(g.money), `a save of ${JSON.stringify(junk)} gave money = ${g.money}`)
+    ok(g.up && Number.isFinite(g.up.engine), `a save of ${JSON.stringify(junk)} gave no upgrades`)
+  }
+
+  // the game must read every field it writes - the check cannot see main.js's variables, but it
+  // can see that each field's name appears in it
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
+  const unread = Object.keys(saveMod.FIELDS).filter(k => !new RegExp(`\\b${k}\\b`).test(main))
+  eq(unread.length, 0, 'saved but never mentioned in main.js: ' + unread.join(', '))
+  return `${Object.keys(saveMod.FIELDS).length} fields, all surviving, six junk saves all load as a new game`
 })
 
 // ------------------------------------------------------------------------------------- report
