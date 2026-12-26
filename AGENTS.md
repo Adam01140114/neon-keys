@@ -191,3 +191,12 @@ that PLACES something has to ask `surfaceAt` itself - and has to ask it about
 the FINAL position, not the sample point: a car's lane snap moves it up to 34 m
 and a walker goes to its block's pavement ring, either of which can cross the
 waterline. Checking only before the snap left 1.2% of placements in the sea.
+
+### Music is scheduled on the audio clock, never on the frame loop
+Every note gets an exact `AudioContext` time a second ahead.
+`requestAnimationFrame` is not a clock - it drifts, it stops in a background
+tab, and a sixteenth placed by it lands wherever the frame happened to be. The
+proof that it is working is the gaps between scheduled note times: 0.288 s and
+0.577 s, exactly an eighth and a quarter at 104 BPM, with no drift. **I cannot
+hear it** - that measurement says the music is structured and in time, not that
+it sounds good. Somebody with speakers should say.

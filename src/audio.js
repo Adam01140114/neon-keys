@@ -44,6 +44,71 @@ export function makeAudio() {
     sirenGain = ctx.createGain(); sirenGain.gain.value = 0
     so.connect(sirenGain); sirenGain.connect(master); so.start()
     siren = so
+
+    // the music sits on its own gain so it can duck without touching anything else
+    musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master)
+    nextNote = ctx.currentTime + .1
+  }
+
+  // ------------------------------------------------------------------------------- THE MUSIC
+  //
+  // Synthesised like everything else, for the same reason: a loop nobody downloads, that cannot
+  // fall out of step with the game, and that can change with what is happening.
+  //
+  // SCHEDULED AHEAD OF TIME, NOT ON THE FRAME LOOP. This is the one thing that decides whether
+  // music in a browser game sounds like music or like a stutter. requestAnimationFrame is not a
+  // clock - it drifts, it pauses in a background tab, and a sixteenth note placed by it lands
+  // wherever the frame happened to be. Every note here is given an exact time on the AUDIO
+  // clock, a second ahead, so the rhythm is sample-accurate no matter what the renderer does.
+  //
+  // Two voices and nothing else: a bass pulse on the root and an arpeggio over it. A minor key,
+  // the bass an octave below middle, the arp thin and short so it sits above an engine note
+  // rather than fighting it.
+  const BPM = 104
+  const STEP = 60 / BPM / 4                  // a sixteenth
+  // Am - F - C - G, the four chords this entire genre is built on, as semitone offsets from A
+  const CHORDS = [[0, 3, 7], [-4, 0, 5], [-9, -5, 0], [-2, 2, 7]]
+  const ROOT = 110                           // A2
+  const hz = semi => ROOT * Math.pow(2, semi / 12)
+  let musicGain = null, nextNote = 0, step = 0, musicOn = true
+
+  function note(type, f, at, dur, level, dest) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, at)
+    g.gain.linearRampToValueAtTime(level, at + .008)
+    g.gain.setTargetAtTime(0, at + dur * .5, dur * .3)
+    o.connect(g); g.connect(dest)
+    o.start(at); o.stop(at + dur + .2)
+  }
+
+  // Called every frame; does nothing most of them. It only ever looks at the audio clock.
+  function music(dt, intensity) {
+    if (!ctx || !musicGain) return
+    musicGain.gain.setTargetAtTime(musicOn ? (.16 + intensity * .06) : 0, ctx.currentTime, .4)
+    if (!musicOn) { nextNote = Math.max(nextNote, ctx.currentTime); return }
+    const ahead = ctx.currentTime + 1
+    if (nextNote < ctx.currentTime) nextNote = ctx.currentTime + .05
+    while (nextNote < ahead) {
+      const bar = Math.floor(step / 16) % CHORDS.length
+      const ch = CHORDS[bar]
+      const s = step % 16
+      // the bass: root on the beat, and a push on the and of two, which is the whole pulse
+      if (s % 4 === 0 || s === 6)
+        note('square', hz(ch[0] - 12), nextNote, STEP * 2.6, .22, musicGain)
+      // the arp: up through the chord in eighths, with a gap on the fourth beat so the bar breathes
+      if (s % 2 === 0 && s < 14) {
+        const n = ch[(s / 2) % ch.length] + (s >= 8 ? 12 : 0)
+        note('sawtooth', hz(n + 12), nextNote, STEP * 1.4, .085, musicGain)
+      }
+      // ONE EXTRA VOICE WHEN THE HEAT IS ON, rather than a different track. A second track that
+      // swaps in on a chase has to be crossfaded and always lands on the wrong beat; a voice that
+      // joins the one already playing arrives in time because it IS the same bar.
+      if (intensity > .5 && s % 8 === 4)
+        note('triangle', hz(ch[2] + 12), nextNote, STEP * 3, .07 * intensity, musicGain)
+      nextNote += STEP
+      step++
+    }
   }
 
   // a short burst of filtered noise - the crunch, and the tyre chirp, which are the same event at
@@ -110,6 +175,11 @@ export function makeAudio() {
 
     crunch(hard) { burst(.3 + hard * .3, 160 + hard * 140, .25 + hard * .35) },
     scrape() { burst(.12, 1800, .06) },
+
+    // the loop, and the one switch that turns it off without silencing the game
+    music,
+    setMusic(v) { musicOn = !!v },
+    get musicOn() { return musicOn },
 
     // PAID. Two notes a fifth apart, the second a beat after the first - the shortest phrase that
     // reads as "that went well" rather than as a beep. Money arriving was silent until now, which

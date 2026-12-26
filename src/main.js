@@ -46,8 +46,9 @@ let muted = false
 let inGarage = false
 let mapOpen = false
 let menuOpen = false
-let menuEl = null
-let coachSaved = false       // looked up below; declared here because the frame loop calls openMenu
+let menuEl = null          // looked up below; declared here because the frame loop calls openMenu
+let coachSaved = false
+let musicOff = false       // music off is remembered separately from sound off
 let pauseOffset = 0, lastRaw = 0
 
 // --------------------------------------------------------------------------------- the island
@@ -127,6 +128,7 @@ const SAVE = 'neonkeys.v1'
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}') } catch (_) {}
 muted = !!saved.muted
+musicOff = !!saved.musicOff
 const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
   money: Number.isFinite(saved.money) ? saved.money : 1250, say: null }
 // what has been bought. Applied before the first frame, so a returning player's car drives the
@@ -145,7 +147,7 @@ const coach = makeCoach(saved.coached)
 applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up, coached: coach.done, lockup,
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, musicOff, up, coached: coach.done, lockup,
       // only a bought lock-up keeps a car; without one you always start in the stock hatch
       car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null })) } catch (_) {}
 }
@@ -469,6 +471,9 @@ function frame(now) {
   // standstill with the throttle down is screaming, and one coasting at 30 is quiet
   const rev = Math.min(1, Math.abs(me.v) / 33 * .72 + (inCar && input.gas ? .34 : 0))
   audio.drive(rev, Math.abs(me.v) > .4, inCar, dt)
+  // the music, with the chase as its intensity - one more voice when the heat is on, not a
+  // different track, so the change arrives on the beat it is already playing
+  audio.music(dt, Math.min(1, (G.wanted || 0) / 3))
   let nearest = null
   for (const p of police) if (p.live) {
     const d = Math.hypot(p.x - who.x, p.z - who.z)
@@ -549,6 +554,7 @@ function begin() {
   audio.start()
   // apply the remembered setting the moment there is an audio graph to apply it to
   audio.mute(muted)
+  audio.setMusic(!musicOff)
   const pad = $('mutePad'); if (pad) pad.textContent = muted ? 'MUTED' : 'SOUND'
   titleEl.classList.remove('on')
 }
@@ -642,11 +648,20 @@ function openMenu(on) {
   menuOpen = on
   menuEl.hidden = !on
   menuEl.classList.toggle('on', on)
-  if (on) $('mSound').textContent = muted ? 'SOUND  OFF' : 'SOUND  ON'
+  if (on) {
+    $('mSound').textContent = muted ? 'SOUND  OFF' : 'SOUND  ON'
+    $('mMusic').textContent = musicOff ? 'MUSIC  OFF' : 'MUSIC  ON'
+  }
 }
 $('mResume').addEventListener('click', () => openMenu(false))
 $('mMap').addEventListener('click', () => { openMenu(false); mapOpen = true })
 $('mGarage').addEventListener('click', () => { openMenu(false); openGarage(true) })
+$('mMusic').addEventListener('click', () => {
+  musicOff = !musicOff
+  audio.setMusic(!musicOff)
+  $('mMusic').textContent = musicOff ? 'MUSIC  OFF' : 'MUSIC  ON'
+  save()
+})
 $('mSound').addEventListener('click', () => {
   muted = !muted
   audio.mute(muted)
