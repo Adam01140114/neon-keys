@@ -307,7 +307,7 @@ drives away. Behind a traffic car on its own `DIRA[dir]`, first attempt:
 CRUNCH, 100 hp to 75, at 10.2 m/s. Head-on with a police car works the same
 way, using `cop.a`.
 
-**`__nk.put()` cannot be used to stage a crash.** It zeroes the velocity by
+**`__nk.put()` alone cannot stage a crash - place with it, then DRIVE.** It zeroes the velocity by
 design, and the frame loop reads the real input immediately afterwards, so a
 car teleported into place coasts to a halt rather than hitting anything - I
 spent a tick trying to ram a police car and the player's velocity was 0/0/0 the
@@ -361,16 +361,25 @@ paragraph about it, add a mutation to `tools/sweep.py` in the same breath.
 inside `main.js`, which the suite cannot import, so nothing held it. It is
 `world.js`'s `dryLandFrom(x, z)` now and the refactor was the fix.
 
-**It plays on a phone, checked at 812x375.** Portrait shows TURN YOUR PHONE;
+**It plays on a phone, checked at 812x375 and later at 740x360.** Note that
+812 is too wide for the browser to emulate a touch DEVICE, so that first check
+exercised the layout and the pads - which are wired outside the `isTouch`
+branch - and never the steering halves. Portrait shows TURN YOUR PHONE;
 landscape gives the full screen as a steering pad split down the middle, with
 IN/OUT, SLIDE and MENU taking 248x52 - about 4% of the frame - and tapping
 IN/OUT really does put the player out of the car. To see that layout on a
 desktop, add the `touch` class to `<body>` and unhide `#touch`; the pads are
 wired outside the `isTouch` branch on purpose, so they work when you do.
 
-**The audio was never verified until now, and it works.** The stub has no
-WebAudio, so no check in the suite can hear anything. Checked in a browser
-instead: one context running at 48 kHz, 30 oscillators started, the engine note
+**The audio works, and is checked headlessly now.** This paragraph used to end
+"the stub has no WebAudio, so no check in the suite can hear anything", which
+stopped being true the day a thin WebAudio stub went into stub-three.mjs and
+"the engine note follows the throttle" started driving audio.js directly. What
+the stub cannot do is time - it applies the target of setTargetAtTime at once -
+so ramp shape is still browser work.
+
+First checked in a browser, and still worth repeating there: one context
+running at 48 kHz, 30 oscillators started, the engine note
 rising 42 Hz idle -> 104 Hz under throttle with its filter opening 301 -> 1343,
 and the siren arriving at 818 Hz only once the police are out. `audio.state()`
 reports all of that, which is how to check it again. A new player gets sound
