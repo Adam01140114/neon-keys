@@ -2352,6 +2352,69 @@ check('the ground is speckled, not flat colour', () => {
   return `${speckled} specks in a 64x64 patch, ${textured} ground surfaces all textured`
 })
 
+check('the camera is the one the art direction describes', () => {
+  // view.js opens by saying two decisions carry the whole look: the angle the camera sits at, and
+  // how many pixels a metre gets. The second had a check; these two did not, and a camera at 20
+  // degrees instead of 52 is a different game - the town flattens, the roofs vanish, and every
+  // frame stops matching the reference. Nothing in the suite had an opinion.
+  const deg = r => r * 180 / Math.PI
+  const pitch = deg(view.PITCH), yaw = deg(view.YAW)
+  ok(pitch > 40 && pitch < 65, `the camera sits ${pitch.toFixed(0)} degrees above the horizon - the reference is around 52`)
+  ok(yaw > 20 && yaw < 45, `the camera is turned ${yaw.toFixed(0)} degrees off north - the reference is around 32`)
+  // and it must be an angle, not a top-down or a side-on view, or the island reads as a map
+  ok(Math.abs(yaw) > 5, 'the camera looks straight down a street, which is a side-on view')
+  ok(Math.abs(90 - pitch) > 15, 'the camera is nearly straight down, which is a map and not a game')
+  return `${pitch.toFixed(0)} degrees above the horizon, ${yaw.toFixed(0)} off north, ${view.PPM} px a metre`
+})
+
+check('a palette shade sits close to the colour it shades', () => {
+  // pixels.js: each list is BASE first, then shades that sit CLOSE to it. The first version spread
+  // them wide and the ground read as confetti rather than as grass - the speckle is meant to be
+  // texture, not pattern. Easy to undo and nothing noticed: swapping two of the greens for a
+  // bright lime and a near-black left every check green.
+  const bad = []
+  let shades = 0
+  for (const [name, list] of Object.entries(pixels.PAL || {})) {
+    if (!Array.isArray(list) || list.length < 2) continue
+    const base = new stub.THREE.Color(list[0])
+    for (const c of list.slice(1)) {
+      shades++
+      const s = new stub.THREE.Color(c)
+      const d = Math.hypot(s.r - base.r, s.g - base.g, s.b - base.b)
+      if (d > .22) bad.push(`${name}: ${c} is ${d.toFixed(2)} from ${list[0]}`)
+    }
+  }
+  ok(shades >= 12, `only ${shades} shades found - has PAL moved?`)
+  eq(bad.length, 0, `shades too far from their base: ${bad.join('; ')}`)
+  return `${shades} shades, every one within 0.22 of the colour it shades`
+})
+
+check('the colour names are written out once', () => {
+  // jobs.js says the name the HUD prints comes from the same table the shop matches against, so
+  // the two can never disagree. Nothing held that: paste the ten names inline at the one place
+  // that reads them and every check stayed green, because a copy that is still correct today
+  // behaves identically - right up until somebody renames TEAL in one of them.
+  //
+  // This is the road-test rule applied to a list instead of a function: there is one table.
+  const names = jobs.PAINT_NAME
+  ok(names.length >= 8, `only ${names.length} colour names`)
+  const needle = names.slice(0, 3).map(n => `'${n}'`).join(', ')
+  const copies = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url))) {
+    if (!f.endsWith('.js')) continue
+    const text = codeOf(f)
+    let at = -1, n = 0
+    while ((at = text.indexOf(needle, at + 1)) !== -1) n++
+    if (n) copies.push(`${f} x${n}`)
+  }
+  eq(copies.join(', '), 'jobs.js x1',
+     `the colour names are written out in more than one place: ${copies.join(', ')}`)
+  // and every paint has exactly one name
+  eq(names.length, car.PAINT.length,
+     `${names.length} names for ${car.PAINT.length} paints`)
+  return `${names.length} colour names, written out once, in jobs.js`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
