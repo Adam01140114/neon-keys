@@ -87,6 +87,17 @@ Not done, and not pretended otherwise: missions, combat, boats and aircraft, and
 kerbs and palms are not.
 
 
+## Where it got to
+
+Everything the brief asked for is in: a town you drive around at any hour, four
+kinds of car that handle differently, stealing, a wanted level that escalates in
+kind as well as number, two jobs, a garage that changes how the car drives, a
+lock-up that remembers the car you found, a map, phone controls, music, and a
+first minute that explains itself.
+
+Verified end to end at night on one run: order matched, delivered with two stars
+up for +$1,000, three interceptors at 38.3 m/s, escaped clean. 25 checks pass.
+
 ## Checking it
 
 ```
