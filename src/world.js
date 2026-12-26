@@ -1,0 +1,168 @@
+// THE ISLAND AND THE TOWN.
+//
+// The reference's map chapter shows what it is: a long thin key running roughly east-west, with
+// ONE highway down its spine that every side street hangs off - its own caption reads "I wanted
+// the highway to be the town's Main Street". That is a good shape for a driving game and it is
+// the shape here: you can always find your way home by finding the highway, and the island being
+// narrow means the sea is almost always somewhere in frame, which is most of what makes a Keys
+// town look like a Keys town rather than a grid.
+//
+// EVERYTHING IS A PURE FUNCTION OF POSITION. No Math.random() anywhere: a building's height, its
+// colour, whether it has a roof terrace, which way a parked car faces - all hashed off the block
+// and the slot. Drive away and come back and it is the same town. That also means a screenshot
+// taken now and one taken after a change differ ONLY by the change, which is the only way an art
+// direction can be judged.
+
+import { mix, pick, PAL, groundTex, sheet, tex, grain } from './pixels.js'
+
+const T = window.THREE
+
+// The town's measurements, in metres. These are the numbers that decide how it feels to drive.
+export const TOWN = {
+  lane: 4.4,          // one lane
+  road: 8.8,          // a two-lane street
+  highway: 13.2,      // three lanes, the spine
+  pave: 2.6,          // pavement either side
+  block: 54,          // kerb to kerb across a block
+  cols: 9, rows: 4,   // how many blocks, east-west and north-south
+  shore: 16,          // sand between the southern street and the water
+}
+// THE PITCH HAS TO INCLUDE THE PAVEMENTS. The first version was block + road, which left no room
+// for them - so each pavement was laid 2.6 m INSIDE the carriageway it was meant to border. It
+// renders perfectly: a town with wide white verges and narrow streets, and nothing to say the
+// road is not the width the road says it is. A block's footprint is its buildings, its two
+// pavements and the street.
+TOWN.pitchX = TOWN.block + TOWN.road + TOWN.pave * 2
+TOWN.pitchZ = TOWN.block + TOWN.road + TOWN.pave * 2
+TOWN.width  = TOWN.cols * TOWN.pitchX
+TOWN.depth  = TOWN.rows * TOWN.pitchZ
+
+// Walls a Florida town is actually painted in - stucco pastels, not grey.
+const WALL = ['#e8d6b4', '#dcc4a4', '#e9e2d2', '#cfd9d8', '#e5c9c0', '#d6ccb6', '#c9d5c2']
+const ROOF = ['#b2564a', '#a8503f', '#8c6350', '#9aa2a8', '#b76b4f']
+const TRIM = '#f4efe2'
+
+// Where the roads are. A street exists at every multiple of the block pitch; the highway is the
+// row through the middle, widened. Asking "is this a road" as a function rather than storing a
+// grid means the town can be any size without a map in memory.
+export const roadAtX = x => {
+  const u = x / TOWN.pitchX
+  return Math.abs(u - Math.round(u)) * TOWN.pitchX < TOWN.road / 2
+}
+export const highwayZ = 0
+export const roadAtZ = z => {
+  if (Math.abs(z - highwayZ) < TOWN.highway / 2) return true
+  const u = z / TOWN.pitchZ
+  return Math.abs(u - Math.round(u)) * TOWN.pitchZ < TOWN.road / 2
+}
+export const onRoad = (x, z) => roadAtX(x) || roadAtZ(z)
+
+// ------------------------------------------------------------------------------- building a mesh
+function box(w, h, d, col) {
+  return new T.Mesh(new T.BoxGeometry(w, h, d),
+    new T.MeshLambertMaterial({ color: col, flatShading: true }))
+}
+// `position` on an Object3D is a GETTER, not a plain field - Object.assign(mesh,{position:v})
+// throws "cannot assign to read only property". It has to be set through the vector it returns.
+const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
+
+// ONE BUILDING. Two or three stacked slabs rather than one, because a single box reads as a
+// shipping container from this angle - the step where the upper floor is set back is what makes
+// it read as a building, and it costs one extra box.
+function building(n, w, d) {
+  const g = new T.Group()
+  const floors = 1 + (n >> 3) % 3
+  const h = 2.9 + floors * 1.9
+  const wall = pick(WALL, n)
+  const roof = pick(ROOF, n >> 5)
+
+  g.add(at(box(w, h, d, wall), 0, h / 2, 0))
+  // the roof: a flat cap, slightly overhanging, in a tile colour. Seen from this camera a roof is
+  // a third of a building's area, so it carries a third of its colour.
+  g.add(at(box(w + .5, .45, d + .5, roof), 0, h + .2, 0))
+  // a set-back upper storey on about half of them
+  if ((n >> 11) & 1) {
+    const uh = 2.4
+    g.add(at(box(w * .6, uh, d * .6, wall), 0, h + uh / 2 + .4, 0))
+    g.add(at(box(w * .6 + .4, .4, d * .6 + .4, roof), 0, h + uh + .55, 0))
+  }
+  // A THIN band of trim at the ground floor - the shop front. The first version was 0.9 m tall
+  // and the full width, and at this camera angle that is not a detail, it is a white plinth the
+  // building stands on. A quarter of a metre reads as a line, which is what trim is.
+  g.add(at(box(w + .1, .25, d + .1, TRIM), 0, 2.55, 0))
+  // windows: a dark slab proud of the front face. One per floor, full width - at 8 px/m a single
+  // window would be two pixels, so the only readable window is a strip.
+  for (let f = 0; f < floors; f++) {
+    const y = 3.1 + f * 1.9
+    g.add(at(box(w * .78, .9, d + .2, '#3c5878'), 0, y, 0))
+  }
+  return g
+}
+
+// -------------------------------------------------------------------------------------- the town
+export function buildWorld(scene) {
+  const halfW = TOWN.width / 2, halfD = TOWN.depth / 2
+  const southEdge = halfD + TOWN.shore
+
+  const ground = (kind, x, z, w, d, y) => {
+    const t = groundTex(kind); t.repeat.set(w / 4, d / 4)
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: t }))
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m
+  }
+
+  // sea all the way out, then the island on top of it
+  ground('sea',   0, 0, 2400, 2400, -0.10)
+  ground('sand',  0, (southEdge + halfD) / 2 + 2, TOWN.width + 120, TOWN.shore + 26, -0.04)
+  ground('grass', 0, 0, TOWN.width + 40, TOWN.depth + 18, 0.00)
+  ground('sand',  0, -halfD - 14, TOWN.width + 120, 26, -0.04)   // the northern shore too
+
+  // the roads, one long slab each, laid over the grass
+  for (let c = 0; c <= TOWN.cols; c++) {
+    const x = (c - TOWN.cols / 2) * TOWN.pitchX
+    ground('road', x, 0, TOWN.road, TOWN.depth + 14, 0.02)
+  }
+  for (let r = 0; r <= TOWN.rows; r++) {
+    const z = (r - TOWN.rows / 2) * TOWN.pitchZ
+    const isHwy = Math.abs(z - highwayZ) < .01
+    ground('road', 0, z, TOWN.width + 30, isHwy ? TOWN.highway : TOWN.road, 0.03)
+  }
+
+  // KERBS AND PAVEMENTS. A pavement is what separates a street from a yard at a glance, and the
+  // kerb's bright top edge is the line your eye follows when you are driving fast.
+  const pave = (x, z, w, d) => {
+    const m = box(w, .3, d, '#9aa0ab'); m.position.set(x, .15, z); scene.add(m)
+  }
+  for (let c = 0; c < TOWN.cols; c++) for (let r = 0; r < TOWN.rows; r++) {
+    const bx = (c - TOWN.cols / 2 + .5) * TOWN.pitchX
+    const bz = (r - TOWN.rows / 2 + .5) * TOWN.pitchZ
+    const b = TOWN.block
+    pave(bx, bz - b / 2 - TOWN.pave / 2, b + TOWN.pave * 2, TOWN.pave)
+    pave(bx, bz + b / 2 + TOWN.pave / 2, b + TOWN.pave * 2, TOWN.pave)
+    pave(bx - b / 2 - TOWN.pave / 2, bz, TOWN.pave, b)
+    pave(bx + b / 2 + TOWN.pave / 2, bz, TOWN.pave, b)
+
+    // the block's own buildings: a ring of them round the edge facing the street, with a yard in
+    // the middle. A block of solid building reads as a wall; the gap is what makes it a town.
+    const n0 = mix(c + 50, r + 50, 3)
+    const per = 3 + (n0 % 2)
+    for (let side = 0; side < 4; side++) {
+      for (let i = 0; i < per; i++) {
+        const n = mix(n0, side * 17 + i, 91)
+        if (n % 9 === 0) continue                 // a gap: an alley, or a lot nobody built on
+        const t = (i + .5) / per - .5
+        const along = t * (b - 4)
+        const w = (b - 4) / per - 1.6, d = 9 + (n >> 7) % 5
+        const off = b / 2 - d / 2 - 1
+        let x = bx, z = bz, rot = 0
+        if (side === 0) { x += along; z -= off }
+        else if (side === 1) { x += along; z += off }
+        else if (side === 2) { x -= off; z += along; rot = Math.PI / 2 }
+        else { x += off; z += along; rot = Math.PI / 2 }
+        const g = building(n, rot ? d : w, rot ? w : d)
+        g.position.set(x, 0, z)
+        scene.add(g)
+      }
+    }
+  }
+  return { halfW, halfD, southEdge }
+}

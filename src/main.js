@@ -1,4 +1,4 @@
-// NEON KEYS - steps 1 and 2: the look, and a car you can drive.
+// NEON KEYS - steps 1 to 4: the look, a car, the island and the town.
 //
 // Step 1 settled the frame (426x240, blown up) and the camera (orthographic, fixed 3/4). This step
 // puts a car on the road and makes driving it feel like driving. Everything else is still a
@@ -8,55 +8,22 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
+import { buildWorld, TOWN, onRoad } from './world.js'
 import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
 const { scene, cam, gl } = view
 
-// ---------------------------------------------------------------------------------- the ground
-function slab(kind, x, z, w, d, y) {
-  const t = groundTex(kind)
-  t.repeat.set(w / 4, d / 4)
-  const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: t }))
-  m.rotation.x = -Math.PI / 2
-  m.position.set(x, y, z)
-  scene.add(m)
-  return m
-}
-slab('sea',   0,  10, 900, 300, -0.06)
-slab('sand',  0, -23, 900,  11, -0.03)
-slab('grass', 0, -70, 900, 100,  0.00)
-slab('road',  0, -32, 900,   9,  0.02)
-
-for (const z of [-36.9, -27.1]) {
-  const k = new T.Mesh(new T.BoxGeometry(900, .22, .7),
-    new T.MeshLambertMaterial({ color: PAL.kerb[1] }))
-  k.position.set(0, .11, z); scene.add(k)
-}
-for (let x = -440; x < 440; x += 7) {
-  const d = new T.Mesh(new T.PlaneGeometry(2.8, .45), new T.MeshBasicMaterial({ color: PAL.line }))
-  d.rotation.x = -Math.PI / 2
-  d.position.set(x, .045, -32); scene.add(d)
-}
-
-// a few stand-in buildings and parked cars, spaced along the road, so there is something to
-// measure your speed against. Without landmarks a car on an empty plane feels like it is not moving.
-for (let i = -12; i <= 12; i++) {
-  const b = new T.Mesh(new T.BoxGeometry(9 + (i % 3) * 2, 3 + (i % 4), 7),
-    new T.MeshLambertMaterial({ color: ['#e5d2b0', '#d9c0a0', '#cdd8dd'][((i % 3) + 3) % 3] }))
-  b.position.set(i * 26, (3 + (i % 4)) / 2, -45)
-  scene.add(b)
-  if (i % 2) {
-    const p = buildCar(PAINT[((i * 7) % PAINT.length + PAINT.length) % PAINT.length])
-    p.position.set(i * 26 + 9, 0, -38.5)
-    p.rotation.y = Math.PI / 2
-    scene.add(p)
-  }
-}
+// --------------------------------------------------------------------------------- the island
+// Everything about the town is in world.js and is a pure function of position - no Math.random()
+// anywhere, so driving away and coming back gives the same town, and two screenshots differ only
+// by whatever was changed between them.
+buildWorld(scene)
 
 // ------------------------------------------------------------------------------------- the car
-const me = newCar(0, -34, Math.PI / 2, PAINT[0])
+// start on the highway, pointing east along the island's spine
+const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
 me.mesh = buildCar(me.paint)
 scene.add(me.mesh)
 

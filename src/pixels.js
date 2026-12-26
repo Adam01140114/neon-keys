@@ -25,7 +25,7 @@ export const PAL = {
   sand:     ['#e3d6a9', '#ecdfb5', '#d8ca9c', '#f2e8c6'],
   grass:    ['#3a7a38', '#43863e', '#336d33', '#4d9245'],
   road:     ['#4a4d56', '#51545d', '#44474f', '#5a5e68'],
-  kerb:     ['#b9bcc4', '#cfd2d8'],
+  kerb:     ['#9aa0ab', '#aeb4bf'],   // concrete, not snow
   line:     '#e8d64a',
   shadow:   'rgba(28,38,66,.38)',
   night:    '#121a2e',
