@@ -82,6 +82,16 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Do not try to find stale comments by regex. It has been tried.** Scanning
+comments for identifiers the code no longer has finds nothing but English:
+`PAVEMENTS. The` parses as a property read, `main.js` as `main` dot `js`, and
+`walls (stepWanted says why)` as a call - 94 hits, then 16, then 5, and every
+one of them a sentence. The real find of that kind this session - crime.js's
+header promising line-of-sight cooling that stepWanted has never done - was
+SEMANTIC. The words were all real and the code was all there; only the claim
+was false. No scanner catches that. Read the comment beside the code you are
+changing and ask whether it is still true.
+
 **A threshold spelled out again at the point of use is not a threshold.** Twice
 now a constant named a rule and governed nothing: `WANTED.heatPerHit`, with the
 frame loop testing `worst > .08` beside it, and `DAMAGE.wreck`, with the frame
