@@ -74,6 +74,14 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**To stage a crash: place with `put`, drive with the KEYBOARD, and line up
+along the target's own heading.** Dispatching `keydown {code:'KeyW'}` works -
+the car goes 0 to 29.9 m/s in two seconds. Aiming at a moving car diagonally
+does not: you leave the road, plough into buildings and cap at 8 m/s while it
+drives away. Behind a traffic car on its own `DIRA[dir]`, first attempt:
+CRUNCH, 100 hp to 75, at 10.2 m/s. Head-on with a police car works the same
+way, using `cop.a`.
+
 **`__nk.put()` cannot be used to stage a crash.** It zeroes the velocity by
 design, and the frame loop reads the real input immediately afterwards, so a
 car teleported into place coasts to a halt rather than hitting anything - I
