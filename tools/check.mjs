@@ -261,6 +261,26 @@ check('nothing is born in the sea', () => {
   return `${placed} placements at the shores, none wet`
 })
 
+check('no sprint gate and no drop is in the sea', () => {
+  // These pass today by accident rather than by design: both are clamped to a RECTANGLE that
+  // happens to sit inside the waterline. The spawner made the same assumption and was wrong by
+  // 1.2%, so this is pinned rather than trusted - change the island's shape and it will say so.
+  let wetGates = 0, gates = 0, wetDrops = 0
+  for (let i = 0; i < 300; i++) {
+    const g = {}
+    sprint.startSprint(g, { x: (i % 40) * 37 - 700, z: (i % 29) * 41 - 520 }, i * 1.7)
+    for (const gt of g.sprint.gates) { gates++; if (world.surfaceAt(gt.x, gt.z) === 'water') wetGates++ }
+    const o = {}
+    jobs.newOrder(o, i * 0.73 + 1)
+    const who = { x: (i % 31) * 44 - 650, z: (i % 23) * 47 - 500 }
+    const got = jobs.offerCar(o, { paint: car.PAINT[o.order.paint] }, who, i * 1.1 + 2)
+    if (world.surfaceAt(got.drop.x, got.drop.z) === 'water') wetDrops++
+  }
+  eq(wetGates, 0, `${wetGates} sprint gates in the sea`)
+  eq(wetDrops, 0, `${wetDrops} chop shop drops in the sea`)
+  return `${gates} gates and 300 drops, all on dry land`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
