@@ -201,6 +201,16 @@ def go(label, path, old, new=None):
 # rather than from check.mjs because the list lives here and parsing python tuples with a regex
 # from JavaScript missed 9 of 117 - the multi-line entries, the ones outside src/, and the one
 # with an escaped quote in its label.
+# A FLAG THIS DOES NOT KNOW MUST NOT START A SWEEP. check.mjs shells out to `--anchors`, so a
+# typo or a disabled branch here turns a 0.05 s check into a four-minute run that rewrites src/
+# from inside the suite - and since that run calls `npm run check` 117 times, and the check calls
+# back into here, it RECURSES. I did exactly that, proving a mutation, and had to kill the tree of
+# processes by hand and restore four mutated files. A sweep is destructive; it starts on purpose
+# or not at all.
+_flags = [a for a in sys.argv[1:] if a.startswith('-')]
+if [f for f in _flags if f != '--anchors']:
+    print(f'sweep.py: unknown flag {_flags}; the only one is --anchors'); raise SystemExit(2)
+
 if '--anchors' in sys.argv:
     gone = []
     for m in MUT:
@@ -214,6 +224,9 @@ if '--anchors' in sys.argv:
     print(f'{len(MUT) - len(gone)} of {len(MUT)} anchors still present')
     raise SystemExit(1 if gone else 0)
 
+if os.environ.get('NK_SWEEPING'):
+    print('sweep.py: refusing to sweep from inside a sweep'); raise SystemExit(2)
+os.environ['NK_SWEEPING'] = '1'
 bad = sum(go(*m) or 0 for m in MUT)
 print(f'\n{len(MUT) - bad} of {len(MUT)} regressions caught')
 raise SystemExit(1 if bad else 0)

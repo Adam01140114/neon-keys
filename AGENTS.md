@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Never mutate the thing the suite shells out to.** `npm run check` runs
+`sweep.py --anchors`. I "proved" that check by disabling the `--anchors`
+branch - so sweep.py fell through to a FULL sweep, started from inside the
+suite, which rewrites src/ and runs `npm run check` 117 times, and each of
+those called back into sweep.py and started another. It recursed until I killed
+the process tree by hand and restored four mutated files. sweep.py now refuses
+an unknown flag and refuses to run inside another sweep, but the habit is the
+real guard: before mutating a line, ask what runs it.
+
 **A sweep that says "116 of 117" may have no hole in it at all.** A mutation
 whose anchor text has moved tests nothing, and used to print `?` and count
 among the failures - indistinguishable from a SURVIVED at a glance. One cost a
