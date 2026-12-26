@@ -434,9 +434,8 @@ check('the car cannot be driven into a NaN', () => {
 })
 
 check('the street lights come on at dusk and are off by day', () => {
-  const props = propsMod
   const sky = skyMod
-  const at = h => props.LAMP.at(sky.skyAt(h).sunPow)
+  const at = h => sky.skyAt(h).lit
   for (const h of [9, 11, 12, 13, 15]) eq(at(h), 0, `lamps are on at ${h}:00`)
   ok(at(19) > .2, `at 19:00 the lamps are only ${at(19).toFixed(2)} on, and the street is already dim`)
   ok(at(21) > .95, `at 21:00 the lamps are only ${at(21).toFixed(2)} on`)

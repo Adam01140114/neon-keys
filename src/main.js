@@ -513,7 +513,7 @@ function frame(raw) {
   //
   // A street light comes on because it is getting dark, which is what sunPow says and what `night`
   // only gets round to saying later.
-  const dusk = LAMP.at(sky.sunPow)
+  const dusk = sky.lit          // one definition of dusk, in sky.js, shared with the headlights
   LAMP.pool.opacity = dusk * .55
   LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
   // HEADLIGHTS ON THE SAME SIGNAL AS THE STREET LAMPS. These were one line below the lamps and

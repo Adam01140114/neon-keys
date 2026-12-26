@@ -53,6 +53,14 @@ export function skyAt(hour) {
     // the lit windows all want the same answer, and three systems each deciding for themselves
     // when night starts is three systems that disagree at dusk.
     night: Math.max(0, Math.min(1, (0.30 - lerp(a.sun[1], b.sun[1], t)) / 0.26)),
+    // AND WHEN THE LIGHTS GO ON, which is a different question and needs its own number. `night`
+    // is about how dark the WORLD is and is still 0 at seven in the evening; a street lamp and a
+    // pair of headlights come on well before that, because the sun has been dropping for hours.
+    //
+    // This started life as a constant inside props.js and lasted one commit before it became the
+    // second definition of dusk in the codebase - which is precisely what the paragraph above
+    // warns about. Both now live here, next to each other, where the disagreement is visible.
+    lit: Math.max(0, Math.min(1, (0.45 - lerp(a.sun[1], b.sun[1], t)) / 0.30)),
   }
 }
 

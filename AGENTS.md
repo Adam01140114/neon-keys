@@ -232,3 +232,11 @@ samples had the lamps on. What works: take world points `surfaceAt` says are
 road, `project()` them through the camera, and read those exact pixels
 (`readPixels` is bottom-up - flip y). To disable an additive material the loop
 keeps writing, set its COLOUR to black instead of its opacity.
+
+### There is one definition of dusk, in `sky.js`
+`night` says how dark the WORLD is (0 until 19:00). `lit` says when the LIGHTS
+come on (from 17:00) - street lamps, headlights, the police light bar. They are
+different questions and both live in `skyAt`, next to each other, because a
+threshold that lives with the thing using it becomes the second definition of
+dusk within a commit. That is not hypothetical: it happened here, and sky.js
+already carried a comment warning about it.
