@@ -1960,7 +1960,25 @@ check('a sprint route turns at the shore instead of piling up against it', () =>
   ok(routes > 80, `only ${routes} routes started from near a shore`)
   eq(repeats, 0, `${repeats} pairs of gates land on top of each other: ${worst}`)
   ok(shortest >= world.TOWN.pitchX - .01, `the shortest hop in any route is ${shortest.toFixed(0)} m, under one block`)
-  return `${routes} routes started at the shore, shortest hop ${shortest.toFixed(0)} m`
+
+  // AND THE ROUTE KEEPS ITS GATES. Clamping does not leave two gates on the same spot - a dedup
+  // pass further down quietly removes one - so the duplicates never show. What shows is the gate
+  // the route LOST: a clamped walk doubles back on itself, the dedup drops the repeat, and the
+  // sprint is run with five gates instead of six. Shipped: 1 short route in 400. Clamped: 8.
+  let full = 0, built = 0, fewest = 99
+  for (let i = 0; i < 400; i++) {
+    const g = { sprint: null }
+    const who = { x: (i % 2 ? 1 : -1) * (world.TOWN.width / 2 - 40), z: (i % 7 - 3) * 60 }
+    sprint.startSprint(g, who, i * 3.1)
+    if (!g.sprint) continue
+    built++
+    const n = g.sprint.gates.length
+    fewest = Math.min(fewest, n)
+    if (n === sprint.SPRINT.gates) full++
+  }
+  ok(full / built > .99, `only ${(100 * full / built).toFixed(1)}% of routes from a shore get all ${sprint.SPRINT.gates} gates`)
+  ok(fewest >= sprint.SPRINT.gates - 1, `a route from the shore came out with only ${fewest} gates`)
+  return `${routes} routes started at the shore, shortest hop ${shortest.toFixed(0)} m, ${(100 * full / built).toFixed(1)}% with all ${sprint.SPRINT.gates} gates`
 })
 
 check('the frame covers as much town as it is meant to', () => {
@@ -2043,6 +2061,24 @@ check('the town lights up together, off one number', () => {
   ok(win.color.r > win.color.b, `a window at night is ${glassAtNight}, which is not lamplight`)
   propsMod.applyLights(0, { windowLit: win, beams })     // leave the shared materials as we found them
   return `pools 0 -> ${night.pool.toFixed(2)}, windows ${glassByDay} -> ${glassAtNight}, beams 0 -> ${night.beam.toFixed(2)}`
+})
+
+check('the clock stops when the game is not being played', () => {
+  // main.js keeps its own clock and only advances it while the game is actually running, which is
+  // what stops a sprint timer draining while you read the map or shop in the garage. It is one
+  // boolean in the frame loop - unreachable from here the way a function would not be - so this
+  // reads the code, with the comments taken off so a paragraph about freezing cannot stand in for
+  // freezing. Crude, and it is the difference between the rule being held and not held at all.
+  const main = codeOf('main.js')
+  const m = main.match(/const frozen = ([^\n]+)/)
+  ok(m, 'main.js no longer works out whether the game is frozen')
+  const expr = m[1]
+  for (const state of ['inGarage', 'mapOpen', 'menuOpen', 'document.hidden'])
+    ok(expr.includes(state), `the clock keeps running while ${state} - "${expr.trim()}"`)
+  // and it has to be USED on the step, not just worked out
+  ok(/if \(!frozen\) gameTime \+=/.test(main), 'the game clock advances whether or not the game is frozen')
+  ok(/acc \+= frozen \? 0 :/.test(main), 'the physics accumulator fills up while the game is frozen')
+  return `the clock stops for: ${expr.trim()}`
 })
 
 // ------------------------------------------------------------------------------------- report
