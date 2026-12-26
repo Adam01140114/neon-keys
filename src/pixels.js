@@ -24,7 +24,7 @@ export const PAL = {
   sea:      ['#179aa6', '#1ba4b0', '#139099', '#2ab6bd'],
   sand:     ['#e3d6a9', '#ecdfb5', '#d8ca9c', '#f2e8c6'],
   grass:    ['#5f8a45', '#68964b', '#587d40', '#72a252'],
-  road:     ['#4a4d56', '#51545d', '#44474f', '#5a5e68'],
+  road:     ['#515061', '#585768', '#4b4a5a', '#616173'],
   neonCyan: '#45f2e6',
   neonPink: '#ff4d8d',
   neonAmber:'#ffb23f',
