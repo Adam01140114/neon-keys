@@ -82,6 +82,12 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Size a width mutation with arithmetic, not by eye.** The pixel font is 4 px a
+character (`textWidth` is `s.length * 4 * scale - scale`), so a limit of 328 px
+is 82 characters. Twice now I have written a "far too long" string, watched the
+mutation SURVIVE, and had to check whether the gap was in the check or in my
+guess - both times it was my guess. Count the characters first.
+
 **Do not try to find stale comments by regex. It has been tried.** Scanning
 comments for identifiers the code no longer has finds nothing but English:
 `PAVEMENTS. The` parses as a property read, `main.js` as `main` dot `js`, and

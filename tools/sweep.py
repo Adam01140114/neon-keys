@@ -171,6 +171,8 @@ MUT = [
  ('the chase rule repeats every star', 'src/coach.js', 'export const needsChaseTip = (wanted, shown) => wanted > 0 && !shown', 'export const needsChaseTip = (wanted, shown) => wanted > 0'),
  ('the tip promises hiding the game does not do', 'src/coach.js', "'DRIVE AWAY FROM WHERE THEY LAST SAW YOU'", "'HIDE BEHIND A BUILDING TO BREAK THEIR SIGHT'"),
  ('the save forgets the lesson', 'src/save.js', '  tipped:   { read: v => !!v, sample: true },\n', ''),
+ ('a wreck reads as game over again', 'src/main.js', "'WRECKED  TAKE ANOTHER CAR'", "'WRECKED'"),
+ ('the sea leaves you with no idea what to do', 'src/main.js', "'IN THE DRINK  TAKE ANOTHER CAR'", "'IN THE DRINK'"),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

@@ -2789,6 +2789,33 @@ check('the game explains the one rule a player cannot guess', () => {
   return `"${CHASE_TIP}" (${hud.textWidth(CHASE_TIP, 1)}px), once, remembered`
 })
 
+// LOSING YOUR CAR IS NOT LOSING THE GAME, AND THE GAME HAD NEVER SAID SO. A wreck puts you on
+// foot in the road and printed one word: WRECKED. The sea does the same and printed IN THE DRINK.
+// Both read as an ending to anyone who does not know that the town is full of other cars - and
+// main.js had the design written down in a comment right beside the line, never shown to a player.
+// Same failure as the chase rule and the garage key: the code knows, the player does not.
+//
+// The width half is a different worry. Every say message is centred on a 426 px screen, and most
+// of them have a number glued on the end, so a literal that merely fits can still run off once
+// it says +$1,250,000. They are checked with room left for that.
+check('a message that takes your car tells you what to do next', () => {
+  const main = codeOf('main.js')
+  const says = [...main.matchAll(/G\.say = \{ text: '([^']+)'/g)].map(m => m[1])
+  ok(says.length >= 3, `only ${says.length} plain say messages found, so this is reading nothing`)
+  for (const needle of ['WRECKED', 'IN THE DRINK']) {
+    const line = says.find(t => t.startsWith(needle))
+    ok(line, `main.js no longer shows "${needle}" at all`)
+    ok(/ANOTHER CAR|TAKE A CAR/.test(line),
+       `"${line}" leaves you on foot without saying the game goes on`)
+  }
+  // every literal, plus room for the biggest number any of them appends
+  const ROOM = 90
+  const wide = says.filter(t => hud.textWidth(t, 1) > 426 - 8 - ROOM)
+    .map(t => `${t} (${hud.textWidth(t, 1)}px)`)
+  eq(wide.length, 0, `say messages with no room left for the number they append: ${wide.join(', ')}`)
+  return `${says.length} messages, widest ${Math.max(...says.map(t => hud.textWidth(t, 1)))}px of ${426 - 8 - ROOM} allowed`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

@@ -486,8 +486,11 @@ function frame(raw) {
       paintDamage(me.mesh, me.hp)
       // WRECKED: you are out, on foot, and the car stays where it died. Not a game over - the
       // town is full of other cars and the point of a wreck is that you have to go and find one.
+      // THE MESSAGE HAS TO SAY SO. For most of this project it read just "WRECKED", which to
+      // somebody standing in the road with no car is indistinguishable from losing. The design
+      // was written down here and never shown to the player; same for IN THE DRINK below.
       if (wrecked(me) && inCar) {
-        G.say = { text: 'WRECKED', until: now + 3 }
+        G.say = { text: 'WRECKED  TAKE ANOTHER CAR', until: now + 3 }
         act()
       }
     }
@@ -515,7 +518,7 @@ function frame(raw) {
   // the sea takes a car that drives into it, and puts you back on dry land
   if (inCar && me.sinking > 2) {
     me.mesh.position.y = 0
-    G.say = { text: 'IN THE DRINK', until: now + 3 }
+    G.say = { text: 'IN THE DRINK  TAKE ANOTHER CAR', until: now + 3 }
     audio.crunch(.4)
     me.sinking = 0
     // WALK OUT UNTIL THE GROUND IS ACTUALLY DRY. This used to step a flat 26 metres towards the
