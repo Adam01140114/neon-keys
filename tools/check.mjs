@@ -1035,7 +1035,21 @@ check('every push-apart distance comes from the car, not a literal', () => {
   eq(missing.length, 0, missing.join('; '))
   // the pedestrian and player wall pushes use a person's width, which is not a car and is fine
   ok(literals.length <= 2, 'hard-coded push distances:\n    ' + literals.join('\n    '))
-  return `${Object.keys(wants).length} files that push things apart, all working it out from the body`
+
+  // AND ASKED OF THE BEHAVIOUR, because "the file mentions bumpRadius" is a low bar. life.js
+  // mentions it twice, so one of the two could go back to a flat 2.0 and this check would still
+  // find the word - which is exactly what a sweep mutation did, and it sailed through. A van is
+  // 5.2 m against a hatchback's 4.2, so a van has to move a pedestrian further. That is the
+  // entire point of the distance coming from the car.
+  const shoved = body => {
+    const person = { x: 0, z: 0 }
+    lifeMod.shoveClearOfCars(person, [[{ x: 0, z: 0, live: true, body, v: 0 }]])
+    return Math.hypot(person.x, person.z)
+  }
+  const byHatch = shoved('hatch'), byVan = shoved('van')
+  ok(byHatch > 1, `a hatchback standing on a pedestrian moved them ${byHatch.toFixed(2)} m`)
+  ok(byVan > byHatch + .2, `a van moves a pedestrian ${byVan.toFixed(2)} m and a hatchback ${byHatch.toFixed(2)} - the size is not being read`)
+  return `${Object.keys(wants).length} files push things apart; a hatch moves you ${byHatch.toFixed(1)} m, a van ${byVan.toFixed(1)}`
 })
 
 check('the streets are furnished, not just lit', () => {

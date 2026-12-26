@@ -98,6 +98,16 @@ MUT = [
   [('BASE_DRIVE, bumpRadius, separate }', 'BASE_DRIVE, DRIVE, bumpRadius, separate }'),
    ('dt, p.tune || CRUISER)', 'dt, DRIVE)')]),
  ('you can deliver a car on foot', 'src/jobs.js', 'if (!inCar) return null', 'if (false) return null'),
+ # one-off mutations from when these checks were written, made permanent. A check proved once is
+ # a check proved once; the sweep is what proves it on every run.
+ ('the town is rebuilt on top of itself', 'src/world.js', '  SOLID.clear()\n', ''),
+ ('the road test rounds to the pitch again', 'src/world.js', 'export const roadAtX = x => Math.abs(x - nearRoadX(x)) < TOWN.road / 2', 'export const roadAtX = x => Math.abs(x - Math.round(x / TOWN.pitchX) * TOWN.pitchX) < TOWN.road / 2'),
+ ('a dead export comes back',   'src/view.js', 'const YAW   = 32 * Math.PI / 180', 'export const YAW   = 32 * Math.PI / 180'),
+ ('the lighting is unexported', 'src/props.js', 'export function applyLights', 'function applyLights'),
+ ('every car is the same size to collide with', 'src/car.js', 'export const bumpRadius = key => bodyOf(key).len * 0.381', 'export const bumpRadius = () => 1.6'),
+ ('the shove goes back to a literal', 'src/life.js', 'const shoveFor = c => bumpRadius(c.body) + .4', 'const shoveFor = () => 2.0'),
+ ('the traffic pool is too small to fill an order', 'src/life.js', '  count: 22,', '  count: 7,'),
+ ('the stub stops telling colours apart', 'tools/stub-three.mjs', '  toString() {', '  toStringDISABLED() {'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
