@@ -133,6 +133,9 @@ MUT = [
  ('a sprint route runs off the island', 'src/sprint.js', 'const halfW = TOWN.width / 2 - TOWN.pitchX, halfD = TOWN.depth / 2 - TOWN.pitchZ', 'const halfW = TOWN.width, halfD = TOWN.depth'),
  ('a constant names a consequence nobody reads', 'src/crime.js', '  heatPerCar: 1,', '  heatPerCar: 1,\n  heatPerShout: 3,'),
  ('a banner uses a character the font lacks', 'src/main.js', "'IN THE DRINK'", "'IN THE DRINK & SINKING'"),
+ ('a second road test appears in life.js', 'src/life.js', 'const nearestX = nearRoadX', 'const onRoadInline = (x) => Math.abs(x) < TOWN.road / 2\nconst nearestX = nearRoadX'),
+ ('the car model divides by a zero speed', 'src/car.js', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip * ((c.v - c.v) / (c.v - c.v))'),
+ ('a generator answers with nothing', 'src/world.js', 'export const districtAt = x => {', 'export const districtAt = x => {\n  if (x > 123 && x < 125) return undefined'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
