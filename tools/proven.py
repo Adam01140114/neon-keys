@@ -21,7 +21,11 @@ for mut in MUT:
     if any(o not in s for o, _ in pairs): print('  ?  pattern gone:', label); continue
     for o, n in pairs: s = s.replace(o, n, 1)
     open(path, 'w').write(s)
-    p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True)
+    # NK_MUTATING, like the sweep: the anchor check reads the very anchors a mutation removes,
+    # so without this it is recorded as tripped by every mutation in the list - which makes it
+    # look like the best-proved check here while proving nothing.
+    env = {**os.environ, 'NK_MUTATING': '1'}
+    p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True, env=env)
     subprocess.run(['git', 'checkout', '--', path])
     for line in p.stdout.split('\n'):
         if not line.startswith('FAIL'): continue
