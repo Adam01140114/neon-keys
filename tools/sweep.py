@@ -206,6 +206,13 @@ MUT = [
  ('a Lambert is given shininess', 'src/car.js', 'new T.MeshLambertMaterial({ color: col })', 'new T.MeshLambertMaterial({ color: col, shininess: 30 })'),
  ('a brand new rule is written inline', 'src/main.js', '  const coachLine = playing ? stepCoach(coach, {', "  if (G.wanted > 2 && me.v > 31) G.say = { text: 'FLOORING IT', until: now + 1 }\n  const coachLine = playing ? stepCoach(coach, {"),
  ('the sea never changes colour', 'src/sky.js', '    sea: mixHex(a.sea, b.sea, t),', '    sea: a.sea,'),
+ # the reference match: the three constants that made the island cold, and the markings
+ ('the daylight goes blue again',  'src/sky.js',   'amb: [0xe0d6c4, .85]', 'amb: [0xbfd4ff, .85]'),
+ ('the night stops being blue',    'src/sky.js',   'amb: [0x3f58a0, .74]', 'amb: [0xa09080, .74]'),
+ ('the grass loses its yellow',    'src/pixels.js','#5f8a45', '#3a7a38'),
+ ('the pavement goes blue-grey',   'src/world.js', "box(w, .3, d, '#9c9791')", "box(w, .3, d, '#9aa0ab')"),
+ ('the road paint stops being lit','src/world.js', 'new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: col })', 'new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: col })'),
+ ('the markings run through junctions', 'src/world.js', 'if (hi < at || lo > to) continue', 'if (true) continue'),
  ('the shadows never lengthen', 'src/sky.js', '    shade: lerp(a.shade, b.shade, t),', '    shade: a.shade,'),
  ('lit becomes the same number as night', 'src/sky.js', '    lit: Math.max(0, Math.min(1, (0.45 - lerp(a.sun[1], b.sun[1], t)) / 0.30)),', '    lit: Math.max(0, Math.min(1, (0.30 - lerp(a.sun[1], b.sun[1], t)) / 0.26)),'),
 ]
