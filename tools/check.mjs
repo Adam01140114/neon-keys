@@ -258,13 +258,21 @@ check('nothing is born in the sea OR ends up in it', () => {
   let wet = 0, placed = 0
   const cars = life.makeTraffic({ add() {} })
   const people = life.makeWalkers({ add() {} })
+  // AND THE POLICE, who live in crime.js and were left out of this check when it was written -
+  // which is exactly why they were still spawning on open water two commits after the fix. A
+  // check that covers two of the three things that spawn is a check that reads as covering all
+  // of them.
+  const cops = crime.makePolice({ add() {} }, 6)
   for (const p of spots) for (let t = 0; t < 60; t++) {
     for (const c of cars) { c.live = false }
     for (const w of people) { w.live = false }
     life.stepTraffic(cars, { x: p.x, z: p.z, v: 0 }, 1 / 60, t * 0.37)
     life.stepWalkers(people, { x: p.x, z: p.z, v: 0 }, 1 / 60, t * 0.41)
+    crime.stepWanted({ wanted: 4, peak: 4, cool: 0, police: cops, player: { x: p.x, z: p.z },
+      seenAt: { x: p.x, z: p.z }, money: 0, t: t * 0.3 }, 1 / 60)
     for (const c of cars) if (c.live) { placed++; if (world.surfaceAt(c.x, c.z) === 'water') wet++ }
     for (const w of people) if (w.live) { placed++; if (world.surfaceAt(w.x, w.z) === 'water') wet++ }
+    for (const c of cops) if (c.live) { placed++; if (world.surfaceAt(c.x, c.z) === 'water') wet++ }
   }
   eq(wet, 0, `${wet} of ${placed} cars and people were born in the sea`)
 

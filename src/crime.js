@@ -17,7 +17,7 @@
 import { buildCar, newCar, stepCar, PAINT, CAR, BASE_DRIVE } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
-import { TOWN } from './world.js'
+import { TOWN, surfaceAt } from './world.js'
 
 const T = window.THREE
 
@@ -190,11 +190,24 @@ export function stepWanted(g, dt) {
   for (const p of g.police) {
     if (live < want && !p.live) {
       // born on a road behind you, far enough that they arrive rather than appear
+      //
+      // AND NOT IN THE SEA. The traffic and the pedestrians were taught this two commits ago and
+      // the police were not, because the fix went into life.js and the police live here. Spawned
+      // ninety-five metres out in a random direction from anywhere near a shore, a good share of
+      // them arrived on open water - I found it by stealing one and discovering I was afloat.
+      // Several directions are tried and the car waits a frame if they are all wet, which costs
+      // nothing and cannot loop.
       const n = mix(Math.floor(g.t * 3), p.id, 55)
-      const ang = ((n % 628) / 100)
+      let ang = ((n % 628) / 100)
       const c = g.seenAt || g.player
-      p.x = c.x + Math.sin(ang) * 95
-      p.z = c.z + Math.cos(ang) * 95
+      let px = c.x + Math.sin(ang) * 95, pz = c.z + Math.cos(ang) * 95
+      let tries = 0
+      while (surfaceAt(px, pz) === 'water' && tries++ < 7) {
+        ang = (ang + 0.9) % 6.283
+        px = c.x + Math.sin(ang) * 95; pz = c.z + Math.cos(ang) * 95
+      }
+      if (surfaceAt(px, pz) === 'water') continue      // all dry ground is out of reach this frame
+      p.x = px; p.z = pz
       p.a = ang + Math.PI; p.v = 10; p.vx = p.vz = 0
       p.live = true; p.g.visible = true; live++
     } else if (live > want && p.live) {

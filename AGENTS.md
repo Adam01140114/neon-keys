@@ -282,3 +282,11 @@ the comment "ramming a police car" beside it, and nothing anywhere read it -
 so shunting them off the road was free. To anyone reading the file it looked
 like a thing that worked. A check now asserts every `WANTED` and `BUST` field
 is read somewhere.
+
+#### A fix applied to two of the three things that spawn
+Traffic and pedestrians were taught not to spawn in the sea; the police were
+not, because that fix went into `life.js` and the police live in `crime.js`.
+The check written alongside it covered the same two, so it read as covering
+all three and stayed green for two commits while one police car in six arrived
+on open water. **When you fix a class of bug, list everything in the class
+first** - and make the check fail on the old code before believing it.
