@@ -71,15 +71,15 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // Keyed off the COLUMN of blocks, the same number the HUD uses to name where you are, so the
 // name and the look can never drift apart.
 // `map` is a SIXTH colour that no building uses. Tinting the map with the architecture's own
-// palette sounds tidy and is unreadable: the walls are five shades of pale stucco that wash to
+// palette sounds tidy and is unreadable: the walls are shades of pale stucco that wash toward
 // one grey, and the roofs come in matching pairs, so North Key and The Strip looked identical and
 // so did Old Town and South Shore. A map is a diagram, and a diagram's colours are chosen to be
 // told apart, not to match the thing they stand for.
 const DISTRICTS = [
-  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#e8d6b4', '#dcc4a4', '#d6ccb6'],           roof: ['#b2564a', '#a8503f', '#8c6350'] },
-  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f0e3c8', '#eccfa8', '#e9b9a0', '#dfc9e2'], roof: ['#c9533f', '#d4794a', '#8f5f7a'] },
-  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#ddd2bc', '#cfc3ab', '#c6bba6'],           roof: ['#9a6450', '#8c6350', '#7d5a4a'] },
-  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#eae4d6', '#dfe6e2', '#e5c9c0'],           roof: ['#b76b4f', '#a8503f', '#9aa2a8'] },
+  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#b2564a', '#a8503f', '#8c6350'] },
+  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#c9533f', '#d4794a', '#8f5f7a'] },
+  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#9a6450', '#8c6350', '#7d5a4a'] },
+  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#f0e4c4', '#dfe6e2', '#ebc9ae'],           roof: ['#b76b4f', '#a8503f', '#9aa2a8'] },
   { name: 'MARINA', map: '#4a86c4',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
 // EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
@@ -389,8 +389,13 @@ export function buildWorld(scene) {
 
   // KERBS AND PAVEMENTS. A pavement is what separates a street from a yard at a glance, and the
   // kerb's bright top edge is the line your eye follows when you are driving fast.
+  // The pavement is the largest single surface after the road itself - 480 slabs, 70,000 square
+  // units - so its colour sets the temperature of the whole town more than any wall does. It was
+  // #9aa0ab, a blue-grey, and that one constant is most of why the island measured cold against
+  // the reference. This value is not a taste: it is the reference's own pavement divided by the
+  // render factors measured off this game, so it lands on his colour rather than near it.
   const pave = (x, z, w, d) => {
-    const m = box(w, .3, d, '#9aa0ab'); m.position.set(x, .15, z); scene.add(m)
+    const m = box(w, .3, d, '#9c9791'); m.position.set(x, .15, z); scene.add(m)
   }
   for (let c = 0; c < TOWN.cols; c++) for (let r = 0; r < TOWN.rows; r++) {
     const bx = (c - TOWN.cols / 2 + .5) * TOWN.pitchX
