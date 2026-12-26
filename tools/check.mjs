@@ -2888,7 +2888,12 @@ check('no document claims a count that will go stale', () => {
   const docs = ['README.md', 'AGENTS.md', 'tools/sweep.py', 'tools/proven.py', 'tools/check.mjs']
   const found = []
   for (const d of docs) {
+    // A MUTATION ENTRY IS NOT PROSE. sweep.py holds the text each mutation INSERTS, and the
+    // mutation that proves this very check inserts a passing total into the README - so scanning
+    // sweep.py line for line reported its own test data and turned the suite red one commit
+    // after it went green. Third time the judge found itself in the evidence here.
     const text = readFileSync(new URL('../' + d, import.meta.url), 'utf8')
+      .split('\n').filter(l => !l.startsWith(" ('")).join('\n')
     for (const m of text.matchAll(/\b\d+ (?:checks?|mutations?|regressions?)\b/g))
       if (!HISTORY.includes(m[0])) found.push(`${d}: "${m[0]}"`)
   }
