@@ -65,6 +65,11 @@ MUT = [
  ('a car drives through you on foot', 'src/life.js', 'moved += separate(p, c, bumpRadius(c.body) + .5)', 'moved += 0'),
  ('you can walk into the sea',   'src/world.js', "surfaceAt(x, z) === 'water' && surfaceAt(wasX, wasZ) !== 'water'", 'false'),
  ('the block pitch forgets the pavements', 'src/world.js', 'TOWN.pitchX = TOWN.block + TOWN.road + TOWN.pave * 2', 'TOWN.pitchX = TOWN.block + TOWN.road'),
+ ('the clock runs while the map is open', 'src/main.js', 'const frozen = inGarage || mapOpen || menuOpen || document.hidden', 'const frozen = false'),
+ ('the street lamps never come on', 'src/props.js', 'LAMP.pool.opacity = dusk * .55', 'LAMP.pool.opacity = 0'),
+ ('lit windows stay the colour of glass', 'src/props.js', 'if (windowLit) windowLit.color.setRGB(', 'if (false) windowLit.color.setRGB('),
+ ('a sprint route is clamped at the shore', 'src/sprint.js', 'dir = (dir + 2) % 4 }\n    if (cz > halfD', 'dir = dir }\n    if (cz > halfD'),
+ ('the game is drawn at the wrong scale', 'src/view.js', 'export const PPM   = 5', 'export const PPM   = 9'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

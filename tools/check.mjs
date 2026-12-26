@@ -45,6 +45,7 @@ const jobs = await import('../src/jobs.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
+const view = await import('../src/view.js')
 const coachMod = await import('../src/coach.js')
 const lifeMod = await import('../src/life.js')
 const pixels = await import('../src/pixels.js')
@@ -1930,6 +1931,118 @@ check('the police look for you where they last saw you, not where you are', () =
   eq(near.length, 0,
      `${near.length} replacements appeared within 200 m of a player they had lost (${near.join(', ')} m) - they are hunting him, not his last known position`)
   return 'no replacement comes near a player the police have lost'
+})
+
+check('a sprint route turns at the shore instead of piling up against it', () => {
+  // sprint.js records this one: the route used to CLAMP a gate to the island edge when the walk
+  // ran off it, which puts several gates on the same spot - "[0, 136, 0, 0, 68]" is the example
+  // in the comment. Reflecting the direction keeps the route on the island AND keeps it moving.
+  // Clamping without the turn looks fine in the data: every gate is still on land.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let routes = 0, repeats = 0, shortest = Infinity, worst = null
+  for (let i = 0; i < 120; i++) {
+    const g = { sprint: null }
+    // start near a shore on purpose, which is where the clamp used to bite
+    const edge = i % 4
+    const who = { x: edge < 2 ? (edge ? 1 : -1) * (world.TOWN.width / 2 - 40) : (i % 9 - 4) * 60,
+                  z: edge < 2 ? (i % 7 - 3) * 60 : (edge === 2 ? 1 : -1) * (world.TOWN.depth / 2 - 40) }
+    sprint.startSprint(g, who, i * 3.1)
+    if (!g.sprint) continue
+    routes++
+    const gates = g.sprint.gates
+    for (let k = 1; k < gates.length; k++) {
+      const d = Math.hypot(gates[k].x - gates[k - 1].x, gates[k].z - gates[k - 1].z)
+      shortest = Math.min(shortest, d)
+      if (d < 1) { repeats++; worst = worst || `a route from ${who.x.toFixed(0)},${who.z.toFixed(0)} has two gates in the same place` }
+    }
+  }
+  ok(routes > 80, `only ${routes} routes started from near a shore`)
+  eq(repeats, 0, `${repeats} pairs of gates land on top of each other: ${worst}`)
+  ok(shortest >= world.TOWN.pitchX - .01, `the shortest hop in any route is ${shortest.toFixed(0)} m, under one block`)
+  return `${routes} routes started at the shore, shortest hop ${shortest.toFixed(0)} m`
+})
+
+check('the frame covers as much town as it is meant to', () => {
+  // view.js calls PPM the number that decides the whole art direction: at 5 pixels a metre a
+  // 426x240 frame is about 85 by 48 metres of town, which is the block-and-a-bit the reference
+  // frames show. Change it and everything downstream quietly moves with it - the spawn ring is
+  // sized from the frame, and traffic born outside it never drives into shot.
+  const across = view.WIDTH / view.PPM
+  const down = view.HEIGHT / view.PPM
+  ok(across > 60 && across < 120, `the frame is ${across.toFixed(0)} m across - the reference sits around 85`)
+  ok(down > 30 && down < 70, `the frame is ${down.toFixed(0)} m deep - the reference sits around 48`)
+  // and the traffic ring has to start outside that frame but not miles outside it
+  const half = Math.hypot(across, down) / 2
+  ok(lifeMod.TRAFFIC.near * .46 > half * .9,
+     `cars are born ${(lifeMod.TRAFFIC.near * .46).toFixed(0)} m out and the frame reaches ${half.toFixed(0)} - they pop into view`)
+  ok(lifeMod.TRAFFIC.near * .46 < half * 2,
+     `cars are born ${(lifeMod.TRAFFIC.near * .46).toFixed(0)} m out against a frame of ${half.toFixed(0)} - they never reach it`)
+  return `${across.toFixed(0)} x ${down.toFixed(0)} m of town in frame at ${view.PPM} px/m, traffic born at ${(lifeMod.TRAFFIC.near * .46).toFixed(0)} m`
+})
+
+check('every import in the game resolves to something that exists', () => {
+  // I BROKE THE GAME AND EIGHTY-ONE CHECKS PASSED. An edit added `applyLights` to main.js's
+  // import list while the edit that was supposed to add the function to props.js had silently
+  // failed its anchor - so main.js imported a name that did not exist. The page would not boot.
+  // Nothing here noticed, because nothing here imports main.js: it builds a whole game on load,
+  // which is exactly why the suite cannot have it.
+  //
+  // This reads the import lists instead. It is not a substitute for loading the page, but it
+  // catches the one failure that loading the page is the ONLY other way to find.
+  const dir = new URL('../src/', import.meta.url)
+  const files = readdirSync(dir).filter(f => f.endsWith('.js'))
+  const exportsOf = {}
+  for (const f of files) {
+    const code = codeOf(f)
+    const names = new Set()
+    for (const m of code.matchAll(/export (?:const|function|let|class)\s+(\w+)/g)) names.add(m[1])
+    for (const m of code.matchAll(/export \{([^}]*)\}/g))
+      for (const part of m[1].split(',')) {
+        const bits = part.trim().split(/\s+as\s+/)
+        if (bits.length > 1) names.add(bits[1].trim())
+        else if (bits[0]) names.add(bits[0].trim())
+      }
+    exportsOf[f] = names
+  }
+  const broken = []
+  for (const f of files) {
+    const code = codeOf(f)
+    for (const m of code.matchAll(/import \{([^}]*)\} from '\.\/(\w+)\.js'/g)) {
+      const from = m[2] + '.js'
+      if (!exportsOf[from]) { broken.push(`${f} imports from ${from}, which is not there`); continue }
+      for (const part of m[1].split(',')) {
+        const name = part.trim().split(/\s+as\s+/)[0].trim()
+        if (!name) continue
+        if (!exportsOf[from].has(name)) broken.push(`${f} imports ${name} from ${from}, which does not export it`)
+      }
+    }
+  }
+  eq(broken.length, 0, broken.join('; '))
+  const total = Object.values(exportsOf).reduce((n, s) => n + s.size, 0)
+  return `${files.length} modules, ${total} exports, every import finds one`
+})
+
+check('the town lights up together, off one number', () => {
+  // The lamps, the lit windows and the headlights all answer to sky.js's `lit`, and the thing
+  // that matters is that they answer TOGETHER - they were three lines in main.js's frame loop
+  // and a sweep could switch the street lamps off with the windows still glowing.
+  const beams = [{ opacity: 0 }, { opacity: 0 }]
+  const win = { color: new stub.THREE.Color('#3c5878') }
+  const noon = propsMod.applyLights(0, { windowLit: win, beams })
+  const glassByDay = String(win.color)
+  const beamByDay = beams[0].opacity
+  const night = propsMod.applyLights(1, { windowLit: win, beams })
+  const glassAtNight = String(win.color)
+  eq(beamByDay, 0, `headlights are at ${beamByDay} in broad daylight`)
+  eq(noon.pool, 0, `the lamp pools are at ${noon.pool} at midday`)
+  ok(night.pool > .3, `the lamp pools only reach ${night.pool} at night`)
+  ok(beams[0].opacity > 0 && beams[1].opacity > 0, 'the headlights stay off after dark')
+  ok(glassByDay !== glassAtNight, `a lit window is ${glassByDay} by day and ${glassAtNight} at night - it never changes`)
+  // and the window has to warm up, not just change: more red than blue once the lights are on
+  ok(win.color.r > win.color.b, `a window at night is ${glassAtNight}, which is not lamplight`)
+  propsMod.applyLights(0, { windowLit: win, beams })     // leave the shared materials as we found them
+  return `pools 0 -> ${night.pool.toFixed(2)}, windows ${glassByDay} -> ${glassAtNight}, beams 0 -> ${night.beam.toFixed(2)}`
 })
 
 // ------------------------------------------------------------------------------------- report

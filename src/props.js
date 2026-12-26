@@ -99,6 +99,24 @@ export const LAMP = {
 }
 
 // The lamp's materials are shared; WHEN they come on is sky.js's `lit`, because deciding that
+// EVERY LIGHT IN THE TOWN, FROM ONE NUMBER. The lamps, the lit windows and the headlights come
+// on together because they come on for the same reason - it is getting dark - and the one thing
+// they must never do is disagree. They were three separate lines in main.js's frame loop, which
+// no check can import, so a sweep could switch the street lamps off entirely and the suite stayed
+// green.
+//
+// `dusk` is sky.js's `lit`. It takes the window material and the beams it should drive, so a
+// check can hand it a 0 and a 1 and watch something change.
+export function applyLights(dusk, { windowLit, beams = [] } = {}) {
+  const glass = [0x3c, 0x58, 0x78], warm = [0xff, 0xd2, 0x8a]
+  const mix = (a, b) => Math.round(a + (b - a) * dusk)
+  if (windowLit) windowLit.color.setRGB(mix(glass[0], warm[0]) / 255, mix(glass[1], warm[1]) / 255, mix(glass[2], warm[2]) / 255)
+  LAMP.pool.opacity = dusk * .55
+  LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
+  for (const b of beams) if (b) b.opacity = dusk * .32
+  return { pool: LAMP.pool.opacity, beam: dusk * .32 }
+}
+
 // here made it the second definition of dusk in the codebase.
 function streetLamp(n) {
   const g = new T.Group()

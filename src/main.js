@@ -15,7 +15,7 @@ import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWan
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
-import { shadowMat, LAMP } from './props.js'
+import { shadowMat, LAMP, applyLights } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
@@ -615,17 +615,16 @@ function frame(raw) {
   // only gets round to saying later.
   const dusk = sky.lit          // one definition of dusk, in sky.js, shared with the headlights
   // the lit windows, from glass to lamplight on the same signal as the lamps
-  const glass = [0x3c, 0x58, 0x78], warm = [0xff, 0xd2, 0x8a]
-  const mixc = (a, b) => Math.round(a + (b - a) * dusk)
-  WINDOW.lit.color.setRGB(mixc(glass[0], warm[0]) / 255, mixc(glass[1], warm[1]) / 255, mixc(glass[2], warm[2]) / 255)
-  LAMP.pool.opacity = dusk * .55
-  LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
+  applyLights(dusk, {
+    windowLit: WINDOW.lit,
+    beams: [inCar ? beam.material : null, ...police.map(p => p.live && p.beam ? p.beam.material : null)],
+  })
   // HEADLIGHTS ON THE SAME SIGNAL AS THE STREET LAMPS. These were one line below the lamps and
   // had exactly the same fault: driven off `night`, which is 0 at seven in the evening, so a car
   // drove through the whole of dusk with its lights off while the town went dark around it. A
   // driver puts the lights on when it gets dark, and so does a street - one signal for both.
-  beam.material.opacity = inCar ? dusk * .32 : 0
-  for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? dusk * .32 : 0
+  if (!inCar) beam.material.opacity = 0
+  for (const p of police) if (p.beam && !p.live) p.beam.material.opacity = 0
 
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a

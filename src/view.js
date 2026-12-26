@@ -22,7 +22,11 @@
 
 const T = window.THREE
 
-const WIDTH = 426, HEIGHT = 240          // 16:9, and 426 is wide enough to read a street
+// Exported because a check reads them: the frame's size in metres is WIDTH / PPM, and the traffic
+// spawn ring is sized against it. They were made private in an export audit that asked only
+// whether another MODULE imported them - the checks are a consumer too, which is the rule that
+// audit wrote down and that this is the first case of.
+export const WIDTH = 426, HEIGHT = 240   // 16:9, and 426 is wide enough to read a street
 const PITCH = 52 * Math.PI / 180         // degrees above the horizon
 const YAW   = 32 * Math.PI / 180         // and round from due north
 // PIXELS PER METRE - the scale of the whole game, and the number that decides how much town you
