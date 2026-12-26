@@ -596,9 +596,28 @@ check('the land reaches exactly as far as TOWN says', () => {
   // island: a strip that was sea to look at and road to drive on. The car floated on the water,
   // and pedestrians spawned there because the no-spawning-in-the-sea check asks surfaceAt. Both
   // now read TOWN.overX / TOWN.overZ, and this is the check that keeps them reading it.
+  // AND IT HAS TO READ THE MESHES, which the line at the bottom has always claimed and the body
+  // never did: edgeX came from TOWN.overX and surfaceAt reads TOWN.overX, so widening the grass
+  // moved the question and the answer together and the check never noticed. Measured by setting
+  // overX from 20 to 90: this passed happily. The widest ground slab in the scene is the thing
+  // to measure against.
   const T = world.TOWN
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let drawnX = 0, drawnZ = 0
+  scene.traverse(o => {
+    const kind = o.userData && o.userData.ground
+    if (!kind || kind === 'sea') return
+    const p = o.geometry && o.geometry.parameters
+    if (!p) return
+    drawnX = Math.max(drawnX, Math.abs(o.position.x) + p.width / 2)
+    drawnZ = Math.max(drawnZ, Math.abs(o.position.z) + p.height / 2)
+  })
+  ok(drawnX > 100 && drawnZ > 100, `the widest ground drawn is ${drawnX.toFixed(0)} x ${drawnZ.toFixed(0)}`)
   const edgeX = T.width / 2 + T.overX
   const edgeZ = T.depth / 2 + T.overZ
+  ok(Math.abs(drawnX - edgeX) < 2,
+     `surfaceAt calls land out to ${edgeX.toFixed(0)} m and the widest slab drawn reaches ${drawnX.toFixed(0)}`)
   ok(world.surfaceAt(edgeX - 2, 0) !== 'water', 'the land ends before the grass does on x')
   eq(world.surfaceAt(edgeX + 2, 0), 'water', 'there is ground beyond where any is drawn on x')
   eq(world.surfaceAt(-edgeX - 2, 0), 'water', 'the same, going west')
@@ -607,7 +626,7 @@ check('the land reaches exactly as far as TOWN says', () => {
     const s = world.surfaceAt(edgeX + 30, z)
     eq(s, 'water', `surfaceAt says ${s} at ${(edgeX + 30).toFixed(0)},${z} where nothing is drawn`)
   }
-  return `land to ${edgeX.toFixed(0)}m east-west, water past it, agreeing with the meshes`
+  return `land to ${edgeX.toFixed(0)}m east-west, the widest slab drawn reaches ${drawnX.toFixed(0)}m`
 })
 
 check('no building sticks out past the thing you collide with', () => {
@@ -857,12 +876,18 @@ check('about half the buildings have windows that light up', () => {
   // with the walls. A town where nobody is in is a town nobody lives in.
   const scene = new stub.THREE.Scene()
   world.buildWorld(scene)
+  // AND THE MATERIAL HAS TO BE A MATERIAL. This counted meshes whose material IS WINDOW.lit, by
+  // identity - so setting WINDOW.lit to null made every window's material null too, null === null
+  // matched, and the check cheerfully reported 702 of 1512 lighting up in a town with no lit
+  // material in it at all.
+  ok(world.WINDOW.lit && world.WINDOW.lit.color,
+     'WINDOW.lit is not a material with a colour - nothing can light up')
   let buildings = 0, withLit = 0
   scene.traverse(o => {
     if (!o.userData || !o.userData.building) return
     buildings++
     let lit = false
-    o.traverse(c => { if (c.material === world.WINDOW.lit) lit = true })
+    o.traverse(c => { if (c.material && c.material === world.WINDOW.lit) lit = true })
     if (lit) withLit++
   })
   const share = withLit / buildings

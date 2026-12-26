@@ -108,6 +108,16 @@ MUT = [
  ('the shove goes back to a literal', 'src/life.js', 'const shoveFor = c => bumpRadius(c.body) + .4', 'const shoveFor = () => 2.0'),
  ('the traffic pool is too small to fill an order', 'src/life.js', '  count: 22,', '  count: 7,'),
  ('the stub stops telling colours apart', 'tools/stub-three.mjs', '  toString() {', '  toStringDISABLED() {'),
+ ('mix goes back to a signed shift', 'src/pixels.js', 'return (n ^ (n >>> 16)) >>> 0', 'return (n ^ (n >>> 16)) >> 0'),
+ ('a paint has no name',        'src/jobs.js',   "'PURPLE', 'WHITE', 'BLACK', 'TEAL', 'PINK',", "'PURPLE', 'WHITE', 'BLACK', 'TEAL',"),
+ ('the shop never asks for a shape', 'src/jobs.js', 'const BODY_ODDS = 38', 'const BODY_ODDS = 0'),
+ # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
+ # bigger and nothing is wrong. The regression is the two DISAGREEING.
+ ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
+ ('no window ever lights up',   'src/world.js',  'export const WINDOW = { lit: new T.MeshBasicMaterial({ color: 0x3c5878 }) }', 'export const WINDOW = { lit: null }'),
+ ('you cannot be arrested on foot', 'src/crime.js', 'if (g.wanted <= 0) { g.pinned = 0; return null }', 'if (g.wanted <= 0 || !g.inCar) { g.pinned = 0; return null }'),
+ ('the town is built with a dice roll', 'src/world.js', 'const floors = 1 + (n >>> 3) % 3', 'const floors = 1 + Math.floor(Math.random() * 3)'),
+
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
