@@ -82,6 +82,21 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A substring is not a mention, a binding or a read.** Four checks here have
+passed on one: `/onpointerdown/` matched `onpointerdownDISABLED`,
+`/onpointercancel/` found the PADS' binding while the halves' was gone, `/MAP/`
+and `/GARAGE/` were satisfied by "TAB MAPLEWOOD   G GARAGES". All four were
+green, and all four were found by mutation rather than by reading them. When a
+check scans source or text, give the pattern a boundary - `\b`, an `=`, or the
+handle that distinguishes the thing from its neighbours - and then mutate it to
+be sure.
+
+**When testing whether a check catches something, read EVERY red line, not the
+first.** The MAPLEWOOD mutation above came back "caught" - by the anchor check,
+because the string it replaced is a sweep anchor. The check actually under test
+had sailed straight past it. `npm run check` prints one FAIL line per check;
+collect them all before concluding anything.
+
 **The steering halves listen on `#steer .half`, not on `#touch`.** Seven
 attempts to verify touch steering went to the wrong element: `#touch` is the
 layer, the handlers are on the two halves inside it, and a pointerdown on the

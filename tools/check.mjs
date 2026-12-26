@@ -2768,8 +2768,11 @@ check('the coach teaches every screen a player has to find', () => {
   const lines = t => coachMod.COACH.map(s => s.text({ touch: t, wantName: 'SPORTS' }))
   const desktop = lines(false).join('  |  '), touch = lines(true).join('  |  ')
   for (const [who, all] of [['on a keyboard', desktop], ['on a touchscreen', touch]]) {
-    ok(/GARAGE/.test(all), `the coach never mentions the garage ${who}, so the shop is unfindable`)
-    ok(/MAP/.test(all), `the coach never mentions the map ${who}`)
+    // WORD BOUNDARIES, because a substring is not a mention. Without them "TAB MAPLEWOOD   G
+    // GARAGES" satisfied both of these - the check that exists so a player learns the two keys
+    // passed on a line that teaches neither. Proved by mutation; nothing else went red.
+    ok(/\bGARAGE\b/.test(all), `the coach never mentions the garage ${who}, so the shop is unfindable`)
+    ok(/\bMAP\b/.test(all), `the coach never mentions the map ${who}`)
   }
   // the keyboard lines must name the actual keys, since a touch player taps and a desktop one cannot
   ok(/\bG\b/.test(desktop), 'the keyboard coach names the garage without saying which key opens it')
