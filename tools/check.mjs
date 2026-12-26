@@ -2597,6 +2597,56 @@ check('ramming a police car is a crime, and the worst hit is the one that counts
 })
 
 // ------------------------------------------------------------------------------------- report
+// A chase you cannot lose is a light show. Four ticks of the live game went into learning that the
+// police reach you in an open street in five to seven seconds, and never at all if you park where
+// they cannot drive - which is crime.js's stated escape rather than a bug. Nothing checked either
+// half. A brake that never lifts, a gas that never floors, or a bust reach quietly shrunk would
+// all leave the siren wailing at a polite distance for ever, and every other police check here
+// would still pass: they measure speed, spacing, star levels and what a ram costs, never whether
+// the chase can END with you in the back of the car.
+check('the police can actually catch you', () => {
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  car.setWalls(world.pushOut)
+  const chase = (px, pz, secs) => {
+    const police = crime.makePolice({ add() {} }, 6), player = { x: px, z: pz, v: 0 }
+    const g = { wanted: 3, peak: 3, cool: 0, police, player, seenAt: { x: px, z: pz },
+                money: 500, t: 0, pinned: 0 }
+    let closest = 1e9, bustedAt = -1
+    for (let i = 0; i < 60 * secs; i++) {
+      const s = i / 60
+      g.t = s; g.seenAt = { x: px, z: pz }          // sitting there in plain sight
+      crime.stepWanted(g, 1 / 60); crime.stepPolice(g, 1 / 60, s)
+      const busted = crime.stepBust(g, 1 / 60)
+      for (const p of police) if (p.live) closest = Math.min(closest, Math.hypot(p.x - px, p.z - pz))
+      if (busted && bustedAt < 0) bustedAt = s
+    }
+    return { closest, bustedAt }
+  }
+  // how hemmed in a spot is: blocked directions on a ring around it. The test spot has to be OPEN,
+  // or this measures the escape instead and passes for the wrong reason - which is exactly what
+  // eighteen seconds of the live game at (-490, 0) did, 10 of 16 directions walled, police stuck
+  // at 18.5 m, looking for all the world like police who cannot drive.
+  const penned = (x, z, r) => {
+    let n = 0
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2
+      if (world.pushOut(x + Math.sin(a) * r, z + Math.cos(a) * r, 0)) n++
+    }
+    return n
+  }
+  const [px, pz] = [34, 0]
+  ok(penned(px, pz, 12) <= 4,
+     `the spot chosen to prove the police CAN reach you is itself walled in (${penned(px, pz, 12)}/16 blocked at 12 m)`)
+  const caught = chase(px, pz, 40)
+  ok(caught.closest < crime.BUST.reach,
+     `40 s sitting still in an open street and the nearest police car only reached ${caught.closest.toFixed(1)} m, ` +
+     `outside the ${crime.BUST.reach} m an arrest takes - the chase has no ending in it`)
+  ok(caught.bustedAt >= 0 && caught.bustedAt < 30,
+     `nobody was arrested standing still at three stars for 40 s (${caught.bustedAt < 0 ? 'never' : caught.bustedAt.toFixed(0) + ' s'})`)
+  return `busted after ${caught.bustedAt.toFixed(0)} s in the open, closest ${caught.closest.toFixed(1)} m`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

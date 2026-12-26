@@ -159,6 +159,9 @@ MUT = [
  ('ramming the police is free again', 'src/main.js', 'if (worstWasPolice && worst > .08) {', 'if (false) {'),
  ('every shunt counts as hitting the police', 'src/car.js', 'if (hit > worst) { worst = hit; wasPolice = !!police }', 'if (hit > worst) { worst = hit; wasPolice = true }'),
  ('a dead car still shunts you', 'src/car.js', '      if (!c.live) continue\n      const hit = bumpCars(me, c, true)', '      const hit = bumpCars(me, c, true)'),
+ ('the police never floor it', 'src/crime.js', 'const gas = dist > 9 ? 1 : 0', 'const gas = 0'),
+ ('the police always ride the brake', 'src/crime.js', 'const brake = dist < 6 ? .6 : 0', 'const brake = .6'),
+ ('an arrest needs you nose to nose', 'src/crime.js', 'export const BUST = { reach: 7.5', 'export const BUST = { reach: 0.6'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
