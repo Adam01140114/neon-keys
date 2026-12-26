@@ -166,6 +166,16 @@ export function drawHud(hud, g) {
     text(x, g.order, 8, 8, g.orderHot ? '#56e0a0' : '#9aa6bd', 1)
   }
 
+  // ------------------------------------------------------- the first-minute coach, under the say
+  // Dimmer and smaller than an event banner on purpose: this is the game talking over your
+  // shoulder, not telling you something just happened.
+  if (g.coach) {
+    const cw = textWidth(g.coach, 1)
+    x.fillStyle = 'rgba(12,18,32,.7)'
+    x.fillRect(213 - cw / 2 - 4, 76, cw + 8, 9)
+    text(x, g.coach, Math.round(213 - cw / 2), 78, '#9fd8ff', 1)
+  }
+
   // ------------------------------------------------------------------- minimap, bottom left
   // THE STREETS COME FROM THE SAME FUNCTION THE WORLD IS BUILT FROM, not from a drawn map: the
   // minimap asks world.js where the roads are, so it can never disagree with the town. A map that

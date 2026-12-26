@@ -19,6 +19,7 @@ import { shadowMat } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, priceOf, applyUpgrades } from './garage.js'
+import { makeCoach, stepCoach } from './coach.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -45,7 +46,8 @@ let muted = false
 let inGarage = false
 let mapOpen = false
 let menuOpen = false
-let menuEl = null       // looked up below; declared here because the frame loop calls openMenu
+let menuEl = null
+let coachSaved = false       // looked up below; declared here because the frame loop calls openMenu
 let pauseOffset = 0, lastRaw = 0
 
 // --------------------------------------------------------------------------------- the island
@@ -111,10 +113,12 @@ const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 
 // what has been bought. Applied before the first frame, so a returning player's car drives the
 // way they left it rather than the way it came out of the box.
 const up = Object.assign({ engine: 0, tyres: 0, plating: 0 }, saved.up || {})
+// the lesson happens once; after that the game is the game
+const coach = makeCoach(saved.coached)
 applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up })) } catch (_) {}
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up, coached: coach.done })) } catch (_) {}
 }
 addEventListener('pagehide', save)
 addEventListener('visibilitychange', () => { if (document.hidden) save() })
@@ -482,6 +486,13 @@ function frame(now) {
     })
     return
   }
+  const coachLine = playing ? stepCoach(coach, {
+    speed: Math.abs(inCar ? me.v : foot.v),
+    orderTaken: !!(G.order && G.order.taken),
+    wantName: G.order && !G.order.taken ? PAINT_NAME[G.order.paint] : null,
+    touch: document.body.classList.contains('touch'),
+  }, now) : null
+  if (coach.done && !coachSaved) { coachSaved = true; save() }
   drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
     clock: G.sprint ? sprintLeft(G, now) : null,
     order: G.order ? (G.order.taken
@@ -493,6 +504,7 @@ function frame(now) {
     say: G.say && G.say.until > now ? G.say.text : null,
     cops: police.filter(p => p.live), t: now,
     sayLeft: G.say ? G.say.until - now : 0,
+    coach: coachLine,
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a,
     // asked of the BODY, not of the device check - the phone layout is what puts buttons in the
     // corner, and that class is what turns it on

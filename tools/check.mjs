@@ -31,6 +31,7 @@ const jobs = await import('../src/jobs.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
+const coachMod = await import('../src/coach.js')
 
 // --------------------------------------------------------------------------- the tuning bug
 check('the shipped tuning is frozen and upgrades never touch it', () => {
@@ -202,6 +203,30 @@ check('the map tells the five districts apart', () => {
   // the roofs failed this at 36 apart and looked like matching pairs on the map
   ok(closest > 70, `${pair} are only ${closest.toFixed(0)} apart in colour`)
   return `closest pair ${pair} at ${closest.toFixed(0)}`
+})
+
+check('the first-minute coach says every line, in order, and stops', () => {
+  const coach = coachMod.makeCoach(false)
+  const seen = []
+  let t = 0
+  // a player who does nothing at all: every line should still pass on its own patience
+  for (let i = 0; i < 4000; i++) {
+    const line = coachMod.stepCoach(coach, { speed: 0, orderTaken: false, wantName: 'RED', touch: false }, t)
+    if (line && seen[seen.length - 1] !== line) seen.push(line)
+    t += 0.05
+  }
+  eq(seen.length, coachMod.COACH.length, 'a line was skipped or repeated')
+  ok(coach.done, 'the coach never finished for a player who did nothing')
+  // and every word of it has to be drawable, which is how "OLD TOWN" once lost its L
+  const bad = seen.filter(l => hud.missingGlyphs(l).length)
+  eq(bad.length, 0, 'undrawable coach lines: ' + bad.join(' | '))
+  return `${seen.length} lines, all drawable, finishes in ${t.toFixed(0)}s of doing nothing`
+})
+
+check('a returning player is never coached again', () => {
+  const skipped = coachMod.makeCoach(true)
+  eq(coachMod.stepCoach(skipped, { speed: 0 }, 0), null, 'it coached a returning player')
+  return 'the saved flag skips it'
 })
 
 // ------------------------------------------------------------------------------------- report
