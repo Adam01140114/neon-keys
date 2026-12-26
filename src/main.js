@@ -11,6 +11,7 @@ import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
+import { makePolice, buildPlayerWalker, stepFoot, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
 import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
 
 const T = window.THREE
@@ -41,6 +42,44 @@ const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
 me.mesh = buildCar(me.paint)
 scene.add(me.mesh)
 
+// ------------------------------------------------------------------------- on foot, and the law
+const police = makePolice(scene)
+const foot = { x: me.x, z: me.z, a: me.a, v: 0, g: buildPlayerWalker() }
+foot.g.visible = false
+scene.add(foot.g)
+let inCar = true                      // you start behind the wheel
+const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false }
+
+// GETTING IN AND OUT. One key, and what it does depends on where you are - which is the only way
+// it can work, because a player pressing E at a car door has exactly one intention.
+let actWas = false
+function act() {
+  if (inCar) {
+    inCar = false
+    foot.x = me.x + Math.cos(me.a) * 1.9
+    foot.z = me.z - Math.sin(me.a) * 1.9
+    foot.a = me.a; foot.v = 0
+    me.v = me.vx = me.vz = 0
+    me.mesh.visible = true
+    foot.g.visible = true
+    return
+  }
+  // STEALING ONE. Anything on wheels will do: a parked car, something in traffic, even a police
+  // car. The cost is in who saw you, not in what you took.
+  const got = carNear(foot.x, foot.z, [traffic, police])
+  if (!got) return
+  me.x = got.x; me.z = got.z; me.a = got.a ?? got.g.rotation.y
+  me.v = me.vx = me.vz = 0
+  if (got.live !== undefined) { got.live = false; got.g.visible = false }
+  inCar = true
+  foot.g.visible = false
+  // seen? every police car within sight, and every pedestrian within half that, is a witness
+  let seen = police.some(p => p.live && Math.hypot(p.x - me.x, p.z - me.z) < WANTED.seen)
+  if (!seen) seen = walkers.some(w => w.live && Math.hypot(w.x - me.x, w.z - me.z) < WANTED.seen * .5)
+  if (seen) G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerCar)
+}
+
+
 // ------------------------------------------------------------------------------------ the input
 const keys = new Set()
 addEventListener('keydown', e => {
@@ -56,6 +95,7 @@ function readInput() {
     brake: held('KeyS', 'ArrowDown') ? 1 : 0,
     steer: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
     hand:  held('Space'),
+    act:   held('KeyE'),
   }
 }
 
@@ -75,13 +115,25 @@ function frame(now) {
   last = now
 
   const input = readInput()
-  while (acc >= STEP) { stepCar(me, input, STEP); acc -= STEP }
+  if (input.act && !actWas) act()
+  actWas = input.act
+  while (acc >= STEP) {
+    if (inCar) stepCar(me, input, STEP)
+    else stepFoot(foot, input, STEP)
+    acc -= STEP
+  }
+  // on foot the camera follows you, and the car you left stays where you left it
+  if (!inCar) { me.x = me.x; foot.g.position.set(foot.x, 0, foot.z); foot.g.rotation.y = foot.a }
 
   // Traffic and people run on the real frame time rather than the fixed step: they have no
   // exponential terms that would care, and stepping 22 cars at 120 Hz is work nobody can see.
   const dt = Math.min(.05, now - (frame.last || now)); frame.last = now
-  stepTraffic(traffic, me, dt, now)
-  stepWalkers(walkers, me, dt, now)
+  const who = inCar ? me : foot
+  stepTraffic(traffic, who, dt, now)
+  stepWalkers(walkers, who, dt, now)
+  G.t = now; G.player = who
+  stepWanted(G, dt)
+  stepPolice(G, dt, now)
 
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a
@@ -89,21 +141,22 @@ function frame(now) {
   // The camera sits ahead of the car by a little of its own velocity, so you see where you are
   // going rather than where you are. Snapped to the pixel grid by aimAt - without that the whole
   // world shimmers as you drive, which is the single most common way pixel art in 3D goes wrong.
-  aimAt(cam, me.x + me.vx * .45, me.z + me.vz * .45)
+  aimAt(cam, who.x + (who.vx || 0) * .45, who.z + (who.vz || 0) * .45)
 
   gl.render(scene, cam)
 
   // the place name comes from where you are, so the town reads as having districts
-  const col = Math.floor((me.x + TOWN.width / 2) / TOWN.pitchX)
+  const col = Math.floor((who.x + TOWN.width / 2) / TOWN.pitchX)
   you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
-  drawHud(hud, { money: you.money, wanted: you.wanted, place: you.place,
-    speed: me.v, x: me.x, z: me.z, heading: me.a })
+  drawHud(hud, { money: you.money, wanted: G.wanted, place: you.place,
+    speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })
 }
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you,
+window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G,
+  act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
   drive: (secs, input) => {            // for checks: run the model without a browser frame
     const n = Math.round(secs / STEP)

@@ -1,0 +1,171 @@
+// ON FOOT, STEALING A CAR, AND BEING CHASED FOR IT.
+//
+// These are one system, not three, which is why they are one file. The whole loop of a game like
+// this is: get out, take something that is not yours, be seen taking it, and deal with what comes.
+// Splitting "on foot" from "theft" from "police" would mean three modules each holding a third of
+// one idea and each needing the other two to make sense.
+//
+// THE WANTED LEVEL IS THE WHOLE GAME'S PACING, so it gets the care. Two rules do the work:
+//
+//   1. You are only wanted for what is SEEN. Stealing a car in an empty street costs nothing;
+//      doing it in front of a patrol costs two stars. That is what makes the town's emptiness a
+//      resource rather than a mood.
+//   2. It cools down only while NOTHING CAN SEE YOU. Not on a timer - a timer rewards driving in
+//      a straight line until a number runs out, which is the least interesting thing a player can
+//      do. Break the line of sight and it falls; stay in it and it does not.
+
+import { buildCar, newCar, stepCar, PAINT, CAR, DRIVE } from './car.js'
+import { mix, pick } from './pixels.js'
+import { TOWN } from './world.js'
+
+const T = window.THREE
+
+export const WANTED = {
+  max: 5,
+  seen: 42,          // how far a police car can see you, in metres
+  cool: 7.5,         // seconds out of sight before a star drops
+  heatPerCar: 1,     // stealing a car in front of someone
+  heatPerHit: 1,     // ramming a police car
+  perStar: [0, 1, 2, 3, 4, 5],   // police cars that come for each level
+}
+
+const POLICE_PAINT = '#20264a'
+
+export function buildPolice() {
+  const g = buildCar(POLICE_PAINT)
+  // the white door panel and the light bar - two boxes, and they are the entire difference between
+  // "a dark car" and "the police" at this resolution
+  const door = new T.Mesh(new T.BoxGeometry(CAR.wide + .04, .5, 1.9),
+    new T.MeshLambertMaterial({ color: '#e9ecf2', flatShading: true }))
+  door.position.set(0, .5, -.1)
+  const bar = new T.Mesh(new T.BoxGeometry(1.25, .22, .42),
+    new T.MeshBasicMaterial({ color: '#ff3b4e' }))
+  bar.position.set(0, 1.28, -.2)
+  g.add(door, bar)
+  g.userData.bar = bar
+  return g
+}
+
+export function makePolice(scene, n = 6) {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const g = buildPolice()
+    g.visible = false
+    scene.add(g)
+    out.push({ ...newCar(0, 0, 0, POLICE_PAINT), g, live: false, id: i })
+  }
+  return out
+}
+
+// A WALKER YOU CONTROL. Deliberately the same shape as the pedestrians in life.js - the player on
+// foot should not be a different kind of thing from everyone else on the pavement.
+export function buildPlayerWalker() {
+  const g = new T.Group()
+  const mk = (w, h, d, col, y) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d),
+      new T.MeshLambertMaterial({ color: col, flatShading: true }))
+    m.position.y = y; return m
+  }
+  g.add(mk(.5, .5, .36, '#2d3550', .25), mk(.58, .95, .42, '#f0e9d8', .95), mk(.46, .46, .44, '#e8b48c', 1.66))
+  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4),
+    new T.MeshBasicMaterial({ color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false }))
+  sh.rotation.x = -Math.PI / 2
+  sh.rotation.z = -Math.atan2(.62, .78)
+  sh.position.set(.62 * 2.2, .04, .78 * 2.2)
+  g.add(sh)
+  return g
+}
+
+export const FOOT = { speed: 4.2, turn: 7 }
+
+export function stepFoot(p, input, dt) {
+  const want = Math.hypot(input.steer, input.gas - input.brake)
+  if (want > .01) {
+    // walk the way you press, turning toward it rather than snapping, so a change of direction
+    // reads as a person rather than as a cursor jumping
+    const a = Math.atan2(input.steer, input.gas - input.brake)
+    let d = a - p.a
+    while (d > Math.PI) d -= Math.PI * 2
+    while (d < -Math.PI) d += Math.PI * 2
+    p.a += d * Math.min(1, FOOT.turn * dt)
+    p.v += (FOOT.speed - p.v) * Math.min(1, dt * 8)
+  } else p.v *= Math.max(0, 1 - dt * 12)
+  p.x += Math.sin(p.a) * p.v * dt
+  p.z += Math.cos(p.a) * p.v * dt
+  return p
+}
+
+// WHAT IS NEAREST, AND CLOSE ENOUGH TO GET INTO. Takes everything in one list so the player cannot
+// be standing between a parked car and a police car and have the game pick the one behind them.
+export function carNear(x, z, lists, reach = 3.6) {
+  let best = null, bd = reach
+  for (const list of lists) for (const c of list) {
+    if (c.taken || c.live === false) continue
+    const d = Math.hypot(c.x - x, c.z - z)
+    if (d < bd) { bd = d; best = c }
+  }
+  return best
+}
+
+// ------------------------------------------------------------------------------- the wanted level
+export function stepWanted(g, dt) {
+  // can anything see you? a police car within sight, with nothing claimed about walls - at this
+  // scale a line-of-sight test through the buildings would be invisible to the player and would
+  // cost a ray per car per frame
+  let watched = false
+  for (const p of g.police) {
+    if (!p.live) continue
+    if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < WANTED.seen) { watched = true; break }
+  }
+  g.watched = watched
+
+  if (g.wanted > 0 && !watched) {
+    g.cool += dt
+    if (g.cool >= WANTED.cool) { g.cool = 0; g.wanted-- }
+  } else g.cool = 0
+
+  // bring out as many cars as the level calls for, retire the rest
+  const want = WANTED.perStar[g.wanted] || 0
+  let live = g.police.filter(p => p.live).length
+  for (const p of g.police) {
+    if (live < want && !p.live) {
+      // born on a road behind you, far enough that they arrive rather than appear
+      const n = mix(Math.floor(g.t * 3), p.id, 55)
+      const ang = ((n % 628) / 100)
+      p.x = g.player.x + Math.sin(ang) * 95
+      p.z = g.player.z + Math.cos(ang) * 95
+      p.a = ang + Math.PI; p.v = 10; p.vx = p.vz = 0
+      p.live = true; p.g.visible = true; live++
+    } else if (live > want && p.live) {
+      p.live = false; p.g.visible = false; live--
+    }
+  }
+}
+
+// POLICE DRIVING. They use the same handling model the player does - the same stepCar, the same
+// grip and the same slide - so a pursuit is a fair fight and a corner they take badly is a corner
+// they genuinely took badly. Giving the police their own physics is how chases stop being fun.
+export function stepPolice(g, dt, t) {
+  for (const p of g.police) {
+    if (!p.live) continue
+    const dx = g.player.x - p.x, dz = g.player.z - p.z
+    const dist = Math.hypot(dx, dz)
+    const want = Math.atan2(dx, dz)
+    let turn = want - p.a
+    while (turn > Math.PI) turn -= Math.PI * 2
+    while (turn < -Math.PI) turn += Math.PI * 2
+
+    // steer toward you, hard; throttle off when very close so they do not simply drive through
+    const steer = Math.max(-1, Math.min(1, turn * 1.8))
+    const gas = dist > 9 ? 1 : 0
+    const brake = dist < 6 ? .6 : 0
+    stepCar(p, { gas, brake, steer, hand: Math.abs(turn) > 1.4 && p.v > 14 }, dt)
+
+    p.g.position.set(p.x, 0, p.z)
+    p.g.rotation.y = p.a
+    // the light bar, flashing - the one animated thing on the car, and the thing that tells you
+    // they have seen you from the corner of a frame
+    const bar = p.g.userData.bar
+    if (bar) bar.material.color.setHex((t * 6 | 0) % 2 ? 0xff3b4e : 0x3b6bff)
+  }
+}
