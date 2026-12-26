@@ -118,6 +118,17 @@ MUT = [
  ('you cannot be arrested on foot', 'src/crime.js', 'if (g.wanted <= 0) { g.pinned = 0; return null }', 'if (g.wanted <= 0 || !g.inCar) { g.pinned = 0; return null }'),
  ('the town is built with a dice roll', 'src/world.js', 'const floors = 1 + (n >>> 3) % 3', 'const floors = 1 + Math.floor(Math.random() * 3)'),
 
+ ('a sound is renamed out from under main.js', 'src/audio.js', '    crunch(hard) {', '    smash(hard) {'),
+ ('a phone pad is deleted',     'index.html',    'class="pad"', 'class="padX"'),
+ ('the heat never cools',       'src/crime.js',  '  cool: 7.5,', '  cool: 1e9,'),
+ ('a car door is out of reach', 'src/crime.js',  'export function carNear(x, z, lists, reach = 3.6)', 'export function carNear(x, z, lists, reach = 0.2)'),
+ ('a check reads source with the comments in', 'tools/check.mjs', "  const main = codeOf('main.js')\n  const call = main.match", "  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')\n  const call = main.match"),
+ # BOTH water guards, because either alone keeps the police dry - the retry loop finds land, and
+ # the fallback drops the placement when it cannot. Disabling one proves nothing; disabling both
+ # puts 493 of 9,600 police-frames in the sea.
+ ('police are placed in the sea', 'src/crime.js',
+  [("while (surfaceAt(px, pz) === 'water' && tries++ < 7) {", 'while (false && tries++ < 7) {'),
+   ("if (surfaceAt(px, pz) === 'water') continue", 'if (false) continue')]),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

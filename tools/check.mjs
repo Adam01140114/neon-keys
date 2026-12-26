@@ -812,7 +812,28 @@ check('everything that gets placed in the world has a dry-land rule', () => {
   eq(missing.length, 0, missing.join('; '))
   // gates and drops are clamped to a rectangle inside the waterline instead, which the
   // "no sprint gate and no drop is in the sea" check above proves over 2,000 of them
-  return `${Object.keys(needsWater).length} files that place things, every one asks where the water is`
+
+  // AND ASKED OF THE BEHAVIOUR, because "the file mentions surfaceAt" is the same low bar the
+  // push-apart check was caught by. crime.js mentions it twice - a retry loop and a fallback -
+  // and either one alone keeps the police dry, so a sweep could delete one and the word was
+  // still there to find. Measured with both gone: 493 of 9,600 police-frames on the sea.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let wet = 0, live = 0
+  for (const [px, pz] of [[0, -250], [400, 200], [-460, -240], [480, -60], [0, 250]]) {
+    const cops = crime.makePolice({ add() {} }, 6)
+    const g = { wanted: 4, peak: 4, cool: 0, police: cops, player: { x: px, z: pz, v: 0 },
+                seenAt: { x: px, z: pz }, money: 0, t: 0 }
+    for (let t = 0; t < 60 * 8; t++) {
+      g.t = t / 60
+      crime.stepWanted(g, 1 / 60)
+      crime.stepPolice(g, 1 / 60, t / 60)
+      for (const p of cops) if (p.live) { live++; if (world.surfaceAt(p.x, p.z) === 'water') wet++ }
+    }
+  }
+  ok(live > 5000, `only ${live} police-frames watched near five shores`)
+  eq(wet, 0, `${wet} of ${live} police-frames are standing on the sea`)
+  return `${Object.keys(needsWater).length} files ask where the water is; ${live} police-frames near five shores stayed dry`
 })
 
 check('a car and a person never stand in the same place', () => {
