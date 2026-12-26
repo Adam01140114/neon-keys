@@ -52,6 +52,33 @@ that followed contained no fix at all - verified, screenshotted, and empty. The
 script refuses to start on a dirty `src/` now. **Commit before you sweep**, and
 when a report and a diff disagree, believe the diff: `git show --stat HEAD -- src/`.
 
+**A check that reads prose can be talked out of failing.** Every check that
+scans source goes through `codeOf`, which strips comments, and a check enforces
+that nothing goes round it. Not hypothetical: strip every real `surfaceAt` call
+out of `life.js`, leave one comment saying "it calls surfaceAt(x, z) before
+placing anything now", and the dry-land check passed. Another was waved through
+by the names listed in its OWN comment. This codebase quotes code in its
+comments on nearly every screen.
+
+**The whole loop was played end to end after the grid fix** and every part
+fired: stealing a car raised the heat, driving clear paid "ESCAPED +$600 BEST
+26S", a matching car gave "ORDER MATCHED DELIVER IT" with the pad at (-238, 0),
+delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
+DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
+frames.
+
+**Driving the game from `window.__nk` can corrupt the save.** Teleporting
+through six sprint gates finished one in no time and stored a best of 0s, which
+no honest run can beat. Put back what you displaced, through `save.js`'s own
+load and dump, and say that you did. Also: `put` moves the player's CAR, so it
+takes your car with you and `act()` just puts you back in it - move `foot`
+instead; and teleporting 300 m recycles the traffic car you were aiming at.
+
+**An edit that does not assert can do nothing and say nothing.** Two notes in
+this file were lost that way - a `replace` whose anchor had changed, wrapped in
+`if old in s else s`, committed with a message describing what it had not
+written. Every scripted edit asserts its anchor matched.
+
 **The grid lives in world.js and nowhere else.** `nearRoadX`, `nearRoadZ`,
 `blockX`, `blockZ` - ask them. There were SIX copies of that arithmetic and
 five were half a pitch out on the x axis - roadAtX, life.js's nearestX, the
