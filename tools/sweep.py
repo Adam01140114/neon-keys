@@ -44,7 +44,7 @@ MUT = [
  ('police never spawn',        'src/crime.js',   'export function makePolice(scene, n = 6) {',
                                                   'export function makePolice(scene, n = 6) {\n  n = 0'),
  ('the minimap shows sea as grass', 'src/hud.js', 'MAP_COL[surfaceAt(wx, wz)] || MAP_COL.grass', 'MAP_COL.grass'),
- ('a car drives through buildings', 'src/car.js', 'export const wallRadius =', 'export const wallRadius = () => 0 ||'),
+ ('a car drives through buildings', 'src/car.js', 'export const wallRadius = key => bodyOf(key).wide * 0.79', 'export const wallRadius = key => 0 * bodyOf(key).wide * 0.79'),
  ('a crash never damages the car', 'src/car.js', 'c.hp = Math.max(0, (c.hp ?? 100) - d)', 'c.hp = Math.max(0, (c.hp ?? 100) - 0)'),
  ('any nudge counts as a crash', 'src/car.js', 'if (closing < DAMAGE.from) return 0', 'if (closing < 0) return 0'),
  ('plating does nothing',       'src/garage.js', 'DAMAGE.scale   = BASE.scale    * pla.armour', 'DAMAGE.scale   = BASE.scale    * 1 *  pla.armour && BASE.scale'),
@@ -102,7 +102,7 @@ MUT = [
  # a check proved once; the sweep is what proves it on every run.
  ('the town is rebuilt on top of itself', 'src/world.js', '  SOLID.clear()\n', ''),
  ('the road test rounds to the pitch again', 'src/world.js', 'export const roadAtX = x => Math.abs(x - nearRoadX(x)) < TOWN.road / 2', 'export const roadAtX = x => Math.abs(x - Math.round(x / TOWN.pitchX) * TOWN.pitchX) < TOWN.road / 2'),
- ('a dead export comes back',   'src/view.js', 'const YAW   = 32 * Math.PI / 180', 'export const YAW   = 32 * Math.PI / 180'),
+ ('a dead export comes back',   'src/view.js', 'export const YAW   = 32 * Math.PI / 180', 'export const YAW   = 32 * Math.PI / 180\nexport const UNUSED_BY_ANYONE = 1'),
  ('the lighting is unexported', 'src/props.js', 'export function applyLights', 'function applyLights'),
  ('every car is the same size to collide with', 'src/car.js', 'export const bumpRadius = key => bodyOf(key).len * 0.381', 'export const bumpRadius = () => 1.6'),
  ('the shove goes back to a literal', 'src/life.js', 'const shoveFor = c => bumpRadius(c.body) + .4', 'const shoveFor = () => 2.0'),
@@ -196,7 +196,14 @@ def go(label, path, old, new=None):
     if p.returncode == 0:
         print(f'  {"SURVIVED":9} {label:38} <- A HOLE IN THE SUITE'); return 1
     f=[l for l in p.stdout.split('\n') if l.startswith('FAIL')]
-    print(f'  {"caught":9} {label:38} {f[0][4:].strip()[:46] if f else ""}'); return 0
+    # A NON-ZERO EXIT IS NOT PROOF A CHECK CAUGHT ANYTHING. Two mutations in this list spent the
+    # whole project "caught" by node's module loader instead: one was a syntax error (a dangling
+    # ||), the other a duplicate export. The suite never ran, npm exited 1, and the sweep called
+    # it a pass. They printed an empty reason, which is the only way it ever showed.
+    if not f:
+        print(f'  {"NO CHECK":9} {label:38} the suite did not run - broken syntax, not a regression')
+        return 1
+    print(f'  {"caught":9} {label:38} {f[0][4:].strip()[:46]}'); return 0
 # --anchors: just check that every mutation still has something to grab, in a second rather than
 # the four minutes a full sweep costs. A mutation whose anchor has moved tests nothing, and the
 # summary line counts it among the failures, which reads like a hole in the suite. Checked here

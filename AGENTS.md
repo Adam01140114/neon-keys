@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A non-zero exit is not proof that a check caught anything.** Two mutations
+here spent the whole project "caught" by node's module loader rather than by
+the suite: one was a dangling `||`, the other a second `export` on an already
+exported const. The checks never ran, npm exited 1, the sweep scored it a pass.
+The only sign was an empty reason column, since the sweep prints the name of
+the check that went red. It now prints `NO CHECK` and fails instead. When you
+write a mutation, read the reason it is caught by - a mutation that proves
+nothing looks exactly like one that proves something.
+
 **Never mutate the thing the suite shells out to.** `npm run check` runs
 `sweep.py --anchors`. I "proved" that check by disabling the `--anchors`
 branch - so sweep.py fell through to a FULL sweep, started from inside the
