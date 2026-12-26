@@ -1536,6 +1536,49 @@ check('no one way of earning makes the others pointless', () => {
   return `clean ${clean.toFixed(0)}, hot ${hot.toFixed(0)}, sprint ${sprinting.toFixed(0)} a minute; ${all} buys the lot in ${minutes.toFixed(0)} min`
 })
 
+check('the chase ladder: a cruiser just beats you, an interceptor beats you properly', () => {
+  // THE WHOLE SHAPE OF A CHASE IS FOUR NUMBERS. If a cruiser is slower than a stock car there is
+  // no chase; if an interceptor is slower there is no escalation; if a full engine does not beat
+  // an interceptor the garage is decoration. None of that is visible in any single file - the
+  // multipliers live in crime.js and the base they multiply lives in car.js.
+  //
+  // The police tunes are private, so they are read off a police car the way the game makes them:
+  // step a four star chase and take the tune stepPolice assigned.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  // AND AT THE RIGHT HEAT. UNIT_AT is [0,0,0,1,1,1], so a four star chase is interceptors all the
+  // way down and shows you nothing about a cruiser - which is what the first draft of this check
+  // did, then complained that the slowest police car was 38.3.
+  const tunesAt = stars => {
+    const cops = crime.makePolice({ add() {} }, 6)
+    const g = { wanted: stars, peak: stars, cool: 0, police: cops, player: { x: 0, z: 0, v: 20 },
+                seenAt: { x: 0, z: 0 }, money: 0, t: 0 }
+    for (let t = 0; t < 240; t++) { g.t = t / 60; crime.stepWanted(g, 1 / 60); crime.stepPolice(g, 1 / 60, t / 60) }
+    return cops.filter(p => p.tune).map(p => p.tune)
+  }
+  const early = tunesAt(2), late = tunesAt(5)
+  ok(early.length > 0 && late.length > 0, 'no police car was given a tune in a chase')
+
+  const topOf = tune => {
+    const c = { x: 0, z: 0, a: 0, v: 0, vx: 0, vz: 0, body: 'hatch' }
+    for (let i = 0; i < 60 * 25; i++) car.stepCar(c, { gas: 1, brake: 0, steer: 0, hand: false }, 1 / 60, tune)
+    return c.v
+  }
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const stock = topOf(car.DRIVE)
+  garage.applyUpgrades({ engine: garage.MAX_LEVEL, tyres: 0, plating: 0 })
+  const full = topOf(car.DRIVE)
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const slowest = Math.min(...early.map(topOf))      // what turns up at two stars
+  const fastest = Math.max(...late.map(topOf))       // and what turns up at five
+
+  ok(slowest > stock, `a two star car tops out at ${slowest.toFixed(1)} against a stock ${stock.toFixed(1)} - you can outrun them standing still`)
+  ok(slowest < stock * 1.08, `a two star car does ${slowest.toFixed(1)} against a stock ${stock.toFixed(1)} - a first chase is unsurvivable`)
+  ok(fastest > stock * 1.1, `a five star car does ${fastest.toFixed(1)} against a stock ${stock.toFixed(1)} - five stars is the same as one`)
+  ok(full > fastest, `a full engine tops out at ${full.toFixed(1)} and a five star car at ${fastest.toFixed(1)} - the garage cannot buy you out of a chase`)
+  return `stock ${stock.toFixed(1)}, two stars ${slowest.toFixed(1)}, five stars ${fastest.toFixed(1)}, full engine ${full.toFixed(1)} m/s`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

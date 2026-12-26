@@ -74,6 +74,19 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**The chase ladder, measured:** a stock hatch tops out at 33.0 m/s, a two star
+car at 33.7, a five star interceptor at 38.3, a full engine at 39.9. So a
+cruiser just beats you (corners and cover, not the throttle), an interceptor
+beats you properly, and the garage can buy you out of it. Those four numbers
+live in two files and no single one of them shows the shape.
+
+**Measuring a tune means passing it.** `crime.CRUISER` is private, so
+`stepCar(c, i, dt, crime.CRUISER)` passes `undefined` and quietly falls back to
+the player's tuning - which reads as police topping out at exactly 33.00, the
+same as a stock car, and looks like a serious bug. Two identical numbers mean
+two things fell back to the same default. Read a police car's `p.tune` after
+`stepPolice` has run.
+
 **The economy, measured rather than guessed.** Everything in the garage costs
 33,300. A clean delivery earns about 780 a minute, a three star delivery 2,050,
 a full sprint 2,525, a wrecked delivery 97 - so the whole shop is about fifteen
