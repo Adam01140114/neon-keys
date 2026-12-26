@@ -121,7 +121,7 @@ MUT = [
  ('a sound is renamed out from under main.js', 'src/audio.js', '    crunch(hard) {', '    smash(hard) {'),
  ('a phone pad is deleted',     'index.html',    'class="pad"', 'class="padX"'),
  ('the heat never cools',       'src/crime.js',  '  cool: 7.5,', '  cool: 1e9,'),
- ('a car door is out of reach', 'src/crime.js',  'export function carNear(x, z, lists, reach = 3.6)', 'export function carNear(x, z, lists, reach = 0.2)'),
+ ('a car door is out of reach', 'src/crime.js', 'export const DOOR_REACH = 3.6', 'export const DOOR_REACH = 2.6'),
  ('a check reads source with the comments in', 'tools/check.mjs', "  const main = codeOf('main.js')\n  const call = main.match", "  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')\n  const call = main.match"),
  # BOTH water guards, because either alone keeps the police dry - the retry loop finds land, and
  # the fallback drops the placement when it cannot. Disabling one proves nothing; disabling both
@@ -136,6 +136,8 @@ MUT = [
  ('a second road test appears in life.js', 'src/life.js', 'const nearestX = nearRoadX', 'const onRoadInline = (x) => Math.abs(x) < TOWN.road / 2\nconst nearestX = nearRoadX'),
  ('the car model divides by a zero speed', 'src/car.js', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip * ((c.v - c.v) / (c.v - c.v))'),
  ('a generator answers with nothing', 'src/world.js', 'export const districtAt = x => {', 'export const districtAt = x => {\n  if (x > 123 && x < 125) return undefined'),
+ ('five stars sends no more cars than one', 'src/crime.js', 'perStar: [0, 1, 2, 3, 4, 5]', 'perStar: [0, 1, 1, 1, 1, 1]'),
+ ('a mix value is shifted with a signed >>', 'src/props.js', '(n >>> 9) % 5', '(n >> 9) % 5'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

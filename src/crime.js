@@ -125,7 +125,13 @@ export function stepFoot(p, input, dt) {
 
 // WHAT IS NEAREST, AND CLOSE ENOUGH TO GET INTO. Takes everything in one list so the player cannot
 // be standing between a parked car and a police car and have the game pick the one behind them.
-export function carNear(x, z, lists, reach = 3.6) {
+// HOW FAR A DOOR OPENS. Named because two things depend on it and they have to stay in order:
+// this, and the distance a car pushes you when you are standing in it. Push further than you can
+// reach and every car in the town becomes unenterable. The check that holds that pair had the
+// 3.6 written into it as well - a third copy, in the one place that exists to catch copies.
+export const DOOR_REACH = 3.6
+
+export function carNear(x, z, lists, reach = DOOR_REACH) {
   let best = null, bd = reach
   for (const list of lists) for (const c of list) {
     if (c.taken || c.live === false) continue

@@ -802,14 +802,15 @@ check('a person shoved clear of a car can still get into it', () => {
   // order. Push further than you can reach and every car in the town becomes unenterable - which
   // would be a far worse bug than the one the push fixes, and would look like the steal breaking.
   // the BIGGEST body, since the push comes from the car's own radius now - a margin that holds
-  // for a hatchback and not for a van is no margin
+  // for a hatchback and not for a van is no margin. The 3.6 was written out here too until a
+  // sweep pointed out that a check against a copied constant cannot see the constant change.
   let worst = 0, worstName = ''
   for (const b of car.BODIES) {
     const push = car.bumpRadius(b.key) + .5
     if (push > worst) { worst = push; worstName = b.name }
-    ok(push < 3.6, `${b.name} pushes you ${push.toFixed(2)}m out but a door only opens within 3.6m`)
+    ok(push < crime.DOOR_REACH, `${b.name} pushes you ${push.toFixed(2)}m out but a door only opens within ${crime.DOOR_REACH}m`)
   }
-  ok(3.6 - worst > .8, `only ${(3.6 - worst).toFixed(2)}m of room behind a ${worstName}`)
+  ok(crime.DOOR_REACH - worst > .8, `only ${(crime.DOOR_REACH - worst).toFixed(2)}m of room behind a ${worstName}`)
   return `worst is a ${worstName} at ${worst.toFixed(2)}m, doors reach 3.6m, ${(3.6 - worst).toFixed(1)}m of room`
 })
 
