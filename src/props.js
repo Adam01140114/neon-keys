@@ -72,6 +72,7 @@ export function palm(n) {
   }
   box(g, Math.sin(lean) * h, h - .1, 0, 1.0, .5, 1.0, col)   // the crown knot
   shadow(g, 1.9, h)
+  g.userData.prop = 'palm'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 
@@ -112,6 +113,7 @@ export function streetLamp(n) {
   pool.position.set(3.4, .07, 0)
   g.add(pool)
   shadow(g, .8, 5.2)
+  g.userData.prop = 'lamp'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 export function bin(n) {
@@ -119,6 +121,7 @@ export function bin(n) {
   box(g, 0, .55, 0, .8, 1.1, .8, pick(['#2f6f4e', '#44515f'], n))
   box(g, 0, 1.15, 0, .92, .16, .92, '#262c38')
   shadow(g, .6, 1.2)
+  g.userData.prop = 'bin'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 export function bench(n) {
@@ -127,12 +130,14 @@ export function bench(n) {
   box(g, 0, .78, -.3, 2.2, .5, .14, '#a87f4e')
   for (const s of [-1, 1]) box(g, s * .9, .22, 0, .14, .45, .64, '#4a505c')
   shadow(g, 1.3, .9)
+  g.userData.prop = 'bench'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 export function hedge(n, w = 3.4) {
   const g = new T.Group()
   box(g, 0, .7, 0, w, 1.4, 1.1, pick(['#2f6b34', '#366f36', '#2a5f30'], n))
   shadow(g, w * .6, 1.4)
+  g.userData.prop = 'hedge'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 
@@ -180,7 +185,12 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
 
   // palms along the kerb, on the pavement, spaced so they never stand in a junction
   for (let side = 0; side < 4; side++) {
-    const count = 2 + (mix(n0, side, 5) % 2)
+    // THREE OR FOUR, NEVER TWO. Both ends of a frontage are always a lamp (below), so a frontage
+    // of two was two lamps and nothing else - and half of them were. That left the bin, the bench
+    // and the hedge fighting over the single middle slot of the other half, and the town ended up
+    // with nine bins in it. Three or four means every frontage has at least one slot that is free
+    // to be something other than a light.
+    const count = 3 + (mix(n0, side, 5) % 2)
     for (let i = 0; i < count; i++) {
       const n = mix(n0, side * 31 + i, 77)
       if (n % 7 === 0) continue
@@ -198,12 +208,15 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
       // decoration you roll for - a street either has lights down it or it does not, and this one
       // did not, because a lamp was one of eight things that might turn up in a given spot.
       const ends = i === 0 || i === count - 1
-      const what = n % 10
+      // the middle slots, rebalanced. A palm is still the commonest thing on a kerb, but a bin and
+      // a bench are now ordinary street furniture rather than a 1-in-10 roll on a slot that half
+      // the frontages did not have.
+      const what = n % 20
       const g = ends ? streetLamp(n)
-              : what < 5 ? palm(n)
-              : what < 7 ? streetLamp(n)
-              : what < 8 ? bin(n)
-              : what < 9 ? bench(n)
+              : what < 8 ? palm(n)
+              : what < 10 ? streetLamp(n)
+              : what < 13 ? bin(n)
+              : what < 16 ? bench(n)
               : hedge(n)
       g.position.set(x, 0, z)
       g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 9) % 5 - 2) * .05

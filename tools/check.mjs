@@ -952,6 +952,25 @@ check('every push-apart distance comes from the car, not a literal', () => {
   return `${Object.keys(wants).length} files that push things apart, all working it out from the body`
 })
 
+check('the streets are furnished, not just lit', () => {
+  // THE CODE READ LIKE A VARIED STREETSCAPE AND RENDERED A LAMP FOREST. Both ends of every
+  // frontage are a lamp, and a frontage was two or three slots - so half of them were two lamps
+  // and nothing else, and the bin, the bench and the hedge shared the single middle slot of the
+  // rest. The whole town held nine bins. Nothing was broken, every piece worked, and no check
+  // noticed, because counting pieces is not the same as looking at the mix.
+  const s = new THREE.Scene()
+  world.buildWorld(s)
+  const n = {}
+  s.traverse(o => { const p = o.userData && o.userData.prop; if (p) n[p] = (n[p] || 0) + 1 })
+  const total = Object.values(n).reduce((a, b) => a + b, 0)
+  ok(total > 900, `only ${total} pieces of street furniture in the whole town`)
+  const share = k => 100 * (n[k] || 0) / total
+  ok(share('lamp') < 70, `lamps are ${share('lamp').toFixed(0)}% of the street furniture - a lamp forest`)
+  for (const k of ['bin', 'bench', 'hedge', 'palm'])
+    ok(share(k) > 2, `${k}: only ${n[k] || 0} in the whole town (${share(k).toFixed(1)}%) - effectively not there`)
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

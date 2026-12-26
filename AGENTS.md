@@ -44,6 +44,11 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**Counting pieces is not looking at the mix.** The town had 1,019 pieces of
+street furniture and nine bins in it. Every piece worked, the total looked
+healthy, and the streets were 78% lamp posts. `npm run check` now asserts the
+proportions, not just the count.
+
 **The mistake this project keeps making**, three times recorded and worth
 reading before you fix anything: *the fix goes to two of the three places.*
 Traffic and pedestrians learned not to spawn in the sea and the police did not.
