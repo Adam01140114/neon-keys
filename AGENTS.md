@@ -60,6 +60,13 @@ placing anything now", and the dry-land check passed. Another was waved through
 by the names listed in its OWN comment. This codebase quotes code in its
 comments on nearly every screen.
 
+**Played again after the refactors**, since five behaviours moved out of
+main.js to be checkable: the job loop pays ("ORDER MATCHED DELIVER IT" ->
+"DELIVERED +$480 CLEAN", drop at a real junction), the sea rescue lands you on
+sand, the lamps are 0 by day and 0.55 at night through `applyLights`, and
+standing in a traffic car throws you 6.01 m clear. Watchdog clean over 375
+frames, 3,540 solids, 167 MB.
+
 **The whole loop was played end to end after the grid fix** and every part
 fired: stealing a car raised the heat, driving clear paid "ESCAPED +$600 BEST
 26S", a matching car gave "ORDER MATCHED DELIVER IT" with the pad at (-238, 0),
