@@ -82,6 +82,16 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A measurement you have never seen MOVE is not a measurement.** This is the
+sweep's argument applied to instruments, and it caught three in two ticks, each
+of which returned a clean, favourable number while measuring nothing at all:
+frames per second pinned at 60 by vsync, `gl.readPixels` returning zeros from a
+buffer that is not preserved, and cloned cars scattered outside the camera's
+frustum so they were never drawn. Every one of them LOOKED like confirmation.
+Before trusting a number, find the condition that changes it - turn the thing
+off, break it on purpose, push it past where it should give way. If you cannot
+make it move, you are reading your own instrument.
+
 **To find the headroom, load the frame until it breaks - IN the frame.** The
 camera covers about 85 by 48 metres, so clones scattered over a few hundred
 metres are outside the frustum and cost nothing: the first load test here
