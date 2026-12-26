@@ -2778,6 +2778,12 @@ check('every key the game binds is written down', () => {
 // THE README IS NOT IN THE GAME. Somebody handed this link gets a town and a car, and whatever
 // the game itself does not say, they never learn. The coach taught driving, the door, the drop,
 // the sprint and the map - and on a keyboard it never mentioned the garage, which is the only
+// CORRECTION, found later by clearing the save and looking at a first run: the title screen has
+// always carried `<p id="keys">`, listing every control including "G garage" and "TAB map". So
+// the game did not hide the garage; a player who reads the title screen learns it there. What
+// the coach adds is the reminder in play, for the player who clicks PRESS TO DRIVE without
+// reading, which is most of them. The check below is worth keeping for that - but "the shop is
+// unfindable" was an overstatement and the claim it rests on was never verified.
 // screen where money is spent and the whole reason to earn any. Touch players were told; desktop
 // players were not. The README listing it would not have helped: nobody reads a README from a
 // link. So the check asks what the GAME says, not what the docs say.
@@ -2788,7 +2794,7 @@ check('the coach teaches every screen a player has to find', () => {
     // WORD BOUNDARIES, because a substring is not a mention. Without them "TAB MAPLEWOOD   G
     // GARAGES" satisfied both of these - the check that exists so a player learns the two keys
     // passed on a line that teaches neither. Proved by mutation; nothing else went red.
-    ok(/\bGARAGE\b/.test(all), `the coach never mentions the garage ${who}, so the shop is unfindable`)
+    ok(/\bGARAGE\b/.test(all), `the coach never mentions the garage ${who} - the title screen does, but in play nothing would`)
     ok(/\bMAP\b/.test(all), `the coach never mentions the map ${who}`)
   }
   // the keyboard lines must name the actual keys, since a touch player taps and a desktop one cannot

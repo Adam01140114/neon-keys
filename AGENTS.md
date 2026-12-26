@@ -105,6 +105,23 @@ project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
 and try.py; the anchor check steps aside when it sees it. Anything else that
 reads tools/ from inside a check needs the same treatment.
 
+**You cannot reset the save by clearing it and reloading.** Two mechanisms put
+it straight back: `pagehide` calls `save()` as you navigate away, and a running
+game autosaves every ten seconds. Clear it in one tab while another has the
+game open and the other tab writes over you within ten seconds; clear it and
+reload and the departing page writes over you immediately. To see a true first
+run: close every tab running the game, clear the save from the one remaining
+tab that has NOT been played, then reload it. Verified - money 1250, records
+all null, no upgrades, `coached` and `tipped` false.
+
+**The title screen lists every control, and I claimed otherwise.** `<p id="keys">`
+in index.html is static and always shown: "W A S D drive - SPACE slide - E in /
+out - R sprint - TAB map - G garage - M sound - ESC menu". A note here used to
+say the game never told a keyboard player the garage existed. It did, on the
+first screen, all along. Adding it to the coach is still worth doing - most
+players press PRESS TO DRIVE without reading - but that is a different and much
+smaller claim, and I never checked the title screen before making the big one.
+
 **The signature of a slack budget is an actual value of ZERO.** Audited every
 numeric tolerance in the suite after finding one: four others, all sound. A
 runaway-speed guard at 200 m/s against a real top speed of 45 is a detector,
