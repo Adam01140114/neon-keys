@@ -281,6 +281,31 @@ check('no sprint gate and no drop is in the sea', () => {
   return `${gates} gates and 300 drops, all on dry land`
 })
 
+check('a sprint is winnable, and not trivially', () => {
+  // The clock is per-gate, so the question is never "is the route long" but "can any single hop
+  // be driven in the time that hop buys you". Change the block pitch or SPRINT.perGate and this
+  // is the thing that silently breaks - a sprint nobody can finish still LOOKS fine.
+  const S = sprint.SPRINT
+  const need = []
+  for (let i = 0; i < 300; i++) {
+    const g = {}
+    const start = { x: (i % 40) * 37 - 700, z: (i % 29) * 41 - 520 }
+    sprint.startSprint(g, start, i * 1.7)
+    const gs = g.sprint.gates
+    need.push(Math.hypot(gs[0].x - start.x, gs[0].z - start.z) / S.start)
+    for (let k = 1; k < gs.length; k++)
+      need.push(Math.hypot(gs[k].x - gs[k - 1].x, gs[k].z - gs[k - 1].z) / S.perGate)
+  }
+  const worst = Math.max(...need)
+  const top = car.BASE_DRIVE.topSpeed
+  // flat out is not available through a town, so the hardest hop has to leave room for corners
+  ok(worst < top * 0.75, `the hardest hop needs ${worst.toFixed(1)} m/s of a ${top} m/s car`)
+  // and it should not be a procession either
+  const median = need.slice().sort((a, b) => a - b)[Math.floor(need.length / 2)]
+  ok(median > 5, `the median hop only needs ${median.toFixed(1)} m/s - the clock is not doing anything`)
+  return `worst hop ${worst.toFixed(1)} m/s, median ${median.toFixed(1)}, car tops out at ${top}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
