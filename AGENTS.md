@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**To find the headroom, load the frame until it breaks - IN the frame.** The
+camera covers about 85 by 48 metres, so clones scattered over a few hundred
+metres are outside the frustum and cost nothing: the first load test here
+reported no change at fifteen times the traffic, and was measuring culling.
+Placed inside the visible frame, the town holds its budget to about 308 extra
+cars (16.8 ms) and gives way between there and 660 (21.6 ms, about 46 fps). So
+ordinary play runs at roughly a fourteenth of capacity. The two runs together
+also show the frustum culling works, which nothing else here checks.
+
 **Frames per second is a ceiling, not a measurement.** The game is vsynced, so
 a reading of 60 says only "not below 60" - it cannot tell plenty of headroom
 from only just coping, and both readings look identical. Sample frame TIMES

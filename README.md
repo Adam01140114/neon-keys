@@ -117,6 +117,12 @@ the list of checks no mutation has ever reached is currently empty. A green
 check that has never been seen to fail is not evidence, and five in this file
 turned out to assert nothing when they were finally pushed.
 
+The town runs with room to spare. Measured by cloning cars into the visible
+frame until the frame budget gives way: it holds 60 Hz with about 308 extra
+cars on screen and breaks somewhere before 660, so ordinary play - twenty-two
+cars, twenty-six people, a chase and the night lighting - uses roughly a
+fourteenth of what the frame can take.
+
 ## Checking it
 
 ```
