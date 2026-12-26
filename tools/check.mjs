@@ -1868,7 +1868,7 @@ check('a stolen car is the colour of the car you stole', () => {
   // HELD BY A COMMENT AND NOTHING ELSE until the sweep asked. car.js says it plainly: you used to
   // get out of a blue hatchback, into a red one, and drive away in the blue one - every car in
   // the game looked like your car, which undoes the point of there being different cars. Gut
-  // repaint() and 71 checks stayed green.
+  // repaint() and seventy-one checks stayed green.
   const blue = '#3f8fd8', red = '#d8484a'
   const mesh = car.buildCar(blue, car.bodyOf('hatch'))
   const painted = () => {
@@ -2861,6 +2861,48 @@ check('every mutation still has something to grab', () => {
   eq(r.status, 0, `mutations whose anchor text is gone, so they test nothing:\n${
     out.split('\n').filter(l => l.startsWith('STALE')).join('\n')}`)
   return `${tally[1]} of ${tally[2]} anchors still present`
+})
+
+// A COUNT WRITTEN INTO PROSE ROTS, AND THIS PROJECT HAS PROVED IT THREE TIMES IN A DAY. The
+// README claimed twenty-five passing when there were ninety-eight. AGENTS.md said the sweep had
+// thirty-eight when it had a hundred and ten. proven.py - the tool whose entire job is finding
+// claims nothing has tested - opened by saying forty-seven, when it ran a hundred and nineteen.
+// (Spelled out, because this check would otherwise catch its own comment, which it did.) True
+// when written, and all three sat in files that warn about exactly this.
+//
+// The three below are different and are allowed to stay: they date an EVENT rather than claim a
+// state. "I shipped one and 81 checks passed" is still true about that afternoon. Anything else
+// has to be a command the reader can run - `npm run check` - so the number comes from the thing
+// itself. A new count in prose fails this check, which is the point: adding one is a decision,
+// not an accident.
+check('no document claims a count that will go stale', () => {
+  // Only the prose docs, and only dated accounts. This file is deliberately NOT among them: it
+  // is the judge, and a judge that is also the evidence finds for itself every time - which this
+  // check did twice before the mutation caught it, first through the array and then through the
+  // comments explaining the array. Numbers in this file are spelled out for the same reason.
+  const HISTORY = [
+    '81 checks',    // AGENTS.md: the invisible-lesson incident
+    '110 mutations' // AGENTS.md: how many were still to run when the sweep recursed
+  ]
+  const PROSE = ['README.md', 'AGENTS.md']
+  const docs = ['README.md', 'AGENTS.md', 'tools/sweep.py', 'tools/proven.py', 'tools/check.mjs']
+  const found = []
+  for (const d of docs) {
+    const text = readFileSync(new URL('../' + d, import.meta.url), 'utf8')
+    for (const m of text.matchAll(/\b\d+ (?:checks?|mutations?|regressions?)\b/g))
+      if (!HISTORY.includes(m[0])) found.push(`${d}: "${m[0]}"`)
+  }
+  eq(found.length, 0, `a live count in prose, which goes false the next time the suite grows - ` +
+     `say how to run it instead, or add it to HISTORY if it dates an event: ${found.join(', ')}`)
+  // AND THE ALLOW-LIST MUST STILL DESCRIBE SOMETHING REAL. The first version of this loop
+  // searched every file in `docs`, which includes this one - and this one holds the HISTORY
+  // array, so each string found ITSELF and the assertion could never fail. Caught by mutation:
+  // deleting the sentence in AGENTS.md that "81 checks" refers to changed nothing. The array's
+  // own text is cut out before the search, which is the only reason it means anything.
+  for (const h of HISTORY)
+    ok(PROSE.some(d => readFileSync(new URL('../' + d, import.meta.url), 'utf8').includes(h)),
+       `HISTORY lists "${h}" but no document says it any more - drop it`)
+  return `${HISTORY.length} dated accounts kept, no live counts`
 })
 
 const w = Math.max(...out.map(o => o[1].length))
