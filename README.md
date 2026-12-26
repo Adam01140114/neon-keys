@@ -45,8 +45,14 @@ Checked by serving the whole game from `/NeonKeys/` and playing it, not by
 reading the HTML and concluding the paths look relative. A different origin is
 also a fresh save, so that run is what a stranger following a link actually
 gets: $1,250, the first-minute lesson, 3,540 solid objects, 22 cars, the street
-lamps lit at nine in the evening and the coastline on the minimap. Clean
-console throughout.
+lamps lit at nine in the evening and the coastline on the minimap.
+
+That run also claimed a clean console, which it was not. Re-checked from a
+subfolder in a brand new tab, so the buffer was genuinely empty, and the load
+turned out to be printing hundreds of warnings: `flatShading` was being set on
+every MeshLambertMaterial, which three.js r128 ignores. Removed - the faceted
+look comes from the box geometry, and the frame is pixel for pixel what it was.
+A fresh load prints none of them now.
 
     gh repo create NeonKeys --public --source=. --push
     # then Settings -> Pages -> Deploy from branch -> main / root

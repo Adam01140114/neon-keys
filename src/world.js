@@ -153,7 +153,7 @@ export function surfaceAt(x, z) {
 // ------------------------------------------------------------------------------- building a mesh
 function box(w, h, d, col) {
   return new T.Mesh(new T.BoxGeometry(w, h, d),
-    new T.MeshLambertMaterial({ color: col, flatShading: true }))
+    new T.MeshLambertMaterial({ color: col }))
 }
 // `position` on an Object3D is a GETTER, not a plain field - Object.assign(mesh,{position:v})
 // throws "cannot assign to read only property". It has to be set through the vector it returns.

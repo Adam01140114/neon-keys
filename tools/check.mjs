@@ -3200,6 +3200,31 @@ check('the music plays, stops, and comes back', () => {
   } finally { proto.createOscillator = made }
 })
 
+// A PROPERTY THE MATERIAL IGNORES, SET EIGHT TIMES. Every MeshLambertMaterial in the game was
+// built with `flatShading: true`, which three.js r128 does not support on that material - so it
+// did nothing at all and warned once per material created. Hundreds of warnings on every load,
+// and the faceted look comes from the box geometry, exactly as it did before.
+//
+// Found because the README claimed "Clean console throughout" and I went to re-check that claim
+// with a buffer I knew was empty. It was not clean, and the claim had been made on a buffer that
+// had already overflowed - which this project's own notes warn makes "no errors" meaningless.
+check('no material is given a property it ignores', () => {
+  const bad = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))) {
+    const text = codeOf(f)
+    // the constructor call, across wraps: Lambert does not take flatShading in r128
+    for (const m of text.matchAll(/MeshLambertMaterial\(\{[^}]*\}/g))
+      if (/flatShading/.test(m[0])) bad.push(`${f}: ${m[0].replace(/\s+/g, ' ').slice(0, 54)}`)
+  }
+  eq(bad.length, 0,
+     `flatShading on a MeshLambertMaterial does nothing and warns once per material: ${bad.join('; ')}`)
+  // and the scan has to be able to SEE a Lambert material, or it passes by finding none
+  const all = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
+    .map(f => (codeOf(f).match(/MeshLambertMaterial/g) || []).length).reduce((a, b) => a + b, 0)
+  ok(all >= 5, `only ${all} Lambert materials found, so this scan is reading nothing`)
+  return `${all} Lambert materials, none given a property it ignores`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

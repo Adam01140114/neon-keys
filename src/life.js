@@ -89,13 +89,13 @@ export function makeWalkers(scene) {
     const g = new T.Group()
     const n = mix(i, 3, 9)
     const body = new T.Mesh(new T.BoxGeometry(.55, .95, .4),
-      new T.MeshLambertMaterial({ color: pick(SHIRT, n), flatShading: true }))
+      new T.MeshLambertMaterial({ color: pick(SHIRT, n) }))
     body.position.y = .95
     const head = new T.Mesh(new T.BoxGeometry(.45, .45, .42),
-      new T.MeshLambertMaterial({ color: pick(SKIN, n >>> 4), flatShading: true }))
+      new T.MeshLambertMaterial({ color: pick(SKIN, n >>> 4) }))
     head.position.y = 1.66
     const legs = new T.Mesh(new T.BoxGeometry(.5, .5, .36),
-      new T.MeshLambertMaterial({ color: '#36405c', flatShading: true }))
+      new T.MeshLambertMaterial({ color: '#36405c' }))
     legs.position.y = .25
     // the same flat cast shadow every prop gets, so a person is lit like the palm beside them
     // the SHARED shadow material, so a person's shadow fades with the palm's at dusk rather

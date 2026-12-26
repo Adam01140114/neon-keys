@@ -29,7 +29,7 @@ export const CAR = { wide: 1.9 }   // only the door mesh reads this; each body c
 function slab(group, x, y, z, w, h, d, col) {
   const m = new T.Mesh(
     new T.BoxGeometry(w, h, d),
-    new T.MeshLambertMaterial({ color: col, flatShading: true })
+    new T.MeshLambertMaterial({ color: col })
   )
   // the colour this part STARTED as. Damage is recomputed from it every time rather than applied
   // to whatever is there now, or ten small bumps darken a car to black.

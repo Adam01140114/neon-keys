@@ -44,7 +44,7 @@ function shadow(group, r, h, y = .03) {
 
 function box(g, x, y, z, w, h, d, col) {
   const m = new T.Mesh(new T.BoxGeometry(w, h, d),
-    new T.MeshLambertMaterial({ color: col, flatShading: true }))
+    new T.MeshLambertMaterial({ color: col }))
   m.position.set(x, y, z); g.add(m); return m
 }
 
