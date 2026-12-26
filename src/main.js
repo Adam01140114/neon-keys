@@ -14,12 +14,24 @@ import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
+import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
 import { buildCar, newCar, stepCar, setWalls, bumpCars, CAR_R, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
 const { scene, cam, gl } = view
+
+// FORWARD DECLARATIONS, ALL IN ONE PLACE, AT THE TOP.
+//
+// This file has now thrown "cannot access X before initialization" three separate times - on `me`,
+// on `$`, and on `gateMesh` - every time because a patch added a USE above the `let` that declares
+// it. A module-scope `let` is in the temporal dead zone until its line runs, so the file parses
+// perfectly and dies on load with a blank screen.
+//
+// Anything assigned from inside the build-up below is declared here instead. Order of ASSIGNMENT
+// can then be whatever the dependencies need; order of DECLARATION stops being a trap.
+let gateMesh = null
 
 // --------------------------------------------------------------------------------- the island
 // Everything about the town is in world.js and is a pure function of position - no Math.random()
@@ -28,6 +40,7 @@ const { scene, cam, gl } = view
 buildWorld(scene)
 setWalls(pushOut)      // the car can hit things now; world.js owns what is solid
 setFootWalls(pushOut)
+gateMesh = makeGate(scene)
 
 // ----------------------------------------------------------------------------------- the living
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
@@ -87,7 +100,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) save() })
 
 // GETTING IN AND OUT. One key, and what it does depends on where you are - which is the only way
 // it can work, because a player pressing E at a car door has exactly one intention.
-let actWas = false
+let actWas = false, goWas = false
 function act() {
   if (inCar) {
     inCar = false
@@ -174,6 +187,7 @@ function readInput() {
     steer: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
     hand:  held('Space') || TC.pads.has('Space'),
     act:   held('KeyE') || TC.pads.has('KeyE'),
+    go:    held('KeyR') || TC.pads.has('KeyR'),
   }
   if (!isTouch) return i
   // THE PHONE SCHEME: a thumb on one half steers that way, both halves together brake and then
@@ -203,6 +217,9 @@ function frame(now) {
   const input = playing ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   if (input.act && !actWas) act()
   actWas = input.act
+  if (input.go && !goWas && inCar && startSprint(G, me, now))
+    G.say = { text: 'SPRINT  ' + SPRINT.gates + ' GATES', until: now + 2.4 }
+  goWas = input.go
   while (acc >= STEP) {
     if (inCar) stepCar(me, input, STEP)
     else stepFoot(foot, input, STEP)
@@ -239,6 +256,12 @@ function frame(now) {
   stepWanted(G, dt)
   G.inCar = inCar
   stepPolice(G, dt, now)
+  const ev = stepSprint(G, who, gateMesh, now)
+  if (ev) {
+    if (ev.done) { G.money += ev.paid; G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US'), until: now + 3.4 }; save() }
+    else if (ev.failed) G.say = { text: 'OUT OF TIME', until: now + 2.4 }
+    else G.say = { text: 'GATE ' + ev.gate + ' / ' + SPRINT.gates, until: now + 1.1 }
+  }
   const fine = stepBust(G, dt)
   if (fine !== null) {
     G.say = { text: 'BUSTED  -$' + fine.toLocaleString('en-US'), until: now + 3.4 }
@@ -283,6 +306,8 @@ function frame(now) {
   const col = Math.floor((who.x + TOWN.width / 2) / TOWN.pitchX)
   you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
   drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
+    clock: G.sprint ? sprintLeft(G, now) : null,
+    gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
     say: G.say && G.say.until > now ? G.say.text : null,
     sayLeft: G.say ? G.say.until - now : 0,
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })

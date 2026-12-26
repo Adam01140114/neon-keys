@@ -14,6 +14,7 @@ Lucia, no Vice City. This is its own town.
 | | |
 |---|---|
 | drive | `W A S D` or the arrow keys |
+| start a street sprint | `R` |
 | handbrake / slide | `Space` |
 | in and out of a car | `E` |
 

@@ -98,6 +98,14 @@ export function drawHud(hud, g) {
   text(x, sp, 426 - textWidth(sp, 3) - 26, 214, '#fffdf6', 3)
   text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226, '#9aa6bd', 1)
 
+  // the sprint clock, centred and big - the only number that ever needs to be read in a hurry
+  if (g.clock != null) {
+    const c = g.clock.toFixed(1)
+    const w3 = textWidth(c, 3)
+    x.fillStyle = g.clock < 4 ? '#ff4d6a' : '#f5d76e'
+    text(x, c, Math.round(213 - w3 / 2), 26, g.clock < 4 ? '#ff4d6a' : '#f5d76e', 3)
+  }
+
   // ------------------------------------------------------------------- what just happened
   // One line, centred, above the middle. It is the only place the game ever speaks, so it is
   // deliberately the only thing drawn at scale 2 outside the money - a game that shouts in four
@@ -132,6 +140,13 @@ export function drawHud(hud, g) {
              || Math.abs(wz) < TOWN.highway / 2
     if (onX || onZ) x.fillRect(cx + i, cy + j, 1, 1)
   }
+  // the next gate, as a pink dot on the minimap - so a sprint can be driven from the map when the
+  // gate itself is behind a block
+  if (g.gate) {
+    const gi = Math.round((g.gate.x - g.x) / span * R), gj = Math.round((g.gate.z - g.z) / span * R)
+    if (Math.hypot(gi, gj) < R - 2) { x.fillStyle = '#ff4d8d'; x.fillRect(cx + gi - 1, cy + gj - 1, 3, 3) }
+  }
+
   // you, as an arrow pointing where the car points
   x.fillStyle = '#f5d76e'
   const a = g.heading
