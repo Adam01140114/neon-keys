@@ -11,7 +11,7 @@ import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
-import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
+import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { shadowMat } from './props.js'
@@ -237,7 +237,16 @@ function frame(now) {
   stepWalkers(walkers, who, dt, now)
   G.t = now; G.player = who
   stepWanted(G, dt)
+  G.inCar = inCar
   stepPolice(G, dt, now)
+  const fine = stepBust(G, dt)
+  if (fine !== null) {
+    G.say = { text: 'BUSTED  -$' + fine.toLocaleString('en-US'), until: now + 3.4 }
+    audio.crunch(.5)
+    // put you back on the street, out of the car they pulled you from
+    if (inCar) { act(); }
+    save()
+  }
 
   // the clock, and everything that hangs off it
   hour = pinned ?? (startHour + now * (24 / DAY_SECONDS)) % 24

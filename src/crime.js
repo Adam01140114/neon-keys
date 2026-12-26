@@ -210,3 +210,35 @@ export function stepPolice(g, dt, t) {
     if (bar) bar.material.color.setHex((t * 6 | 0) % 2 ? 0xff3b4e : 0x3b6bff)
   }
 }
+
+// ------------------------------------------------------------------------------- getting caught
+//
+// A GAME WITH NO FAIL STATE IS A TOY. Until now the worst outcome of a five-star chase was that it
+// eventually stopped being interesting, which makes every risk free and therefore meaningless -
+// the payout for escaping only means something if not escaping costs.
+//
+// BUSTED IS A GRIP, NOT A TOUCH. A police car has to be close AND you have to be slow, for long
+// enough to count - so being clipped at 70 mph is a crash and being boxed in at a standstill is an
+// arrest. Those are different events and a radius check alone cannot tell them apart.
+export const BUST = { reach: 7.5, slow: 5.5, hold: 1.5 }
+
+export function stepBust(g, dt) {
+  if (g.wanted <= 0 || !g.inCar) { g.pinned = 0; return null }
+  let grabbed = false
+  for (const p of g.police) {
+    if (!p.live) continue
+    if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < BUST.reach
+        && Math.abs(g.player.v || 0) < BUST.slow) { grabbed = true; break }
+  }
+  g.pinned = grabbed ? (g.pinned || 0) + dt : 0
+  if (g.pinned < BUST.hold) return null
+  g.pinned = 0
+  // HALF, NOT ALL. Losing everything to one mistake is the kind of punishment that makes a player
+  // stop taking the risks the game is made of; losing half of it stings and leaves a reason to
+  // drive out again.
+  const fine = Math.floor(g.money / 2)
+  g.money -= fine
+  g.wanted = 0; g.peak = 0; g.seenAt = null
+  for (const p of g.police) { p.live = false; p.g.visible = false }
+  return fine
+}
