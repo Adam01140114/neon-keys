@@ -253,6 +253,14 @@ export function stepWalkers(ws, player, dt, t, cars) {
       w.flee -= dt
       w.x += Math.sin(w.fa) * 5.6 * dt
       w.z += Math.cos(w.fa) * 5.6 * dt
+      // THE WALLS APPLY WHILE RUNNING TOO. This branch has its own early `continue`, so the wall
+      // push added for ordinary walking never reached it - and a fleeing pedestrian covers 5.6
+      // m/s in a straight line for over two seconds, which goes through a building rather than
+      // round it. Worse, a car SHOVING somebody sets them fleeing, so the shove was feeding them
+      // into exactly the state that ignored walls. Found by a live watchdog during play: 72
+      // frames with somebody in a wall across 313, while the headless check sat green because it
+      // never passed any cars and so never triggered a flee.
+      if (wallFn) { const pw = wallFn(w.x, w.z, .4); if (pw) { w.x += pw[0]; w.z += pw[1] } }
       w.g.position.set(w.x, Math.abs(Math.sin(t * 15)) * .14, w.z)
       w.g.rotation.y = w.fa
       // the same for anyone who has walked off the end of the pavement into the sea

@@ -172,9 +172,21 @@ function act() {
     const sides = [[Math.cos(me.a), -Math.sin(me.a)], [-Math.cos(me.a), Math.sin(me.a)],
                    [-Math.sin(me.a), -Math.cos(me.a)], [Math.sin(me.a), Math.cos(me.a)]]
     foot.x = me.x; foot.z = me.z
+    let found = false
     for (const [dx, dz] of sides) {
       const fx = me.x + dx * 1.9, fz = me.z + dz * 1.9
-      if (surfaceAt(fx, fz) !== 'water') { foot.x = fx; foot.z = fz; break }
+      if (surfaceAt(fx, fz) !== 'water') { foot.x = fx; foot.z = fz; found = true; break }
+    }
+    // ALL FOUR SIDES WET means the car itself is in the sea - you drove in and pressed the key
+    // before it sank. Falling back to the car's own position then stands you on open water, which
+    // a live watchdog caught 31 times in forty seconds of knockabout play. Walk ashore instead,
+    // the same way the drowning does it.
+    if (!found) {
+      const sx = Math.sign(foot.x) || 1, sz = Math.sign(foot.z) || 1
+      for (let i = 0; i < 80 && surfaceAt(foot.x, foot.z) === 'water'; i++) {
+        foot.z -= sz * 8
+        if (Math.abs(foot.x) > TOWN.width / 2) foot.x -= sx * 8
+      }
     }
     foot.a = me.a; foot.v = 0
     me.v = me.vx = me.vz = 0

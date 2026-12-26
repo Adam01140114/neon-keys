@@ -306,3 +306,12 @@ of its night value when none existed; and `pixels.js` asserting the town is
 deterministic, which happened to be true and had never been tested. **A comment
 is a claim. Check it or delete it.** `npm run check` now holds the determinism
 one over 30,831 pieces, and asserts every `WANTED`/`BUST` constant is read.
+
+#### A branch with its own `continue` does not get the fix you just made
+The pedestrian wall push was added to the ordinary walking path. The FLEE
+branch returns early, so it never got one - and a car shoving somebody SETS
+them fleeing, which fed them straight into the state that ignored walls. The
+headless check stayed green because it never passed any cars, so nothing ever
+fled. **A live watchdog found it in twenty-five seconds.** When a function has
+an early return, ask whether your fix is above or below it, and make the check
+enter that branch on purpose.

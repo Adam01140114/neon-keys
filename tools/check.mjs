@@ -763,12 +763,25 @@ check('a pedestrian is never standing inside a building', () => {
   lifeMod.setWalkerWalls(world.pushOut)
   const people = lifeMod.makeWalkers({ add() {} })
   let samples = 0, inside = 0
+  // WITH CARS, because without them nothing ever shoves anybody and nothing ever flees - which
+  // is how this check sat green while live play had somebody in a wall every fourth frame. The
+  // shove sets the flee state, and the flee state had its own early return past the walls.
+  // AND FLEEING, SET BY HAND. Pedestrians only flee a car within eleven metres, and they spawn
+  // seventy out, so simply passing cars to this never triggered it - the check sat green with the
+  // flee branch's wall push removed, which is how it missed the thing a live watchdog found in
+  // twenty-five seconds. A branch with its own early return has to be entered on purpose.
+  let fleeing = 0
   for (const [x, z] of [[0, 0], [-200, 60], [300, -80], [-440, 100], [450, 180]]) {
     for (let t = 0; t < 240; t++) {
       lifeMod.stepWalkers(people, { x, z, v: 0 }, 1 / 60, t * 0.017)
+      // every twentieth frame, send them all running in a direction of their own
+      if (t % 20 === 0) for (const w of people) if (w.live) {
+        w.flee = 2.2; w.fa = (w.id * 0.7) % 6.283; fleeing++
+      }
       for (const w of people) if (w.live) { samples++; if (world.pushOut(w.x, w.z, 0)) inside++ }
     }
   }
+  ok(fleeing > 100, `only ${fleeing} flees were started - the branch is not being entered`)
   eq(inside, 0, `${inside} of ${samples} pedestrian-frames were inside a building`)
   return `${samples} pedestrian-frames across five parts of town, none in a wall`
 })
