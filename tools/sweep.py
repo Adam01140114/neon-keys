@@ -167,6 +167,7 @@ MUT = [
  ('the frame loop spells the wreck test out again', 'src/main.js', 'if (wrecked(me) && inCar) {', 'if (me.hp <= 0 && inCar) {'),
  ('a new dead constant slips in', 'src/car.js', 'export const CAR = { wide: 1.9 }', 'export const CAR = { wide: 1.9, tall: 9 }'),
  ('a new key is bound and never written down', 'src/main.js', "if (taps.has('KeyG') || TC.taps.has('KeyG')) {", "if (taps.has('KeyQ') || TC.taps.has('KeyG')) {"),
+ ('the keyboard coach forgets the garage again', 'src/coach.js', "'R  SPRINT   TAB  MAP   G  GARAGE'", "'R  FOR A SPRINT    TAB  FOR THE MAP'"),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

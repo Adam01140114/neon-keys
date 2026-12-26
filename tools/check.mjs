@@ -2734,6 +2734,33 @@ check('every key the game binds is written down', () => {
   return `${bound.size} bound keys, all in the table`
 })
 
+// THE README IS NOT IN THE GAME. Somebody handed this link gets a town and a car, and whatever
+// the game itself does not say, they never learn. The coach taught driving, the door, the drop,
+// the sprint and the map - and on a keyboard it never mentioned the garage, which is the only
+// screen where money is spent and the whole reason to earn any. Touch players were told; desktop
+// players were not. The README listing it would not have helped: nobody reads a README from a
+// link. So the check asks what the GAME says, not what the docs say.
+check('the coach teaches every screen a player has to find', () => {
+  const lines = t => coachMod.COACH.map(s => s.text({ touch: t, wantName: 'SPORTS' }))
+  const desktop = lines(false).join('  |  '), touch = lines(true).join('  |  ')
+  for (const [who, all] of [['on a keyboard', desktop], ['on a touchscreen', touch]]) {
+    ok(/GARAGE/.test(all), `the coach never mentions the garage ${who}, so the shop is unfindable`)
+    ok(/MAP/.test(all), `the coach never mentions the map ${who}`)
+  }
+  // the keyboard lines must name the actual keys, since a touch player taps and a desktop one cannot
+  ok(/\bG\b/.test(desktop), 'the keyboard coach names the garage without saying which key opens it')
+  ok(/\bTAB\b/.test(desktop), 'the keyboard coach names the map without saying which key opens it')
+  // AND IT HAS TO FIT. Every line is centred at 213 on a 426-wide screen, so a long one runs off
+  // both ends - the failure a check that only greps for words would sail straight past.
+  const wide = []
+  for (const t of [...lines(false), ...lines(true)]) {
+    const w = hud.textWidth(t, 1)
+    if (w > 426 - 8) wide.push(`${t} (${w}px)`)
+  }
+  eq(wide.length, 0, `coach lines too wide for a 426 px screen: ${wide.join(', ')}`)
+  return `${coachMod.COACH.length} steps, widest ${Math.max(...[...lines(false), ...lines(true)].map(t => hud.textWidth(t, 1)))}px of 426`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

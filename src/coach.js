@@ -41,7 +41,7 @@ export const COACH = [
   },
   {
     key: 'sprint',
-    text: g => g.touch ? 'MENU HAS THE MAP AND THE GARAGE' : 'R  FOR A SPRINT    TAB  FOR THE MAP',
+    text: g => g.touch ? 'MENU HAS THE MAP AND THE GARAGE' : 'R  SPRINT   TAB  MAP   G  GARAGE',
     done: () => false,
     patience: 12,
   },
