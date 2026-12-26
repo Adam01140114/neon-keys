@@ -3277,6 +3277,39 @@ check('no material is given a property it ignores', () => {
 // mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
 // `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
 // code against an impossible input is not a gap, and a check for it would assert nothing.
+check('the road markings give way at every junction', () => {
+  // Written, commented at length, and completely unguarded: the sweep mutation that makes every
+  // run of paint ignore the crossings SURVIVED. The lines would have run straight through all
+  // 144 intersections and the suite would have stayed green, which is worth more than the
+  // feature - a mutation that survives is a claim nobody is keeping.
+  //
+  // Paint lies at the two known heights and each slab spans one gap, so a slab that covers a
+  // junction centre is a line that did not give way.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const T2 = world.TOWN
+  const junctions = []
+  for (let c = 0; c <= T2.cols; c++) for (let r = 0; r <= T2.rows; r++)
+    junctions.push([(c - T2.cols / 2) * T2.pitchX, (r - T2.rows / 2) * T2.pitchZ])
+  const over = []
+  scene.traverse(o => {
+    if (!o.isMesh || !o.geometry?.parameters) return
+    const y = o.position?.y ?? 1
+    if (Math.abs(y - 0.021) > 1e-6 && Math.abs(y - 0.031) > 1e-6) return
+    const w = o.geometry.parameters.width, d = o.geometry.parameters.height
+    for (const [jx, jz] of junctions)
+      if (Math.abs(o.position.x - jx) < w / 2 && Math.abs(o.position.z - jz) < d / 2) over.push([jx, jz])
+  })
+  eq(over.length, 0, `${over.length} runs of road paint cross a junction - the lines are painted `
+     + `straight through the intersections at ${over.slice(0, 3).map(j => j.join(',')).join(' ')}`)
+  let slabs = 0
+  scene.traverse(o => { const y = o.position?.y ?? 1
+    if (o.isMesh && (Math.abs(y - 0.021) < 1e-6 || Math.abs(y - 0.031) < 1e-6)) slabs++ })
+  ok(slabs > 300, `only ${slabs} slabs of road paint - the markings have stopped being drawn, `
+     + 'and this check passes trivially when there is no paint to find')
+  return `${slabs} slabs of paint, ${junctions.length} junctions, none painted over`
+})
+
 check('nothing lying on the ground is lit by nothing at all', () => {
   // THE ROAD MARKINGS GLOWED AT MIDNIGHT. Written with MeshBasicMaterial, which ignores every
   // light in the scene, so fresh yellow paint sat at full brightness while the grass beside it
