@@ -35,6 +35,8 @@ const crime = await import('../src/crime.js')
 const coachMod = await import('../src/coach.js')
 const lifeMod = await import('../src/life.js')
 const pixels = await import('../src/pixels.js')
+const propsMod = await import('../src/props.js')
+const skyMod = await import('../src/sky.js')
 
 // a car that fills whatever the shop happens to be asking for
 const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
@@ -429,6 +431,21 @@ check('the car cannot be driven into a NaN', () => {
   const speed = Math.hypot(c.vx, c.vz)
   ok(speed < 200, `the car reached ${speed.toFixed(0)} m/s - something is integrating without a limit`)
   return `${n} steps of random input, everything finite, ended at ${speed.toFixed(1)} m/s`
+})
+
+check('the street lights come on at dusk and are off by day', () => {
+  const props = propsMod
+  const sky = skyMod
+  const at = h => props.LAMP.at(sky.skyAt(h).sunPow)
+  for (const h of [9, 11, 12, 13, 15]) eq(at(h), 0, `lamps are on at ${h}:00`)
+  ok(at(19) > .2, `at 19:00 the lamps are only ${at(19).toFixed(2)} on, and the street is already dim`)
+  ok(at(21) > .95, `at 21:00 the lamps are only ${at(21).toFixed(2)} on`)
+  ok(at(2) > .95, 'the lamps are not fully on in the middle of the night')
+  // and it must only ever go one way as the sun drops
+  let prev = -1, falls = 0
+  for (let h = 12; h <= 23; h += .5) { const v = at(h); if (v < prev - 1e-9) falls++; prev = v }
+  eq(falls, 0, 'the lamps dim again somewhere between noon and midnight')
+  return `off until 17:00, ${(at(19) * 100).toFixed(0)}% at 19:00, full by 21:00`
 })
 
 // ------------------------------------------------------------------------------------- report

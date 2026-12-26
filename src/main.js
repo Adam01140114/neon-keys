@@ -506,8 +506,16 @@ function frame(raw) {
   // costs the same as one object however many lamps are standing. The pool is the half that
   // matters: the measurement that prompted all this was road 22.9 against grass 19.6 at one in
   // the morning, which is not a road you can see.
-  LAMP.pool.opacity = sky.night * .55
-  LAMP.head.color.setHex(sky.night > .5 ? 0xfff0c0 : 0xf3e2a8)
+  // THE LAMPS FOLLOW THE SUN, NOT THE CLOCK. Driving them off `night` left a ninety-minute hole:
+  // night sits at 0 until 19:00 and only reaches full at 22:00, while the sun has been dropping
+  // since four in the afternoon - so from six to half past seven the town dimmed with every lamp
+  // still off. Measured at 19:30: the street was visibly dark and the pools were at 0.06.
+  //
+  // A street light comes on because it is getting dark, which is what sunPow says and what `night`
+  // only gets round to saying later.
+  const dusk = LAMP.at(sky.sunPow)
+  LAMP.pool.opacity = dusk * .55
+  LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
   beam.material.opacity = inCar ? sky.night * .3 : 0
   for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
 

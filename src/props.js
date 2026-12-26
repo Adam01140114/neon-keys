@@ -97,6 +97,12 @@ export const LAMP = {
   }),
 }
 
+// HOW FAR ON THE LIGHTS ARE, from how low the sun is. Lives here rather than in the frame loop so
+// it can be checked without starting a game. Driving this off the sky's `night` value instead left
+// a ninety-minute hole at dusk - night is still 0 at seven in the evening, by which time the sun
+// has been dropping for three hours and the street is visibly dim.
+LAMP.at = sunPow => Math.max(0, Math.min(1, (.45 - sunPow) / .3))
+
 export function streetLamp(n) {
   const g = new T.Group()
   box(g, 0, 2.6, 0, .26, 5.2, .26, '#5b6372')
