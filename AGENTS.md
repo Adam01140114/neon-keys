@@ -82,6 +82,14 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**The steering halves listen on `#steer .half`, not on `#touch`.** Seven
+attempts to verify touch steering went to the wrong element: `#touch` is the
+layer, the handlers are on the two halves inside it, and a pointerdown on the
+layer reaches nothing. Dispatch to `document.querySelectorAll('#steer .half')`
+and the flags move exactly as they should. Read the handler before synthesising
+the event for it - the whole saga below was one wrong selector sitting
+underneath five different-looking failures.
+
 **Testing touch needs a viewport under 768 px wide, and a control that moves.**
 At 812 by 375 the browser emulates no touch device at all - `maxTouchPoints` is
 0, `body.touch` is absent and `#touch` is `display:none`, so synthetic

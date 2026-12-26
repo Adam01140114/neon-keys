@@ -129,6 +129,12 @@ measured rather than eyeballed - IN/OUT, SLIDE and MENU are 76 by 52 each and
 all three sit inside the viewport, the place name under the minimap is whole,
 and the watchdog ran clean.
 
+The phone's controls are proven end to end: a pointer on the left half sets the
+left flag and nothing else, the right half the right, both together both, and
+every release clears them - checked in the browser on a touch viewport. What
+those flags then do is `thumbDrive` in `car.js`, checked headlessly: left -1,
+right +1, both brake, and the throttle holds itself.
+
 ## Checking it
 
 ```
