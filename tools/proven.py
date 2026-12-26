@@ -1,6 +1,8 @@
 # WHICH CHECKS HAVE EVER BEEN SEEN TO FAIL? A check nobody has watched fail is a check that might
-# assert nothing. The sweep runs 47 deliberate regressions; this records every check each one
-# trips, and lists the ones no mutation has ever reached.
+# assert nothing. This runs every deliberate regression in sweep.py, records which checks each
+# one trips, and lists the checks no mutation has ever reached. No count is written down here:
+# it said 47 for a long time while the sweep grew past a hundred, which is the exact failure the
+# tool exists to catch, sitting in its own header.
 import subprocess, re, os, sys
 
 # Usage: python3 tools/proven.py

@@ -108,6 +108,12 @@ $1,900 to $4,200, plating greyed out as no longer affordable, and the new level
 in the save before the overlay closed. Run `npm run check` for the current
 count; it has only ever gone up.
 
+Every check in the suite has been watched failing. `tools/proven.py` runs each
+deliberate regression in `tools/sweep.py` and records which checks it trips;
+the list of checks no mutation has ever reached is currently empty. A green
+check that has never been seen to fail is not evidence, and five in this file
+turned out to assert nothing when they were finally pushed.
+
 ## Checking it
 
 ```
