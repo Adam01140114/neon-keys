@@ -97,6 +97,7 @@ MUT = [
  ('police drive on the player\'s live tuning', 'src/crime.js',
   [('BASE_DRIVE, bumpRadius, separate }', 'BASE_DRIVE, DRIVE, bumpRadius, separate }'),
    ('dt, p.tune || CRUISER)', 'dt, DRIVE)')]),
+ ('you can deliver a car on foot', 'src/jobs.js', 'if (!inCar) return null', 'if (false) return null'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
