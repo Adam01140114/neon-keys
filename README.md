@@ -168,6 +168,13 @@ The exception is the check that reads the sweep's own anchors, which stands
 down while a mutation is applied and so cannot be reached by one - it was
 proved by hand instead, and `tools/check.mjs` says so beside it.
 
+The first ten minutes, played start to finish on a save cleared to nothing:
+$1,250 and a title screen with no records on it; the shop asks for a red car
+and the town has one; taking it sets the job, puts the drop 230 m away and
+earns a star, which brings up DRIVE AWAY FROM WHERE THEY LAST SAW YOU; losing
+the police pays $150; the drop pays DELIVERED +$413 CLEAN BEST. $1,813, with
+the first records written. Watchdog clean throughout.
+
 ## Checking it
 
 ```

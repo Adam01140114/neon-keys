@@ -123,6 +123,13 @@ project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
 and try.py; the anchor check steps aside when it sees it. Anything else that
 reads tools/ from inside a check needs the same treatment.
 
+**To clear the save, do it from a page on the same origin that is NOT the game**
+- `/style.css` serves and will run JavaScript. Clearing from the game's own tab
+loses every time: that tab holds the loaded state and `pagehide` writes it back
+as you navigate. Closing the other tabs is not enough either, which I proved
+twice in one tick by doing exactly that and watching $813 come back. From a
+page with no game running there is nothing to write over you.
+
 **You cannot reset the save by clearing it and reloading.** Two mechanisms put
 it straight back: `pagehide` calls `save()` as you navigate away, and a running
 game autosaves every ten seconds. Clear it in one tab while another has the
