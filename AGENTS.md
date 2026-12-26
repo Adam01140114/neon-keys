@@ -82,6 +82,12 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**`gl.readPixels` after the frame returns zeros.** The drawing buffer is not
+preserved, so measuring brightness that way says the screen is black however
+bright it is. To compare two renders, take two full-resolution screenshots with
+the player parked (`put` then leave `v` at 0) and look at them side by side -
+that is how the traffic headlights were confirmed.
+
 **A downscaled screenshot is not evidence about pixels.** `computer zoom` on a
 scaled screenshot crops, it does not magnify, so a 426-wide frame shown at half
 size loses exactly the detail you are trying to judge. I read a crop as the

@@ -72,6 +72,7 @@ dropMesh = makeDrop(scene)
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
+for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }
 const walkers = makeWalkers(scene)
 const hud = makeHud()
 const audio = makeAudio()
@@ -123,6 +124,10 @@ me.mesh.add(beam)
 // ------------------------------------------------------------------------- on foot, and the law
 const police = makePolice(scene)
 for (const p of police) { p.beam = makeBeam(); p.g.add(p.beam) }
+// AND ON THE TRAFFIC. For most of this project only you and the police had headlights, so the
+// town at ten at night was twenty-two cars driving in the dark while two lit the road - which
+// reads as a bug the moment you look at a street rather than at a check. The reference look is
+// streams of light along the roads, and that is what a city at night IS.
 const foot = { x: me.x, z: me.z, a: me.a, v: 0, g: buildPlayerWalker() }
 foot.g.visible = false
 scene.add(foot.g)
@@ -618,7 +623,9 @@ function frame(raw) {
   // the lit windows, from glass to lamplight on the same signal as the lamps
   applyLights(dusk, {
     windowLit: WINDOW.lit,
-    beams: [inCar ? beam.material : null, ...police.map(p => p.live && p.beam ? p.beam.material : null)],
+    beams: [inCar ? beam.material : null,
+            ...police.map(p => p.live && p.beam ? p.beam.material : null),
+            ...traffic.map(c => c.live && c.beam ? c.beam.material : null)],
   })
   // HEADLIGHTS ON THE SAME SIGNAL AS THE STREET LAMPS. These were one line below the lamps and
   // had exactly the same fault: driven off `night`, which is 0 at seven in the evening, so a car

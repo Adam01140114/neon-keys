@@ -2937,6 +2937,30 @@ check('nothing the HUD draws lands off the frame', () => {
   return `${marks.length} marks, widest name "${widest}", lowest pixel ${lowest} of ${view.HEIGHT}`
 })
 
+// A CITY AT NIGHT IS CARS WITH THEIR LIGHTS ON. For most of this project only the player and the
+// police had headlights: twenty-two cars drove the town in the dark while two lit the road. No
+// check minded, because every check was about whether the beams that existed were driven by the
+// right signal - never about whose car had one. Found by looking at the game at ten at night
+// instead of at a test, which is the only way this kind of thing is ever found.
+check('every car on the road has headlights at night', () => {
+  // the wiring: main.js must hand the traffic's beams to applyLights alongside the others
+  const main = codeOf('main.js')
+  ok(/traffic\.map\([^)]*beam/.test(main),
+     'main.js no longer hands the traffic beams to applyLights, so only you and the police light up')
+  ok(/for \(const c of traffic\)[^\n]*makeBeam\(\)/.test(main),
+     'the traffic cars are not given beams when the town is built')
+  // and the behaviour: applyLights must drive EVERY beam it is handed, not just the first
+  const beams = Array.from({ length: 5 }, () => ({ opacity: 0 }))
+  propsMod.applyLights(1, { windowLit: { color: new stub.THREE.Color(), emissive: new stub.THREE.Color() }, beams })
+  const dark = beams.filter(b => b.opacity === 0)
+  eq(dark.length, 0, `${dark.length} of ${beams.length} headlights stayed off at full dusk`)
+  // ...and go out again by day, or the town glows at noon
+  propsMod.applyLights(0, { windowLit: { color: new stub.THREE.Color(), emissive: new stub.THREE.Color() }, beams })
+  const lit = beams.filter(b => b.opacity > 0)
+  eq(lit.length, 0, `${lit.length} headlights were still on at midday`)
+  return `${beams.length} beams up at dusk and out by day, traffic wired in`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

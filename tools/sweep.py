@@ -17,8 +17,13 @@ os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # check after it failed for that reason rather than because the mutation was caught, the run
 # reported a cheerful 23 of 23, and the commit that followed contained no fix at all. So it now
 # refuses to start unless src/ is clean. Commit first - that is the whole point of the tool.
-dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'src'],
-                       capture_output=True, text=True).stdout.strip()
+# ...but NOT for --anchors, which only reads. Putting this guard first meant `npm run check` -
+# which asks for --anchors - failed the moment src/ had an uncommitted edit, which is the normal
+# state of a working tree. The suite became unrunnable while you were working on it, and I shipped
+# that for two ticks before an ordinary edit tripped it.
+dirty = (subprocess.run(['git', 'status', '--porcelain', '--', 'src'],
+                        capture_output=True, text=True).stdout.strip()
+         if '--anchors' not in sys.argv else '')
 if dirty:
     print('src/ has uncommitted changes, and this script would throw them away:\n')
     print('\n'.join('  ' + l for l in dirty.split('\n')))
@@ -179,6 +184,8 @@ MUT = [
  ('the dated accounts are forgotten', 'AGENTS.md', 'I shipped one and 81 checks passed', 'I shipped one and the suite passed'),
  ('the place name goes back off the bottom', 'src/hud.js', "cy + R + 4, '#cdd6e6', 1)", "cy + R + 11, '#cdd6e6', 1)"),
  ('the minimap is pushed off the left edge', 'src/hud.js', 'const R = 31, cx = R + 8', 'const R = 31, cx = R - 20'),
+ ('the traffic drives in the dark again', 'src/main.js', 'for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }', 'for (const c of traffic) { c.beam = null }'),
+ ('only the first headlight comes on', 'src/props.js', 'for (const b of beams) if (b) b.opacity = dusk * .32', 'if (beams[0]) beams[0].opacity = dusk * .32'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
