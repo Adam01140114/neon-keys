@@ -8,7 +8,7 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, stepCar, setWalls, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
+import { buildCar, newCar, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -40,6 +40,7 @@ let gateMesh = null
 buildWorld(scene)
 setWalls(pushOut)      // the car can hit things now; world.js owns what is solid
 setFootWalls(pushOut)
+setSurface(surfaceAt)
 gateMesh = makeGate(scene)
 
 // ----------------------------------------------------------------------------------- the living
@@ -267,6 +268,20 @@ function frame(now) {
   stepWanted(G, dt)
   G.inCar = inCar
   stepPolice(G, dt, now)
+  // the sea takes a car that drives into it, and puts you back on dry land
+  if (inCar && me.sinking > 2) {
+    me.mesh.position.y = 0
+    G.say = { text: 'IN THE DRINK', until: now + 3 }
+    audio.crunch(.4)
+    me.sinking = 0
+    // walk out onto the nearest dry ground rather than respawning somewhere arbitrary
+    const dir = Math.sign(me.z) || 1
+    me.z -= dir * 26; me.v = me.vx = me.vz = 0
+    act()
+  } else if (inCar) {
+    me.mesh.position.y = -Math.min(1.4, (me.sinking || 0) * .7)
+  }
+
   const ev = stepSprint(G, who, gateMesh, now)
   if (ev) {
     if (ev.done) { G.money += ev.paid; G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US'), until: now + 3.4 }; save() }

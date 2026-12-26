@@ -59,6 +59,20 @@ export const roadAtZ = z => {
 }
 export const onRoad = (x, z) => roadAtX(x) || roadAtZ(z)
 
+// WHAT YOU ARE DRIVING ON. One function, asked by the car for grip and by the camera for nothing
+// at all - but it has to exist because the island is surrounded by sea and until now you could
+// drive out onto it as if it were a car park. A surface query that several systems each answer
+// for themselves is several systems that disagree at the waterline.
+export function surfaceAt(x, z) {
+  const halfW = TOWN.width / 2, halfD = TOWN.depth / 2
+  const shore = TOWN.shore
+  if (Math.abs(x) > halfW + 60) return 'water'
+  if (z > halfD + shore + 24 || z < -halfD - 26) return 'water'
+  if (z > halfD + 2 || z < -halfD - 2) return 'sand'
+  if (onRoad(x, z)) return 'road'
+  return 'grass'
+}
+
 // ------------------------------------------------------------------------------- building a mesh
 function box(w, h, d, col) {
   return new T.Mesh(new T.BoxGeometry(w, h, d),

@@ -128,6 +128,17 @@ export function paintDamage(mesh, hp) {
 // check can drive with no world at all - which is how the slide numbers were measured.
 let hitWall = null
 export const setWalls = fn => { hitWall = fn }
+let surfaceFn = null
+export const setSurface = fn => { surfaceFn = fn }
+
+// WHAT EACH SURFACE DOES. Drag first, then grip - sand is slow and still bites, grass is slow and
+// slides, and water is not a surface you drive on at all.
+const SURF = {
+  road:  { drag: 1,    grip: 1 },
+  grass: { drag: 1.9,  grip: .72 },
+  sand:  { drag: 2.6,  grip: .62 },
+  water: { drag: 9,    grip: .25 },
+}
 
 export function stepCar(c, input, dt) {
   const { gas, brake, steer, hand } = input
@@ -144,8 +155,14 @@ export function stepCar(c, input, dt) {
   c.a += steer * DRIVE.turn * DRIVE.turnAt(Math.abs(c.v)) * dir * dt
 
   // the heading's own velocity, and the real one being dragged toward it
+  // the ground under the wheels, asked once
+  const surf = surfaceFn ? surfaceFn(c.x, c.z) : 'road'
+  const S = SURF[surf] || SURF.road
+  c.surface = surf
+  if (S.drag > 1) c.v -= c.v * (S.drag - 1) * .9 * dt
+
   const hx = Math.sin(c.a) * c.v, hz = Math.cos(c.a) * c.v
-  const grip = hand ? DRIVE.slideGrip : DRIVE.grip
+  const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip
   const k = 1 - Math.exp(-grip * dt)                       // frame-rate independent approach
   c.vx += (hx - c.vx) * k
   c.vz += (hz - c.vz) * k
@@ -153,6 +170,15 @@ export function stepCar(c, input, dt) {
 
   c.x += c.vx * dt
   c.z += c.vz * dt
+
+  // IN THE WATER. Not a wall and not a wreck - the sea takes the car. It sinks over a couple of
+  // seconds, which is time enough to read what is happening, and then you are standing on the
+  // shore instead. Stopping dead at the waterline would be cheaper and would read as an invisible
+  // fence, which is the thing this is here to avoid.
+  if (surf === 'water') {
+    c.sinking = (c.sinking || 0) + dt
+    c.v *= 1 - 2.4 * dt
+  } else c.sinking = 0
 
   // HITTING SOMETHING. The push-out frees the car, and then the velocity INTO the wall is
   // removed while the velocity ALONG it is kept - which is what makes a glancing blow scrape past

@@ -68,7 +68,7 @@ four times two stars rather than twice. The police search the place you were
 last seen, so doubling back behind them works and outrunning them works; sitting
 still does not.
 
-Crashes damage the car and the paint darkens with it. Three real impacts wreck
+The beach is slow and the sea takes your car. Crashes damage it and the paint darkens with it. Three real impacts wreck
 it and put you on the street - not a game over, because the town is full of
 other cars and finding one is the point.
 
