@@ -516,8 +516,12 @@ function frame(raw) {
   const dusk = LAMP.at(sky.sunPow)
   LAMP.pool.opacity = dusk * .55
   LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
-  beam.material.opacity = inCar ? sky.night * .3 : 0
-  for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
+  // HEADLIGHTS ON THE SAME SIGNAL AS THE STREET LAMPS. These were one line below the lamps and
+  // had exactly the same fault: driven off `night`, which is 0 at seven in the evening, so a car
+  // drove through the whole of dusk with its lights off while the town went dark around it. A
+  // driver puts the lights on when it gets dark, and so does a street - one signal for both.
+  beam.material.opacity = inCar ? dusk * .32 : 0
+  for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? dusk * .32 : 0
 
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a
