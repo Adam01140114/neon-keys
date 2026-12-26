@@ -25,6 +25,19 @@ function check(name, fn) {
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: ${a} !== ${b}`) }
 const ok = (c, m) => { if (!c) throw new Error(m) }
 
+// READING SOURCE, WITH THE PROSE TAKEN OUT. Several checks below scan the source for a pattern -
+// "does this file ask surfaceAt", "is this constant read anywhere" - and this codebase's comments
+// quote code constantly, so a check reading raw text can be satisfied by a sentence ABOUT the
+// thing instead of the thing. Demonstrated rather than imagined: strip every real surfaceAt call
+// out of life.js, leave one comment saying "it calls surfaceAt(x, z) before placing anything now",
+// and the dry-land check passed. One of these checks had already let itself off that way, by
+// matching the names listed in its own comment.
+//
+// So nothing here reads a source file directly. codeOf is the only door, and it takes the
+// comments off on the way through. The ':' guard keeps http:// in a URL from eating the line.
+const codeOf = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8')
+  .split('\n').map(l => l.replace(/(^|[^:])\/\/.*$/, '$1')).join('\n')
+
 const car = await import('../src/car.js')
 const garage = await import('../src/garage.js')
 const sprint = await import('../src/sprint.js')
@@ -368,7 +381,7 @@ check('no mix() value is ever shifted with a signed >>', () => {
   const offenders = []
   for (const f of readdirSync(new URL('../src/', import.meta.url))) {
     if (!f.endsWith('.js')) continue
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    const text = codeOf(f)
     text.split('\n').forEach((line, i) => {
       // COMMENTS ARE NOT CODE. The first version of this check scanned raw lines and promptly
       // failed on the comment that explains the bug, which quotes the broken expression as an
@@ -614,7 +627,7 @@ check('nothing reimplements the road test', () => {
   const offenders = []
   for (const f of readdirSync(new URL('../src/', import.meta.url))) {
     if (!f.endsWith('.js') || f === 'world.js') continue
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    const text = codeOf(f)
     text.split('\n').forEach((line, i) => {
       const code = line.replace(/\/\/.*$/, '')
       // the giveaway is comparing something against half a road width
@@ -683,7 +696,7 @@ check('every constant that names a consequence is actually read', () => {
   // than no constant: to anyone reading, it looks like a thing that works.
   const srcDir = new URL('../src/', import.meta.url)
   const all = readdirSync(srcDir).filter(f => f.endsWith('.js'))
-    .map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n')
+    .map(f => codeOf(f)).join('\n')
   const unused = []
   for (const name of Object.keys(crime.WANTED)) {
     // the declaration itself, plus any use of it - two or more mentions means somebody reads it
@@ -729,7 +742,7 @@ check('everything that gets placed in the world has a dry-land rule', () => {
   }
   const missing = []
   for (const [f, what] of Object.entries(needsWater)) {
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    const text = codeOf(f)
     if (!/surfaceAt\s*\(/.test(text)) missing.push(`${f} places ${what} and never asks surfaceAt`)
   }
   eq(missing.length, 0, missing.join('; '))
@@ -842,7 +855,7 @@ check('the town is identical every time it is built', () => {
   const stray = []
   for (const f of readdirSync(new URL('../src/', import.meta.url))) {
     if (!f.endsWith('.js') || f === 'audio.js') continue      // audio noise is meant to be random
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    const text = codeOf(f)
     text.split('\n').forEach((line, i) => {
       const code = line.replace(/\/\/.*$/, '')
       if (/Math\.random/.test(code)) stray.push(`${f}:${i + 1}`)
@@ -876,7 +889,7 @@ check('every setting survives being saved and loaded', () => {
 
   // the game must read every field it writes - the check cannot see main.js's variables, but it
   // can see that each field's name appears in it
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
+  const main = codeOf('main.js')
   const unread = Object.keys(saveMod.FIELDS).filter(k => !new RegExp(`\\b${k}\\b`).test(main))
   eq(unread.length, 0, 'saved but never mentioned in main.js: ' + unread.join(', '))
   return `${Object.keys(saveMod.FIELDS).length} fields, all surviving, six junk saves all load as a new game`
@@ -909,7 +922,7 @@ check('nothing is exported that nobody reads', () => {
   // that a comment is a claim: so is an export.
   const dir = new URL('../src/', import.meta.url)
   const files = readdirSync(dir).filter(f => f.endsWith('.js'))
-  const everything = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n')
+  const everything = files.map(f => codeOf(f)).join('\n')
     + readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
     + readFileSync(new URL('./stub-three.mjs', import.meta.url), 'utf8')
   // AND THIS USED TO BE WEAKER THAN ITS OWN NAME. It counted the name across every file at once
@@ -918,7 +931,7 @@ check('nothing is exported that nobody reads', () => {
   // FOOT, BODY_ODDS, streetLamp, and view.js's WIDTH, PITCH and YAW. `export` is a claim that
   // somebody else needs this; it is worth testing the claim rather than whether the line is dead.
   const unused = [], private_ = []
-  const text = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+  const text = f => codeOf(f)
   // who imports what, with `as` aliases unwrapped and dynamic imports counted
   const importsOf = new Set()
   for (const f of files) {
@@ -965,7 +978,7 @@ check('every push-apart distance comes from the car, not a literal', () => {
   }
   const missing = [], literals = []
   for (const [f, what] of Object.entries(wants)) {
-    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    const text = codeOf(f)
     if (!/\b(bumpRadius|wallRadius)\b/.test(text)) missing.push(`${f} (${what}) uses neither radius function`)
     text.split('\n').forEach((line, i) => {
       const code = line.replace(/\/\/.*$/, '')
@@ -1464,6 +1477,25 @@ check('everything that uses the street grid lands on a real street', () => {
   ok(drops > 20, `only ${drops} chop shop drops to check`)
   eq(drops - dropJunctions, 0, `${drops - dropJunctions} of ${drops} drops are not at a junction`)
   return `${gates} sprint gates and ${drops} drops, every one of them at a road junction`
+})
+
+check('no check reads a source file with the comments still in it', () => {
+  // GUARDING THE DOOR, not the eight checks that currently go through it. Any check that scans
+  // source for a pattern can be satisfied by a comment ABOUT the pattern instead of the pattern,
+  // and this codebase's comments quote code on nearly every screen. codeOf strips them; reading
+  // a file directly does not. So the rule is that nothing in here reads ../src/ except codeOf.
+  const me = readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
+  const raw = []
+  me.split('\n').forEach((line, i) => {
+    const code = line.replace(/(^|[^:])\/\/.*$/, '$1')
+    if (!/readFileSync\(new URL\(['"]\.\.\/src\//.test(code)) return
+    if (/const codeOf =/.test(code)) return                    // the door itself
+    raw.push(`${i + 1}: ${line.trim().slice(0, 54)}`)
+  })
+  eq(raw.length, 0, 'a check reads source without stripping comments:\n    ' + raw.join('\n    '))
+  const users = (me.match(/codeOf\(/g) || []).length - 1      // minus the definition
+  ok(users >= 6, `only ${users} checks read source through codeOf - has something gone around it?`)
+  return `${users} source scans, all of them through codeOf`
 })
 
 // ------------------------------------------------------------------------------------- report
