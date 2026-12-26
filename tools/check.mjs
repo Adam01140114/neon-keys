@@ -172,6 +172,23 @@ check('the chase escalates with the star level', () => {
   return `cars per star ${crime.WANTED.perStar.join(',')} / unit ${crime.UNIT_AT.join(',')}`
 })
 
+check('a district is a place, not a repeating stripe', () => {
+  const T = world.TOWN
+  const runs = []
+  let last = null
+  for (let x = -T.width / 2; x <= T.width / 2; x += 4) {
+    const d = world.districtAt(x).name
+    if (d !== last) { runs.push({ name: d, from: x }); last = d }
+    runs[runs.length - 1].to = x
+  }
+  eq(runs.length, world.DISTRICTS.length, 'districts repeat across the island')
+  const names = new Set(runs.map(r => r.name))
+  eq(names.size, runs.length, 'a district appears in two separate places')
+  const narrowest = Math.min(...runs.map(r => r.to - r.from))
+  ok(narrowest > 120, `a district is only ${narrowest.toFixed(0)}m across`)
+  return `${runs.length} bands, narrowest ${narrowest.toFixed(0)}m`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

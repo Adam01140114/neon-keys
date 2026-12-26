@@ -60,8 +60,19 @@ const DISTRICTS = [
   { name: 'SOUTH SHORE', wall: ['#eae4d6', '#dfe6e2', '#e5c9c0'],           roof: ['#b76b4f', '#a8503f', '#9aa2a8'] },
   { name: 'MARINA',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
-export const districtAt = x =>
-  DISTRICTS[(((Math.floor((x + TOWN.width / 2) / TOWN.pitchX) % DISTRICTS.length) + DISTRICTS.length) % DISTRICTS.length)]
+// EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
+// this did. It used to take the column number MODULO the number of districts, so every district
+// was exactly one block wide and the whole set repeated across the island - three times over,
+// once the island grew. A place that is 68 m across and happens three times is not a place, it is
+// a stripe, and the name under the minimap flickered through all five of them on one drive down a
+// street. Dividing the island into five bands instead gives each one about 200 m of frontage,
+// which is long enough to be somewhere.
+export const districtAt = x => {
+  const span = TOWN.width / DISTRICTS.length
+  const i = Math.floor((x + TOWN.width / 2) / span)
+  return DISTRICTS[Math.max(0, Math.min(DISTRICTS.length - 1, i))]
+}
+export { DISTRICTS }
 const TRIM = '#f4efe2'
 
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
