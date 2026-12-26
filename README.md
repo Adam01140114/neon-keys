@@ -175,6 +175,13 @@ earns a star, which brings up DRIVE AWAY FROM WHERE THEY LAST SAW YOU; losing
 the police pays $150; the drop pays DELIVERED +$413 CLEAN BEST. $1,813, with
 the first records written. Watchdog clean throughout.
 
+Soaked for three minutes of continuous driving, which is longer than anything
+else here has run: traffic steady at 22, pedestrians at 26, solids at 3,540 in
+every sample, and the watchdog clean across 5,620 frames. The heap moved
+between 162 and 182 MB and ended 4.3 MB up - fluctuation around collection
+rather than a climb, though three minutes is too short to call a slow leak
+either way.
+
 ## Checking it
 
 ```
