@@ -1,0 +1,109 @@
+# Working on Neon Keys
+
+**For whoever picks this up next, including a future me whose context has been
+compacted.** Read this before changing anything. It is the decisions that are
+not obvious from the code, and the traps that have already cost time here.
+
+The game is a retro top-down crime driver matching the art direction of
+Grenzo's *"I Remade GTA 6 as a Retro Game"*. `PLAN.md` says what each frame of
+that video actually established. `README.md` says what is done and what is not.
+
+---
+
+## The four decisions everything else rests on
+
+**1. The frame is 426×240 and the browser blows it up.** Not a post-process.
+Rendering full size and pixelating afterwards looks similar in a still and
+wrong in motion, because the geometry underneath still moves on a fine grid and
+every edge crawls. Drawing small means a car genuinely occupies 21 pixels and
+moves in whole ones.
+
+**2. The camera is orthographic, fixed, 52° of pitch and 32° of yaw.** Measured
+off the reference, not chosen: its diner frame shows a building's front *and*
+roof, which rules out top-down and isometric; its beach house shows two faces,
+which rules out zero yaw. The camera never rotates, which is what lets every
+model be built once.
+
+**3. Five pixels per metre.** Set to 8 first, which looked right with one car
+on an empty road and held four buildings once a town existed. The reference's
+cars are about a twentieth of its frame width — that is 5.
+
+**4. Everything in the world is a pure function of position.** No
+`Math.random()` anywhere. Drive away and come back and it is the same town, and
+two screenshots differ only by what changed between them, which is the only way
+an art direction can be judged.
+
+---
+
+## Traps, every one of which has already happened here
+
+### A silent no-op looks exactly like a feature that does not work
+A `str.replace` whose anchor no longer matches changes nothing, leaves the file
+parsing perfectly, and produces a feature that simply is not there. **Assert
+every anchor matches exactly once before writing.**
+
+### `let` at module scope is a trap for patches
+Four separate "cannot access X before initialization" crashes in `src/main.js`
+— `me`, `$`, `gateMesh`, and one more — every time because a patch added a
+*use* above the `let`. The file parses and dies on load with a blank screen.
+**Forward declarations now live in one block at the top of `main.js`.** Put new
+ones there.
+
+### The frame loop overwrites anything you set by hand
+Setting the clock, the audio, or the camera from a dev handle changes the value
+and nothing on screen, because the loop recomputes it next frame. It looks
+exactly like a feature that was never wired up. `__nk.setHour` *pins* for this
+reason. **If a probe reads back "no effect", suspect the loop before the code.**
+
+### Measuring at the wrong moment reads as a bug
+"Zero traffic within 50 m" was taken 2.5 s after a cold start; twelve seconds
+later the nearest two cars were 8 and 9 m away. A pedestrian flee test reported
+failure because it looked eleven seconds after a 2.2-second state had expired.
+**A test for something with a lifetime has to look during it.**
+
+### The browser serves you a stale file and your verification is honest about
+the wrong build
+The HUD came back unstyled; the file on disk was correct and `fetch` returned
+the right bytes. The browser had the old stylesheet cached. **`tools/serve.mjs`
+sends `no-store` — use it, not `python -m http.server`.**
+
+### A screenshot from one vantage point can show only the correct half
+The shopfronts faced the wrong way on two sides of every block for several
+steps. Every street-level shot showed the correct half; the bug only appeared
+from *inside* a block. **Look from more than one place before believing a
+picture.**
+
+### Numbers catch what the eye cannot
+Sprint gates came back with spacings `[0, 136, 0, 0, 68]` — three gates in one
+spot, a route you could finish standing still, and completely normal-looking in
+a screenshot. **Generated content needs its output measured, not admired.**
+
+### Better odds are not a guarantee
+Fixing that took duplicates from 1 route in 3 to 1 in 30, which is not zero. A
+filter that cannot fail replaced it. **If a rule matters, enforce it rather
+than making it likely.**
+
+### Sound cannot be checked by looking
+`audio.state()` exists because the only other available verification is "no
+errors in the console", which is equally true of an engine that is silent.
+
+---
+
+## How to check a change
+
+1. `node tools/serve.mjs` then load `http://127.0.0.1:5599`.
+2. `node --check` every file you touched — it catches the syntax half.
+3. **Look at it**, from more than one place, and read the console for errors.
+4. For anything generated, **measure it over many seeds** rather than looking
+   at one.
+5. `window.__nk` is the handle: `put(x,z,a)`, `drive(secs,input)`,
+   `setHour(h)`/`unpin()`, `audio.state()`, `pushOut`, `solidCount`.
+
+## Never
+
+- Never use `Math.random()` in anything that builds the world.
+- Never put the HUD in HTML. It is a second canvas at the game's own
+  resolution; a web font over a 426×240 frame makes the game look like a
+  mock-up of itself.
+- Never give a sprite an absolute path — this deploys to a subfolder.
+- Never claim a check you did not run, or a number you did not measure.
