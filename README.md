@@ -105,7 +105,10 @@ Verified end to end at night on one run: order matched, delivered with two stars
 up for +$1,000, three interceptors at 38.3 m/s, escaped clean. The garage, by
 spending in it: $5,000 to $3,100 for a set of tyres, the next set re-priced from
 $1,900 to $4,200, plating greyed out as no longer affordable, and the new level
-in the save before the overlay closed. Run `npm run check` for the current
+in the save before the overlay closed. The night, by parking at a junction at
+ten and looking: lamps and neon lit, windows amber, and a queue of traffic down
+the road each with its own headlights on the tarmac - which they ramp into from
+nothing at five in the afternoon through a fifth of full beam at seven. Run `npm run check` for the current
 count; it has only ever gone up.
 
 Every check in the suite has been watched failing. `tools/proven.py` runs each
