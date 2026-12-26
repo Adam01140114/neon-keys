@@ -114,6 +114,13 @@ run: close every tab running the game, clear the save from the one remaining
 tab that has NOT been played, then reload it. Verified - money 1250, records
 all null, no upgrades, `coached` and `tipped` false.
 
+**There are three ways to the garage, which is three more than I credited.**
+The title screen's controls line, the G key, and a GARAGE button in the pause
+menu - the last of which also offers MAP. I wrote earlier that the shop was
+"unfindable" on a keyboard having looked only at coach.js. Opening the pause
+menu for the first time, two corrections later, turned up the third route.
+Exercise every screen before writing that a player cannot reach one.
+
 **The static text teaches CONTROLS, never RULES - so check which kind of claim
 you are making.** The full inventory of player-facing text in index.html is
 short: the title, PRESS TO DRIVE, the controls line, the three touch pads and

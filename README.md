@@ -135,6 +135,12 @@ every release clears them - checked in the browser on a touch viewport. What
 those flags then do is `thumbDrive` in `car.js`, checked headlessly: left -1,
 right +1, both brake, and the throttle holds itself.
 
+Every screen has been opened and used, not just looked at: the title, the
+street, the map, the garage (by spending in it), the pause menu (by toggling
+music through it and watching the save follow), and the phone's portrait and
+landscape layouts. The pause menu offers MAP and GARAGE as buttons, so neither
+needs a key to reach.
+
 ## Checking it
 
 ```
