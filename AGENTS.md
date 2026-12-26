@@ -200,3 +200,12 @@ proof that it is working is the gaps between scheduled note times: 0.288 s and
 0.577 s, exactly an eighth and a quarter at 104 BPM, with no drift. **I cannot
 hear it** - that measurement says the music is structured and in time, not that
 it sounds good. Somebody with speakers should say.
+
+### The game keeps its own clock
+`gameTime` advances by `Math.min(.25, raw - lastRaw)` and not at all while
+paused, so nothing scheduled "until this moment" - sprint timers, orders,
+banners, the hour - can be jumped forward by a browser clock that does jump.
+A backgrounded tab is throttled, not stopped: 40 s away advanced the game by
+9.6 s rather than 40. `document.hidden` is also in the pause condition and is
+the right answer in a real browser, but **it never becomes true in the Claude
+browser pane** - zero `visibilitychange` events - so it cannot be tested here.

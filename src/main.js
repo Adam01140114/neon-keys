@@ -49,7 +49,7 @@ let menuOpen = false
 let menuEl = null          // looked up below; declared here because the frame loop calls openMenu
 let coachSaved = false
 let musicOff = false       // music off is remembered separately from sound off
-let pauseOffset = 0, lastRaw = 0
+let gameTime = 0, lastRaw = performance.now() / 1000
 
 // --------------------------------------------------------------------------------- the island
 // Everything about the town is in world.js and is a pure function of position - no Math.random()
@@ -317,26 +317,45 @@ function readInput() {
 const STEP = 1 / 120
 let acc = 0, last = performance.now() / 1000
 
-function frame(now) {
+function frame(raw) {
   requestAnimationFrame(frame)
-  now /= 1000
-  // AND THE CLOCK STOPS TOO, not just the physics. Freezing the simulation alone was not enough
-  // and the gap was not cosmetic: everything with a DEADLINE - the sprint timer, the order, the
-  // banner, the hour of the day - is written as "until this moment", so with the world held still
-  // and the clock running, opening the garage mid-sprint quietly ran your sprint out while you
-  // read the prices. Time the game is paused for is subtracted from the game's clock, so the
-  // deadline you come back to is the deadline you left.
-  if (inGarage || mapOpen || menuOpen) pauseOffset += Math.min(.25, now - lastRaw)
-  lastRaw = now
-  now -= pauseOffset
-  acc += Math.min(.25, now - last)
-  last = now
+  raw /= 1000
+
+  // THE GAME HAS ITS OWN CLOCK, and it only ever moves forward in small steps.
+  //
+  // Two faults, one cause. The simulation was already clamped so a backgrounded tab could not
+  // come back and drive four seconds in one frame - but the clock everything is scheduled
+  // AGAINST was still the browser's, which does jump. Everything with a deadline here is written
+  // as "until this moment": the sprint timer, the order, the banners, the hour of the day. So
+  // leaving the tab for five minutes mid-sprint came back to a sprint that had expired while
+  // nothing moved, and pausing had to be papered over with an offset subtracted afterwards.
+  //
+  // A clock that advances by the same clamped step the physics uses fixes both at once, and
+  // pausing stops being a correction - it is simply a step not taken.
+  // A HIDDEN TAB IS PAUSED - and the clamp is what actually saves you.
+  //
+  // A browser does not stop requestAnimationFrame when you switch away, it THROTTLES it: the
+  // frames keep arriving, just rarely, and each one is clamped to a quarter second here. Measured
+  // in the pane this was built in: 40 seconds in another tab advanced the game by 9.6, not 40.
+  // Without the clamp a sprint with 10.9 seconds on it would have been dead on return; with it,
+  // it came back alive.
+  //
+  // `document.hidden` is the proper answer and it is in the condition - but BE HONEST ABOUT IT:
+  // in this pane it never becomes true. Backgrounding a tab there fired zero visibilitychange
+  // events and left visibilityState 'visible', so that half is standard-correct and UNVERIFIED,
+  // and the clamp is the half with a measurement behind it.
+  const frozen = inGarage || mapOpen || menuOpen || document.hidden
+  const step = Math.min(.25, raw - lastRaw)
+  lastRaw = raw
+  if (!frozen) gameTime += step
+  const now = gameTime
+  acc += frozen ? 0 : step
 
   // A GARAGE THAT DOES NOT PAUSE IS A TRAP. The overlay sits over a live town: without this the
   // car keeps the throttle it had, drives on while you read, and you come back to a wreck or a
   // chase you never saw start. Freezing the input AND the clock is what makes it a menu rather
-  // than a sticker on the windscreen.
-  const frozen = inGarage || mapOpen || menuOpen
+  // than a sticker on the windscreen. `frozen` is worked out at the top of the frame, with the
+  // clock, because the clock is the half that was missed the first time.
   // the "hold both sides to brake" hint is advice for driving, so it goes away whenever the game
   // is not being driven - over a paused map it is just text on top of text
   const hint = $('brakeHint')
@@ -374,7 +393,6 @@ function frame(now) {
   }
   // anything nobody claimed this frame is dropped, so a key held down does not fire for ever
   taps.clear(); TC.taps.clear()
-  if (frozen) acc = 0           // the world does not advance while the garage is open
   while (acc >= STEP) {
     if (inCar) stepCar(me, input, STEP)
     else stepFoot(foot, input, STEP)
