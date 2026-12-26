@@ -155,3 +155,13 @@ nothing.
 
 Known and left alone: `CAR_R` is a single 1.6 m radius for every body, so a
 5.2 m van overlaps another car by about a metre - five pixels on screen.
+
+### One tuning object drove every car in the game
+`stepCar` read the module-level `DRIVE` for every vehicle, so the police drove
+on the PLAYER's numbers: buying an engine at the garage gave the same engine to
+everyone chasing you, and stealing a van made every police car handle like a
+van. The garage's whole promise was void and nothing showed on screen.
+`BASE_DRIVE` is now a frozen copy of the shipped tuning; `DRIVE` is the
+player's live one; `stepCar(c, input, dt, tune)` takes whichever applies.
+**Anything new that drives must be given its own tune, or it silently inherits
+the player's upgrades.**

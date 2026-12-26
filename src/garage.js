@@ -17,14 +17,14 @@
 // before you can act on a decision you have already made. The menu pauses the game; the decision
 // is the content, not the journey to it.
 
-import { DRIVE, DAMAGE, bodyOf } from './car.js'
+import { DRIVE, DAMAGE, BASE_DRIVE, bodyOf } from './car.js'
 
 // The untouched car. Captured ONCE, at module load, before anything has been bought - every
 // apply() recomputes from these rather than scaling what is already there, or buying level 1
 // three times would compound into a rocket.
 const BASE = {
-  power: DRIVE.power, topSpeed: DRIVE.topSpeed, grip: DRIVE.grip,
-  turn: DRIVE.turn, scale: DAMAGE.scale,
+  power: BASE_DRIVE.power, topSpeed: BASE_DRIVE.topSpeed, grip: BASE_DRIVE.grip,
+  turn: BASE_DRIVE.turn, scale: DAMAGE.scale,
 }
 
 export const UPGRADES = [

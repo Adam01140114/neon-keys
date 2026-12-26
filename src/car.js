@@ -123,7 +123,7 @@ export function buildCar(paint, body = BODIES[0]) {
 // or simply too much speed through too much steering - the velocity keeps pointing where the car
 // used to be going, which IS the slide. One number, and the whole feel hangs off it.
 
-export const DRIVE = {
+export const PLAYER_DRIVE = {
   power: 15.5,      // m/s^2 at full throttle
   brake: 26,        // m/s^2 on the brake
   drag: .42,        // how quickly it coasts down
@@ -136,6 +136,13 @@ export const DRIVE = {
   // flat out - which is what stops the car spinning on the spot at the top end.
   turnAt: v => Math.min(1, v / 6) * (1 - .45 * Math.min(1, Math.max(0, (v - 12) / 24))),
 }
+
+// THE TUNING THE GAME SHIPPED WITH, frozen at load and never written to. DRIVE is the PLAYER'S
+// live tuning and the garage edits it; anything else that drives - the police above all - is
+// tuned from this, so a car the player has never touched cannot inherit the player's upgrades.
+export const BASE_DRIVE = Object.freeze({ ...PLAYER_DRIVE })
+// the player's live tuning keeps its old name everywhere else
+export { PLAYER_DRIVE as DRIVE }
 
 export function newCar(x, z, heading = 0, paint = PAINT[0], body = 'hatch') {
   return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, body, mesh: null, hp: 100 }
@@ -186,7 +193,13 @@ const SURF = {
   water: { drag: 9,    grip: .25 },
 }
 
-export function stepCar(c, input, dt) {
+// EVERY CAR GETS ITS OWN TUNING, and for a long time none of them did. stepCar read the single
+// module-level DRIVE for every vehicle in the game, which meant the police drove on the PLAYER'S
+// numbers: buy an engine at the garage and the police got the same engine, steal a van and every
+// police car in the chase started handling like a van. The garage's whole promise - spend money,
+// outrun them - was void, and nothing about it was visible on screen.
+export function stepCar(c, input, dt, tune) {
+  const DRIVE = tune || c.tune || PLAYER_DRIVE
   const { gas, brake, steer, hand } = input
 
   // along-heading speed first

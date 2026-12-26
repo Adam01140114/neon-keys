@@ -14,7 +14,7 @@
 //      a straight line until a number runs out, which is the least interesting thing a player can
 //      do. Break the line of sight and it falls; stay in it and it does not.
 
-import { buildCar, newCar, stepCar, PAINT, CAR, DRIVE } from './car.js'
+import { buildCar, newCar, stepCar, PAINT, CAR, BASE_DRIVE } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
 import { TOWN } from './world.js'
@@ -31,6 +31,26 @@ export const WANTED = {
 }
 
 const POLICE_PAINT = '#20264a'
+
+// WHAT THE POLICE DRIVE, and it is theirs - built from the tuning the game shipped with, never
+// from the player's. They used to share the player's numbers outright, so buying an engine at the
+// garage handed the same engine to everyone chasing you and the upgrade bought nothing.
+//
+// AND IT ESCALATES IN KIND, NOT ONLY IN NUMBER. More of the same car is a crowd, not a threat:
+// five cruisers you can already outrun are five cars you outrun. From three stars up they send
+// INTERCEPTORS, which are genuinely quicker than a stock car and stick better - so the moment the
+// chase turns from "annoying" into "get off this street" is a thing you can feel rather than a
+// number at the top of the screen.
+const CRUISER = { ...BASE_DRIVE, power: BASE_DRIVE.power * 1.02, topSpeed: BASE_DRIVE.topSpeed * 1.02 }
+const INTERCEPTOR = {
+  ...BASE_DRIVE,
+  power: BASE_DRIVE.power * 1.22,
+  topSpeed: BASE_DRIVE.topSpeed * 1.16,
+  grip: BASE_DRIVE.grip * 1.14,
+  turn: BASE_DRIVE.turn * 1.08,
+}
+// which rank turns up at each star level: cruisers until it is serious
+export const UNIT_AT = [0, 0, 0, 1, 1, 1]
 
 export function buildPolice() {
   const g = buildCar(POLICE_PAINT)
@@ -183,8 +203,12 @@ export function stepWanted(g, dt) {
 // grip and the same slide - so a pursuit is a fair fight and a corner they take badly is a corner
 // they genuinely took badly. Giving the police their own physics is how chases stop being fun.
 export function stepPolice(g, dt, t) {
+  // the rank follows the CURRENT star level, so a chase that escalates while it is happening
+  // escalates the cars already on the road rather than only the next ones to arrive
+  const tune = UNIT_AT[Math.max(0, Math.min(5, Math.round(g.wanted || 0)))] ? INTERCEPTOR : CRUISER
   for (const p of g.police) {
     if (!p.live) continue
+    p.tune = tune
     // they drive at YOU while they can see you, and at the place you were last seen when they
     // cannot - which is what makes doubling back behind them work
     const near = Math.hypot(g.player.x - p.x, g.player.z - p.z) < WANTED.seen
@@ -200,7 +224,7 @@ export function stepPolice(g, dt, t) {
     const steer = Math.max(-1, Math.min(1, turn * 1.8))
     const gas = dist > 9 ? 1 : 0
     const brake = dist < 6 ? .6 : 0
-    stepCar(p, { gas, brake, steer, hand: Math.abs(turn) > 1.4 && p.v > 14 }, dt)
+    stepCar(p, { gas, brake, steer, hand: Math.abs(turn) > 1.4 && p.v > 14 }, dt, p.tune || CRUISER)
 
     p.g.position.set(p.x, 0, p.z)
     p.g.rotation.y = p.a
