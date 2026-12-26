@@ -720,15 +720,23 @@ check('every banner the game can print fits across the frame', () => {
     ['MENU  TO GO BACK', 1],
     ['R  FOR A SPRINT    TAB  FOR THE MAP', 1],
   ]
+  // AND THE ONES THE SOURCE ACTUALLY HOLDS. The list above is hand-written, which makes it the
+  // floors check's mistake in a milder form: it is a copy of the game's banners, not the game's
+  // banners. Lengthen "ORDER MATCHED  DELIVER IT" in main.js to something that runs off the
+  // frame and this check knew nothing about it. Every plain-string banner in main.js is pulled
+  // out and measured too; the ones built from numbers still need their worst case written by
+  // hand, which is what the list is for.
+  const fromSource = [...codeOf('main.js').matchAll(/say = \{ text: '([^']+)'/g)].map(m => [m[1], 2])
+  ok(fromSource.length >= 6, `only ${fromSource.length} plain banners found in main.js - has the shape changed?`)
   const over = []
-  for (const [text, scale] of longest) {
+  for (const [text, scale] of [...longest, ...fromSource]) {
     const w = hud.textWidth(text, scale)
     if (w > 426 - 12) over.push(`${text} is ${w}px at scale ${scale}`)
     eq(hud.missingGlyphs(text).length, 0, `undrawable: ${text}`)
   }
   eq(over.length, 0, 'too wide for the frame:\n    ' + over.join('\n    '))
   const widest = Math.max(...longest.map(([t, sc]) => hud.textWidth(t, sc)))
-  return `${longest.length} banners, widest ${widest}px of 426`
+  return `${longest.length} written by hand and ${fromSource.length} read from main.js, widest ${widest}px of 426`
 })
 
 check('you can be arrested on foot, not just in a car', () => {

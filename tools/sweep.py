@@ -129,6 +129,9 @@ MUT = [
  ('police are placed in the sea', 'src/crime.js',
   [("while (surfaceAt(px, pz) === 'water' && tries++ < 7) {", 'while (false && tries++ < 7) {'),
    ("if (surfaceAt(px, pz) === 'water') continue", 'if (false) continue')]),
+ ('a banner the game prints is too long for the frame', 'src/main.js', "'ORDER MATCHED  DELIVER IT'", "'ORDER MATCHED - TAKE IT TO THE PAD MARKED ON YOUR MAP RIGHT NOW'"),
+ ('a sprint route runs off the island', 'src/sprint.js', 'const halfW = TOWN.width / 2 - TOWN.pitchX, halfD = TOWN.depth / 2 - TOWN.pitchZ', 'const halfW = TOWN.width, halfD = TOWN.depth'),
+ ('a constant names a consequence nobody reads', 'src/crime.js', '  heatPerCar: 1,', '  heatPerCar: 1,\n  heatPerShout: 3,'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
