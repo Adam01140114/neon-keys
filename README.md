@@ -102,8 +102,11 @@ lock-up that remembers the car you found, a map, phone controls, music, and a
 first minute that explains itself.
 
 Verified end to end at night on one run: order matched, delivered with two stars
-up for +$1,000, three interceptors at 38.3 m/s, escaped clean. Run `npm run
-check` for the current count; it has only ever gone up.
+up for +$1,000, three interceptors at 38.3 m/s, escaped clean. The garage, by
+spending in it: $5,000 to $3,100 for a set of tyres, the next set re-priced from
+$1,900 to $4,200, plating greyed out as no longer affordable, and the new level
+in the save before the overlay closed. Run `npm run check` for the current
+count; it has only ever gone up.
 
 ## Checking it
 
