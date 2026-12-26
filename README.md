@@ -98,7 +98,8 @@ lock-up that remembers the car you found, a map, phone controls, music, and a
 first minute that explains itself.
 
 Verified end to end at night on one run: order matched, delivered with two stars
-up for +$1,000, three interceptors at 38.3 m/s, escaped clean. 25 checks pass.
+up for +$1,000, three interceptors at 38.3 m/s, escaped clean. Run `npm run
+check` for the current count; it has only ever gone up.
 
 ## Checking it
 

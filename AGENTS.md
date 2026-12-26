@@ -147,8 +147,9 @@ name yourself (`> /tmp/.../out.txt`) when the output matters, and when a summary
 and a list disagree, believe the summary and go and find the rest.
 
 **Fifteen comment-lessons tested, fourteen held by prose alone.** That is the
-measured rate, not an impression. `tools/sweep.py` has 38 mutations now and all
-38 are caught; the ones that took three attempts are written up in the checks
+measured rate, not an impression. Every mutation in `tools/sweep.py` is caught -
+run it for the count, and do not write the number down anywhere that has to be
+kept in step. The ones that took three attempts are written up in the checks
 they belong to, because the scenarios that caught nothing are the useful part.
 
 **Nothing in the suite imports `main.js`,** so a broken import there is
