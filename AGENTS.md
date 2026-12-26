@@ -104,6 +104,15 @@ could not be worked out at all, because position.y inside a group is a local
 offset. All three fixed. When a check cannot see something, suspect the stub
 before you decide the game is fine.
 
+**`npm run check | tail -2 | head -1` can print nothing and tell you nothing.**
+Committed a red suite twice now, both times because the pipe that was supposed
+to show me the result showed me a blank line and I read the blank line as fine.
+Grep for `passed,` instead - it either prints the tally or prints nothing at
+all, and nothing at all is obviously wrong in a way that an empty line is not.
+The second time, the check that caught it was this file's own rule against live
+counts in prose, firing on a sentence I had just written about how thorough the
+suite is.
+
 **A one-shot string replace proves nothing if the string is not unique.** To
 show the unlit-paint check worked I swapped `MeshLambertMaterial({ color: col
 })` for the Basic one and watched it go red. It went red on line 156, not line
