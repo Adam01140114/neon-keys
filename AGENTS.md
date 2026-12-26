@@ -53,8 +53,12 @@ script refuses to start on a dirty `src/` now. **Commit before you sweep**, and
 when a report and a diff disagree, believe the diff: `git show --stat HEAD -- src/`.
 
 **The grid lives in world.js and nowhere else.** `nearRoadX`, `nearRoadZ`,
-`blockX`, `blockZ` - ask them. There were four copies of that arithmetic and
-three were half a pitch out on the x axis, because the slabs are drawn at
+`blockX`, `blockZ` - ask them. There were SIX copies of that arithmetic and
+five were half a pitch out on the x axis - roadAtX, life.js's nearestX, the
+walker placement, the walker's pavement ring, sprint.js's gates and jobs.js's
+drops, with hud.js's full map drawing its streets the same wrong way. I counted
+four the first time without grepping, and said so as a fact. `grep -n pitchX
+src/*.js` takes a second. The reason the slabs are drawn at
 `(c - cols / 2) * pitch` and `TOWN.cols` is ODD, so the north-south roads are
 at -34, 34, 102 and never 0. Half the traffic drove through the houses for the
 whole life of the project and it did not look broken, because the z axis agreed
