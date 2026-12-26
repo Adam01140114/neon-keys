@@ -74,6 +74,15 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**The economy, measured rather than guessed.** Everything in the garage costs
+33,300. A clean delivery earns about 780 a minute, a three star delivery 2,050,
+a full sprint 2,525, a wrecked delivery 97 - so the whole shop is about fifteen
+minutes of good play, and the chop shop is only competitive when it is played
+hot, which is the design. Comparing `ORDER.pay` with a sprint payout says the
+chop shop earns a third as much and the game's signature mechanic is pointless;
+that reads the floor of a mode and calls it the mode. `ORDER.heatBonus` is the
+rest of it.
+
 **`python3 tools/claims.py` reads commit messages against their diffs** - a
 message that says the game changed with no `src/` in the diff, or that says it
 wrote something down with no `.md`. Over 100 commits it found one real case and

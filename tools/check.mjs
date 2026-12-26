@@ -1498,6 +1498,44 @@ check('no check reads a source file with the comments still in it', () => {
   return `${users} source scans, all of them through codeOf`
 })
 
+check('no one way of earning makes the others pointless', () => {
+  // MEASURED, THEN NEARLY MISREPORTED. Comparing ORDER.pay with a sprint's payout says the chop
+  // shop earns a third of what sprinting does, which would make the game's signature mechanic -
+  // the colour you hunt while you drive - the worst thing a player could spend time on. That is
+  // the base rate only. ORDER.heatBonus pays 260 a star for arriving hot, and a three star
+  // delivery is 1,260, which is the number to compare. The spread between a clean delivery and a
+  // hot one IS the mode; reading only the floor of it reads the game as broken.
+  //
+  // The cycle times are rough and labelled as such: hunting for the right colour was measured at
+  // a median of 15.8 s driving a lap of the town, the drive to a pad at a median of 194 m, and
+  // ORDER.gap is a real 12 second wait. They only have to be consistent between the modes.
+  const CRUISE = 22
+  const deliveryCycle = 16 + 194 / CRUISE + jobs.ORDER.gap
+  const sprintCycle = 580 / CRUISE + 5
+  const perMin = (pay, cycle) => pay / cycle * 60
+  const clean = perMin(jobs.ORDER.pay, deliveryCycle)
+  const hot = perMin(jobs.ORDER.pay + jobs.ORDER.heatBonus * 3, deliveryCycle)
+  const wrecked = perMin(jobs.ORDER.pay - jobs.ORDER.dmgPenalty, deliveryCycle)
+  const sprinting = perMin(sprint.SPRINT.pay * sprint.SPRINT.gates, sprintCycle)
+
+  ok(clean < hot, 'arriving hot pays no more than arriving cold - the risk buys nothing')
+  ok(wrecked < clean, 'wrecking the car costs nothing')
+  ok(wrecked > 0, `a wrecked delivery pays ${wrecked.toFixed(0)}/min - the mode punishes to zero`)
+  // the point of the check: played well, the chop shop has to be worth doing next to a sprint
+  ok(hot > sprinting * .6,
+     `a hot delivery earns ${hot.toFixed(0)}/min against sprinting's ${sprinting.toFixed(0)} - the chop shop is pointless`)
+  ok(sprinting > clean,
+     `sprinting earns ${sprinting.toFixed(0)}/min against a clean delivery's ${clean.toFixed(0)} - no reason to race`)
+  ok(hot < sprinting * 2.5, `a hot delivery earns ${hot.toFixed(0)}/min against sprinting's ${sprinting.toFixed(0)} - nothing else is worth doing`)
+
+  // and the whole shop has to take a while to buy, or the progression is over before it starts
+  const all = garage.UPGRADES.reduce((n, u) => n + u.cost.reduce((a, b) => a + b, 0), 0) + garage.LOCKUP.cost
+  const minutes = all / ((hot + sprinting) / 2)
+  ok(minutes > 8, `everything in the garage is bought in ${minutes.toFixed(0)} minutes of good play`)
+  ok(minutes < 90, `everything in the garage takes ${minutes.toFixed(0)} minutes - that is a grind`)
+  return `clean ${clean.toFixed(0)}, hot ${hot.toFixed(0)}, sprint ${sprinting.toFixed(0)} a minute; ${all} buys the lot in ${minutes.toFixed(0)} min`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
