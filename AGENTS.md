@@ -217,3 +217,8 @@ the time and `% k` of a negative is negative. Live for the whole project across
 half of every spawn angle was negative. **No symptom** - the town still built,
 the cars still drove. Always `>>>`. A check scans the source for it, because
 there is no runtime moment where it is observable.
+
+### Run `npm run check` so you can SEE it fail
+Piping it through `tail` inside an `&&` chain hides the exit code, and a commit
+went out on a red suite because of exactly that. The last commit's message said
+the checks passed. They did not.

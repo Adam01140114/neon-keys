@@ -341,8 +341,14 @@ check('no mix() value is ever shifted with a signed >>', () => {
     if (!f.endsWith('.js')) continue
     const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
     text.split('\n').forEach((line, i) => {
+      // COMMENTS ARE NOT CODE. The first version of this check scanned raw lines and promptly
+      // failed on the comment that explains the bug, which quotes the broken expression as an
+      // example. A lint that cannot tell prose from code gets silenced or gets its evidence
+      // reworded, and either way it stops being worth having.
+      const code = line.replace(/\/\/.*$/, '')
+      if (code.trim().startsWith('*')) return
       // a bare >> applied to something called n or m, which in this codebase is always mix output
-      if (/\b[nm]\s*>>(?!>)/.test(line)) offenders.push(`${f}:${i + 1}  ${line.trim().slice(0, 60)}`)
+      if (/\b[nm]\s*>>(?!>)/.test(code)) offenders.push(`${f}:${i + 1}  ${line.trim().slice(0, 60)}`)
     })
   }
   eq(offenders.length, 0, 'signed shifts of mix output:\n    ' + offenders.join('\n    '))
