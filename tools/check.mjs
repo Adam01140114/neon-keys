@@ -598,6 +598,25 @@ check('traffic stays on the road and people stay off it', () => {
   return `${carsOnRoad} cars all on roads, ${peopleOff} people all off them`
 })
 
+check('nothing reimplements the road test', () => {
+  // world.js owns where the roads are. The minimap drew its own copy of that test inline for a
+  // long time, which is how it ended up with an island that had no edge - a third implementation
+  // nobody thought of as one. This looks for the shape of that mistake coming back.
+  const offenders = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url))) {
+    if (!f.endsWith('.js') || f === 'world.js') continue
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    text.split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '')
+      // the giveaway is comparing something against half a road width
+      if (/TOWN\.(road|highway)\s*\/\s*2/.test(code))
+        offenders.push(`${f}:${i + 1}  ${line.trim().slice(0, 60)}`)
+    })
+  }
+  eq(offenders.length, 0, 'a second road test:\n    ' + offenders.join('\n    '))
+  return 'only world.js decides where a road is'
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

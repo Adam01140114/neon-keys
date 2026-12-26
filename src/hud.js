@@ -13,7 +13,7 @@
 // Laid out where the reference puts things: money top-right, wanted stars across the top, minimap
 // bottom-left.
 
-import { TOWN } from './world.js'
+import { TOWN, surfaceAt } from './world.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
@@ -188,16 +188,19 @@ export function drawHud(hud, g) {
   x.fillStyle = 'rgba(10,16,28,.78)'
   x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill()
   x.save(); x.beginPath(); x.arc(cx, cy, R - 1, 0, 7); x.clip()
-  x.fillStyle = '#2f5a52'
-  x.fillRect(cx - R, cy - R, R * 2, R * 2)
-  x.fillStyle = '#6a7384'
+  // THE MINIMAP ASKS surfaceAt, LIKE EVERYTHING ELSE. It used to fill the whole disc green and
+  // draw roads on top by reimplementing the road test inline - a third copy of logic that lives
+  // in world.js, and a map on which the island had no edge. Drive towards a shore at night and
+  // the minimap said land all the way to the rim.
+  //
+  // Now it draws what is actually there, which costs one surfaceAt per pixel of a 63-pixel disc
+  // and means the map cannot disagree with the town.
+  const MAP_COL = { water: '#1b3b57', sand: '#9c8f66', grass: '#2f5a52', road: '#6a7384' }
   for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+    if (i * i + j * j > R * R) continue          // outside the disc, and it is clipped anyway
     const wx = g.x + (i / R) * span, wz = g.z + (j / R) * span
-    const ux = wx / TOWN.pitchX, uz = wz / TOWN.pitchZ
-    const onX = Math.abs(ux - Math.round(ux)) * TOWN.pitchX < TOWN.road / 2
-    const onZ = Math.abs(uz - Math.round(uz)) * TOWN.pitchZ < TOWN.road / 2
-             || Math.abs(wz) < TOWN.highway / 2
-    if (onX || onZ) x.fillRect(cx + i, cy + j, 1, 1)
+    x.fillStyle = MAP_COL[surfaceAt(wx, wz)] || MAP_COL.grass
+    x.fillRect(cx + i, cy + j, 1, 1)
   }
   // the next gate, as a pink dot on the minimap - so a sprint can be driven from the map when the
   // gate itself is behind a block
