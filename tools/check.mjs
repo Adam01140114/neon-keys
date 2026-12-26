@@ -37,6 +37,7 @@ const lifeMod = await import('../src/life.js')
 const pixels = await import('../src/pixels.js')
 const propsMod = await import('../src/props.js')
 const skyMod = await import('../src/sky.js')
+const rec = await import('../src/records.js')
 
 // a car that fills whatever the shop happens to be asking for
 const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
@@ -445,6 +446,34 @@ check('the street lights come on at dusk and are off by day', () => {
   for (let h = 12; h <= 23; h += .5) { const v = at(h); if (v < prev - 1e-9) falls++; prev = v }
   eq(falls, 0, 'the lamps dim again somewhere between noon and midnight')
   return `off until 17:00, ${(at(19) * 100).toFixed(0)}% at 19:00, full by 21:00`
+})
+
+check('a best time goes DOWN and a best payout goes UP', () => {
+  // The one way this goes quietly wrong: a best sprint that only ever rises is not a record, it
+  // is a worst, and nobody would notice for a long time because the number keeps changing.
+  const r = rec.makeRecords(null)
+  for (const spec of rec.RECORDS) eq(r[spec.key], null, `${spec.key} did not start empty`)
+
+  ok(rec.offer(r, 'sprint', 60), 'the first sprint time was not taken')
+  ok(rec.offer(r, 'sprint', 41), '41s did not beat 60s')
+  ok(!rec.offer(r, 'sprint', 55), '55s beat 41s')
+  eq(r.sprint, 41, 'the best sprint is not the fastest one')
+
+  ok(rec.offer(r, 'delivery', 480), 'the first payout was not taken')
+  ok(rec.offer(r, 'delivery', 1000), '$1,000 did not beat $480')
+  ok(!rec.offer(r, 'delivery', 700), '$700 beat $1,000')
+  eq(r.delivery, 1000, 'the biggest job is not the biggest')
+
+  rec.addEarned(r, 480); rec.addEarned(r, 1000); rec.addEarned(r, -5)
+  eq(r.earned, 1480, 'the running total is not adding up, or took a negative')
+
+  eq(rec.format(rec.RECORDS[0], null), '-', 'an unset record does not print as a dash')
+  eq(rec.format(rec.RECORDS[1], 1000), '$1,000', 'money is not formatted as money')
+
+  // and they survive the round trip through a save
+  const back = rec.makeRecords(JSON.parse(JSON.stringify(r)))
+  eq(back.sprint, 41, 'records did not survive being saved and reloaded')
+  return 'fastest sprint wins, biggest job wins, total adds, survives a save'
 })
 
 // ------------------------------------------------------------------------------------- report

@@ -163,6 +163,8 @@ export function stepWanted(g, dt) {
   // into a side street is the whole game. Money you are given for an action you already wanted to
   // take is not a reward, it is a receipt.
   g.peak = Math.max(g.peak || 0, g.wanted)
+  if (g.wanted > 0 && g.heatSince == null) g.heatSince = g.t
+  if (g.wanted <= 0 && g.peak === 0) g.heatSince = null
 
   if (g.wanted > 0 && !watched) {
     g.cool += dt
@@ -171,8 +173,13 @@ export function stepWanted(g, dt) {
       if (g.wanted === 0) {
         const paid = 150 * g.peak * g.peak
         g.money += paid
+        // HOW LONG YOU LASTED, handed back so main.js can keep the record. Measured from the
+        // moment the first star landed, not from the first police car - the clock a player feels
+        // starts when the game says they are wanted.
+        const lasted = g.heatSince != null ? g.t - g.heatSince : 0
+        g.escaped = { paid, lasted }
         g.say = { text: 'ESCAPED  +$' + paid.toLocaleString('en-US'), until: g.t + 3.2 }
-        g.peak = 0
+        g.peak = 0; g.heatSince = null
       }
     }
   } else g.cool = 0

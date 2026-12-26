@@ -108,3 +108,11 @@ body.touch #keys{display:none}
 #menu button:active{background:#cdd6e6;color:#0d1626}
 #mResume{border-color:#f5d76e66;color:#f5d76e}
 #mResume:active{background:#f5d76e;color:#101a2c}
+
+
+/* The records, under the title. Dim and small: they are a reason to press the button, not the
+   reason you came. Hidden entirely on a first visit, because four dashes say nothing. */
+#records{display:none;grid-template-columns:auto auto;gap:.25rem 1.1rem;margin:1.1rem 0 0;
+  font:400 clamp(9px,2.2vw,11px) ui-monospace,monospace;letter-spacing:.1em;color:#5f708d}
+#records.on{display:grid}
+#records b{color:#9fd8ff;font-weight:400;text-align:right}

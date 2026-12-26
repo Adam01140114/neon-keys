@@ -20,6 +20,7 @@ import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hur
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
+import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -144,10 +145,12 @@ if (lockup && saved.car && saved.car.body) {
 }
 // the lesson happens once; after that the game is the game
 const coach = makeCoach(saved.coached)
+// what you have done, kept between visits
+const records = makeRecords(saved.records)
 applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, musicOff, up, coached: coach.done, lockup,
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, musicOff, up, coached: coach.done, lockup, records,
       // only a bought lock-up keeps a car; without one you always start in the stock hatch
       car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null })) } catch (_) {}
 }
@@ -389,7 +392,7 @@ function frame(raw) {
   }
   if (taps.has('KeyR') || TC.taps.has('KeyR')) {
     taps.delete('KeyR'); TC.taps.delete('KeyR')
-    if (inCar && startSprint(G, me, now)) G.say = { text: 'SPRINT  ' + SPRINT.gates + ' GATES', until: now + 2.4 }
+    if (inCar && startSprint(G, me, now)) { G.sprintStarted = now; G.say = { text: 'SPRINT  ' + SPRINT.gates + ' GATES', until: now + 2.4 } }
   }
   // anything nobody claimed this frame is dropped, so a key held down does not fire for ever
   taps.clear(); TC.taps.clear()
@@ -456,19 +459,38 @@ function frame(raw) {
 
   const ev = stepSprint(G, who, gateMesh, now)
   if (ev) {
-    if (ev.done) { G.money += ev.paid; G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US'), until: now + 3.4 }; audio.paid(1); save() }
+    if (ev.done) {
+      G.money += ev.paid
+      addEarned(records, ev.paid)
+      // the time it took, not the time left - a record has to mean the same thing every run
+      const took = now - (G.sprintStarted ?? now)
+      const best = offer(records, 'sprint', took)
+      G.say = { text: 'SPRINT DONE  +$' + ev.paid.toLocaleString('en-US') + (best ? '  BEST  ' + Math.round(took) + 'S' : ''), until: now + 3.4 }
+      audio.paid(1); save()
+    }
     else if (ev.failed) G.say = { text: 'OUT OF TIME', until: now + 2.4 }
     else G.say = { text: 'GATE ' + ev.gate + ' / ' + SPRINT.gates, until: now + 1.1 }
   }
   const del = stepOrder(G, me, dropMesh, inCar, now)
   if (del) {
     G.money += del.paid
+    addEarned(records, del.paid)
+    const bestJob = offer(records, 'delivery', del.paid)
     // say WHY it paid what it paid. A number on its own teaches nothing; "+$740  HOT" is the
     // game telling you that the chase you just survived was worth money, which is the only way
     // anybody learns that taking heat to the drop is a choice rather than a mistake.
     const why = del.heat ? '  HOT x' + del.heat : (del.dmg > .25 ? '  ROUGH' : '  CLEAN')
-    G.say = { text: 'DELIVERED  +$' + del.paid.toLocaleString('en-US') + why, until: now + 3.4 }
+    G.say = { text: 'DELIVERED  +$' + del.paid.toLocaleString('en-US') + why + (bestJob ? '  BEST' : ''), until: now + 3.4 }
     audio.paid(del.heat > 0)
+    save()
+  }
+
+  // a chase that ended in getting away, rather than in getting caught
+  if (G.escaped) {
+    addEarned(records, G.escaped.paid)
+    if (offer(records, 'chase', G.escaped.lasted))
+      G.say = { text: G.say.text + '  BEST  ' + Math.round(G.escaped.lasted) + 'S', until: now + 3.4 }
+    G.escaped = null
     save()
   }
 
@@ -594,6 +616,21 @@ function begin() {
   const pad = $('mutePad'); if (pad) pad.textContent = muted ? 'MUTED' : 'SOUND'
   titleEl.classList.remove('on')
 }
+// THE RECORDS, under the title. Shown only once there is something to show - four dashes on a
+// first visit is a promise the game has not kept yet, and it reads as broken rather than as new.
+{
+  const box = $('records')
+  const got = RECORDS.filter(spec => records[spec.key] !== null)
+  if (box && got.length) {
+    box.classList.add('on')
+    for (const spec of got) {
+      const n = document.createElement('span'); n.textContent = spec.name
+      const v = document.createElement('b'); v.textContent = format(spec, records[spec.key])
+      box.append(n, v)
+    }
+  }
+}
+
 $('play').addEventListener('click', begin)
 
 // ----------------------------------------------------------------------------------- the garage
