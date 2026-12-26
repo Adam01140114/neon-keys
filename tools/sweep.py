@@ -202,6 +202,7 @@ MUT = [
  ('the music never plays', 'src/audio.js', 'if (!ctx || !musicGain) return', 'if (!ctx || !musicGain || true) return'),
  ('the music never comes back once off', 'src/audio.js', 'setMusic(v) { musicOn = !!v },', 'setMusic(v) { musicOn = musicOn && !!v },'),
  ('flatShading comes back on a Lambert', 'src/car.js', 'new T.MeshLambertMaterial({ color: col })', 'new T.MeshLambertMaterial({ color: col, flatShading: true })'),
+ ('a Lambert is given shininess', 'src/car.js', 'new T.MeshLambertMaterial({ color: col })', 'new T.MeshLambertMaterial({ color: col, shininess: 30 })'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

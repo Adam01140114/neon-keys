@@ -3209,20 +3209,32 @@ check('the music plays, stops, and comes back', () => {
 // with a buffer I knew was empty. It was not clean, and the claim had been made on a buffer that
 // had already overflowed - which this project's own notes warn makes "no errors" meaningless.
 check('no material is given a property it ignores', () => {
+  // THE WHOLE FAMILY, not just the one that bit. Checking only flatShading-on-Lambert would
+  // guard the bug I happened to find; three.js silently accepts and warns about any property a
+  // material does not have. Audited the rest when this was written - shininess, roughness,
+  // metalness and the others - and found none, so this starts at zero and stays there.
+  const onlyOn = {
+    shininess: 'Phong', specular: 'Phong', roughness: 'Standard', metalness: 'Standard',
+    clearcoat: 'Physical', flatShading: 'Phong/Standard/Physical',
+    reflectivity: 'Phong/Basic', envMapIntensity: 'Standard',
+  }
   const bad = []
   for (const f of readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))) {
-    const text = codeOf(f)
-    // the constructor call, across wraps: Lambert does not take flatShading in r128
-    for (const m of text.matchAll(/MeshLambertMaterial\(\{[^}]*\}/g))
-      if (/flatShading/.test(m[0])) bad.push(`${f}: ${m[0].replace(/\s+/g, ' ').slice(0, 54)}`)
+    // the constructor call, across wraps - a long one is usually formatted over two lines
+    for (const m of codeOf(f).matchAll(/Mesh(\w+?)Material\(\{[^}]*\}/g)) {
+      const kind = m[1]
+      for (const [prop, belongs] of Object.entries(onlyOn))
+        if (new RegExp('\\b' + prop + '\\s*:').test(m[0]) && !belongs.includes(kind))
+          bad.push(`${f}: Mesh${kind}Material given ${prop}, which only ${belongs} has`)
+    }
   }
   eq(bad.length, 0,
-     `flatShading on a MeshLambertMaterial does nothing and warns once per material: ${bad.join('; ')}`)
+     `a property the material does not have - it does nothing and warns once per material: ${bad.join('; ')}`)
   // and the scan has to be able to SEE a Lambert material, or it passes by finding none
   const all = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
-    .map(f => (codeOf(f).match(/MeshLambertMaterial/g) || []).length).reduce((a, b) => a + b, 0)
-  ok(all >= 5, `only ${all} Lambert materials found, so this scan is reading nothing`)
-  return `${all} Lambert materials, none given a property it ignores`
+    .map(f => (codeOf(f).match(/Mesh\w+?Material\(/g) || []).length).reduce((a, b) => a + b, 0)
+  ok(all >= 8, `only ${all} materials found, so this scan is reading nothing`)
+  return `${all} materials, ${Object.keys(onlyOn).length} properties checked, none misplaced`
 })
 
 const w = Math.max(...out.map(o => o[1].length))
