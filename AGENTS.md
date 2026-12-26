@@ -693,6 +693,13 @@ A backgrounded tab is throttled, not stopped: 40 s away advanced the game by
 9.6 s rather than 40. `document.hidden` is also in the pause condition and is
 the right answer in a real browser, but **it never becomes true in the Claude
 browser pane** - zero `visibilitychange` events - so it cannot be tested here.
+Re-checked since, by opening a second tab in the foreground so the game's tab
+sat behind it, with a listener attached first: zero events, `document.hidden`
+still false, the game still stepping. Backgrounding a tab in this pane is not
+backgrounding it to the page. A claim of absence like this one is worth
+re-testing rather than trusting - it is the shape that goes stale the moment a
+tool gains a feature, which is what happened to the neighbouring claim that no
+check in the suite could hear audio.
 
 ### The world, and two descriptions of one thing
 
