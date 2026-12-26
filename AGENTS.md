@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A check that reads the sweep's own anchors must stand down during a sweep.**
+Applying a mutation makes that mutation's anchor absent, so the anchor check
+went red for every mutation in the list - and a mutation that reddens something
+counts as caught. No mutation could report SURVIVED any more, and the sweep
+became a machine for printing "all caught". I reported that number as the
+project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
+and try.py; the anchor check steps aside when it sees it. Anything else that
+reads tools/ from inside a check needs the same treatment.
+
 **A substring is not a mention, a binding or a read.** Four checks here have
 passed on one: `/onpointerdown/` matched `onpointerdownDISABLED`,
 `/onpointercancel/` found the PADS' binding while the halves' was gone, `/MAP/`

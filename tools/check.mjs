@@ -2853,7 +2853,14 @@ check('a message that takes your car tells you what to do next', () => {
 // that wrap across lines, the three outside src/ and the one with an escaped quote in its label.
 // It only failed loudly instead of passing on a third of the list because it had been written to
 // refuse a suspiciously small parse, which is the one habit in this file worth copying.
+// AND IT MUST STAND DOWN WHILE A MUTATION IS APPLIED. Applying a mutation necessarily makes that
+// mutation's own anchor absent, so this check went red for EVERY mutation in the sweep - which
+// means no mutation could report SURVIVED any more, and "119 of 119 caught" was a result this
+// check manufactured. I had already reported that number as the project's strongest evidence.
+// The sweep and try.py set NK_MUTATING while a mutation is in the tree; this steps aside then,
+// because during a sweep the anchors are missing BY DESIGN.
 check('every mutation still has something to grab', () => {
+  if (process.env.NK_MUTATING) return 'skipped: a mutation is applied, so an anchor is absent by design'
   const r = spawnSync('python3', ['tools/sweep.py', '--anchors'],
                       { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' })
   ok(!r.error, `could not run the anchor check: ${r.error && r.error.message}`)

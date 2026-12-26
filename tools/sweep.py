@@ -258,6 +258,7 @@ if '--anchors' in sys.argv:
 if os.environ.get('NK_SWEEPING'):
     print('sweep.py: refusing to sweep from inside a sweep'); raise SystemExit(2)
 os.environ['NK_SWEEPING'] = '1'
+os.environ['NK_MUTATING'] = '1'   # so the anchor check stands down: anchors go missing by design
 bad = sum(go(*m) or 0 for m in MUT)
 print(f'\n{len(MUT) - bad} of {len(MUT)} regressions caught')
 raise SystemExit(1 if bad else 0)

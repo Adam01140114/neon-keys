@@ -5,6 +5,8 @@
 #
 #   python3 tools/try.py                 the last mutation in the list
 #   python3 tools/try.py police          every mutation whose label contains "police"
+#   python3 tools/try.py police --expect "a police car is never tuned"
+#                                        ...and say whether THAT check was one of the red ones
 #
 # Same refusal as the sweep: commit first.
 import subprocess, re, os, sys
@@ -19,7 +21,11 @@ if dirty:
 
 src = open('tools/sweep.py').read()
 MUT = eval('[' + re.search(r'MUT = \[(.*?)\n\]', src, re.S).group(1) + '\n]')
-want = sys.argv[1] if len(sys.argv) > 1 else None
+args = sys.argv[1:]
+expect = None
+if '--expect' in args:
+    i = args.index('--expect'); expect = args[i + 1] if len(args) > i + 1 else None; del args[i:i + 2]
+want = args[0] if args else None
 picked = [m for m in MUT if want.lower() in m[0].lower()] if want else MUT[-1:]
 if not picked:
     print('no mutation matching', repr(want)); sys.exit(2)
@@ -32,7 +38,22 @@ for mut in picked:
         print('  %-9s %s - pattern not present' % ('?', label)); continue
     for o, n in pairs: s = s.replace(o, n, 1)
     open(path, 'w').write(s)
-    p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True)
+    env = {**os.environ, 'NK_MUTATING': '1'}   # the anchor check stands down while this runs
+    p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True, env=env)
     subprocess.run(['git', 'checkout', '--', path])
-    f = [l[4:].strip()[:50] for l in p.stdout.split('\n') if l.startswith('FAIL')]
-    print('  %-9s %-44s %s' % ('caught' if f else 'SURVIVED', label[:44], '; '.join(f[:2])))
+    f = [l[4:].strip() for l in p.stdout.split('\n') if l.startswith('FAIL')]
+    # A NON-ZERO EXIT IS NOT A CATCH. Two mutations in the sweep spent the whole project "caught"
+    # by node's module loader - a syntax error and a duplicate export - with the suite never run.
+    # sweep.py learned to say so; this did not, and it is the tool used while iterating.
+    if p.returncode != 0 and not f:
+        print('  %-9s %-44s the suite did not run - broken syntax, not a regression'
+              % ('NO CHECK', label[:44])); continue
+    # AND WHICH check went red matters. Testing a coach assertion today, the run came back caught
+    # - by the anchor check, because the string I replaced is also a sweep anchor. The check I was
+    # actually testing had sailed straight past. One FAIL line looks exactly like another.
+    hit = [x for x in f if expect and expect.lower() in x.lower()]
+    tag = 'SURVIVED' if not f else ('caught' if not expect else ('caught' if hit else 'WRONG CHECK'))
+    note = '; '.join(x[:46] for x in f[:3]) or ''
+    if expect and f and not hit:
+        note = 'expected "%s", got: %s' % (expect[:30], note)
+    print('  %-9s %-44s %s red  %s' % (tag, label[:44], len(f), note))
