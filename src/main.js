@@ -14,7 +14,7 @@ import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, stepCar, setWalls, PAINT, CAR } from './car.js'
+import { buildCar, newCar, stepCar, setWalls, bumpCars, CAR_R, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -196,6 +196,24 @@ function frame(now) {
   // Traffic and people run on the real frame time rather than the fixed step: they have no
   // exponential terms that would care, and stepping 22 cars at 120 Hz is work nobody can see.
   const dt = Math.min(.05, now - (frame.last || now)); frame.last = now
+  // CARS MEET CARS. Resolved once a frame rather than inside the fixed step: a shunt is a one-off
+  // event and running it 120 times a second would multiply every contact by the number of
+  // substeps, which reads as the two cars exploding apart.
+  if (inCar) {
+    let worst = 0
+    for (const c of traffic) if (c.live) worst = Math.max(worst, bumpCars(me, c, true))
+    for (const p of police) if (p.live) worst = Math.max(worst, bumpCars(me, p, true))
+    if (worst > .08) G.say = { text: 'CRUNCH', until: now + .8 }
+  }
+  // and traffic against traffic, so a queue is cars rather than a train
+  for (let i = 0; i < traffic.length; i++) {
+    const a = traffic[i]; if (!a.live) continue
+    for (let j = i + 1; j < traffic.length; j++) {
+      const b = traffic[j]; if (!b.live) continue
+      bumpCars(a, b, false)
+    }
+  }
+
   const who = inCar ? me : foot
   stepTraffic(traffic, who, dt, now)
   stepWalkers(walkers, who, dt, now)

@@ -151,3 +151,46 @@ export function stepCar(c, input, dt) {
   c.slip = Math.abs(Math.sin(c.a) * c.vz - Math.cos(c.a) * c.vx)
   return c
 }
+
+// ------------------------------------------------------------------------------- car meets car
+//
+// Circles again, and for the same reason the walls use them: at five pixels per metre the
+// difference between a rotating 4.2 by 1.9 rectangle and a 1.6 m circle is under half a pixel, and
+// two rectangles can lock corners in a way two circles never can. A car wedged inside another car
+// is the single worst outcome here - it is unrecoverable without a reset - so the shape that
+// cannot wedge wins.
+//
+// MASS IS EQUAL AND THE SPLIT IS NOT. The player takes a third of the push and the other car two
+// thirds. That is not physics, it is the game being on the player's side: shunting a hatchback out
+// of your way at speed should feel like shunting it, not like hitting a bollard. A traffic car
+// being nudged off its lane is also what makes a queue look like cars rather than a train.
+export const CAR_R = 1.6
+
+export function bumpCars(a, b, mineIsA) {
+  const dx = b.x - a.x, dz = b.z - a.z
+  const d2 = dx * dx + dz * dz
+  const min = CAR_R * 2
+  if (d2 > min * min || d2 < 1e-6) return 0
+  const d = Math.sqrt(d2)
+  const nx = dx / d, nz = dz / d
+  const over = min - d
+
+  const mine = mineIsA ? .34 : .66
+  a.x -= nx * over * mine;        a.z -= nz * over * mine
+  b.x += nx * over * (1 - mine);  b.z += nz * over * (1 - mine)
+
+  // closing speed along the line between them, removed from both and partly given back as a push
+  const rvx = (b.vx || 0) - (a.vx || 0), rvz = (b.vz || 0) - (a.vz || 0)
+  const closing = rvx * nx + rvz * nz
+  if (closing < 0) {
+    const j = -closing * .62
+    a.vx -= nx * j; a.vz -= nz * j
+    b.vx += nx * j; b.vz += nz * j
+    // and the engine speed comes off too, or the car simply drives through on the next frame
+    const hit = Math.min(1, -closing / 16)
+    a.v *= 1 - .4 * hit
+    if (b.v !== undefined) b.v *= 1 - .4 * hit
+    return hit
+  }
+  return 0
+}
