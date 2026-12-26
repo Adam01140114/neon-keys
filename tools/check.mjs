@@ -206,6 +206,13 @@ check('every word the HUD can print is drawable', () => {
     'IN THE DRINK', 'SOUND ON', 'SOUND OFF', 'MPH', 'GARAGE',
     ...jobs.PAINT_NAME, ...car.BODIES.map(b => b.name),
     ...world.DISTRICTS ? world.DISTRICTS.map(d => d.name || d) : [],
+    // AND EVERY SHOUTY STRING THE SOURCE ACTUALLY HOLDS. The nineteen above are hand-written,
+    // which is the banner check's mistake: a copy of the game's words rather than the game's
+    // words, so a new one with a character the font lacks would never be measured. Anything in
+    // main.js or hud.js that is all capitals, digits and punctuation is something the game is
+    // about to draw.
+    ...[...codeOf('main.js').matchAll(/'([A-Z][A-Z0-9 .,:!?+\-$\/]{2,})'/g)].map(m => m[1]),
+    ...[...codeOf('hud.js').matchAll(/'([A-Z][A-Z0-9 .,:!?+\-$\/]{2,})'/g)].map(m => m[1]),
   ]
   const bad = []
   for (const w of words) {
