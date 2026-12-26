@@ -32,6 +32,7 @@ const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
 const coachMod = await import('../src/coach.js')
+const lifeMod = await import('../src/life.js')
 
 // --------------------------------------------------------------------------- the tuning bug
 check('the shipped tuning is frozen and upgrades never touch it', () => {
@@ -236,6 +237,28 @@ check('the lock-up costs more than it saves you from losing nothing', () => {
   ok(garage.LOCKUP.cost > 2000, 'the lock-up is too cheap to be a decision')
   ok(garage.LOCKUP.cost < allUpgrades, 'the lock-up costs more than everything else put together')
   return `lock-up $${garage.LOCKUP.cost} against $${allUpgrades} of upgrades`
+})
+
+check('nothing is born in the sea', () => {
+  const life = lifeMod
+  // stand at each corner and along each shore, where the spawn ring reaches furthest over water
+  const T = world.TOWN
+  const spots = []
+  for (const sx of [-1, 0, 1]) for (const sz of [-1, 1])
+    spots.push({ x: sx * (T.width / 2 - 10), z: sz * (T.depth / 2 - 10) })
+  let wet = 0, placed = 0
+  const cars = life.makeTraffic({ add() {} })
+  const people = life.makeWalkers({ add() {} })
+  for (const p of spots) for (let t = 0; t < 60; t++) {
+    for (const c of cars) { c.live = false }
+    for (const w of people) { w.live = false }
+    life.stepTraffic(cars, { x: p.x, z: p.z, v: 0 }, 1 / 60, t * 0.37)
+    life.stepWalkers(people, { x: p.x, z: p.z, v: 0 }, 1 / 60, t * 0.41)
+    for (const c of cars) if (c.live) { placed++; if (world.surfaceAt(c.x, c.z) === 'water') wet++ }
+    for (const w of people) if (w.live) { placed++; if (world.surfaceAt(w.x, w.z) === 'water') wet++ }
+  }
+  eq(wet, 0, `${wet} of ${placed} cars and people were standing in the sea`)
+  return `${placed} placements at the shores, none wet`
 })
 
 // ------------------------------------------------------------------------------------- report

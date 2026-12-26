@@ -183,3 +183,11 @@ what you press WHILE DRIVING belongs there (in/out, slide); everything you
 press between drives goes behind MENU. **Check the phone layout whenever you
 add a control**, at 844x390 with `body.touch` forced - it is the only way these
 show up.
+
+### The road grid does not know where the island ends
+`roadAtX`/`roadAtZ`/`nearestX`/`nearestZ` are pure functions of position with no
+bounds, so they answer just as confidently 200 m out over the water. Anything
+that PLACES something has to ask `surfaceAt` itself - and has to ask it about
+the FINAL position, not the sample point: a car's lane snap moves it up to 34 m
+and a walker goes to its block's pavement ring, either of which can cross the
+waterline. Checking only before the snap left 1.2% of placements in the sea.

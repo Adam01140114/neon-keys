@@ -11,7 +11,7 @@
 // answer "is this a road" for any point as a pure function, so a car only ever needs to know which
 // way it is going and where the next junction is.
 
-import { TOWN, highwayZ } from './world.js'
+import { TOWN, highwayZ, surfaceAt } from './world.js'
 import { buildCar, PAINT, CAR, BODIES } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
@@ -101,8 +101,21 @@ function placeCar(c, px, pz, seed) {
   // half-diagonal is about 48 m, so 0.46 is the closest a car can appear without popping into
   // view, and that is where the ring now starts.
   const ring = TRAFFIC.near * (.46 + (n % 100) / 220)
-  const ang = ((n >> 7) % 628) / 100
+  // NOT INTO THE SEA. The road grid is a pure function with no idea where the island ends, so
+  // nearestX/nearestZ answer just as confidently 200 m out over the water - and near a shore the
+  // spawn ring puts a good fraction of the pool there. It is not subtle once you look north from
+  // the top of the island: cars and pedestrians standing on the sea, with their shadows under
+  // them. surfaceAt already knows where the water is; the spawner simply never asked it.
+  //
+  // Several angles are tried and the car is left dead if they all land wet - it costs one frame
+  // and it cannot loop, which a while-until-dry could.
+  let ang = ((n >> 7) % 628) / 100
   let x = px + Math.sin(ang) * ring, z = pz + Math.cos(ang) * ring
+  for (let tries = 0; tries < 6 && surfaceAt(x, z) === 'water'; tries++) {
+    ang = (ang + 1.05) % 6.283
+    x = px + Math.sin(ang) * ring; z = pz + Math.cos(ang) * ring
+  }
+  if (surfaceAt(x, z) === 'water') return
   // snap onto the nearer of the two grid lines through that point
   const gx = nearestX(x), gz = nearestZ(z)
   const alongX = Math.abs(z - gz) > Math.abs(x - gx)
@@ -110,6 +123,11 @@ function placeCar(c, px, pz, seed) {
   const [ox, oz] = laneOffset(c.dir)
   if (alongX) { c.z = gz + oz; c.x = x }
   else { c.x = gx + ox; c.z = z }
+  // AND CHECK THE LANE, NOT JUST THE SAMPLE POINT. The snap moves the car onto the nearest grid
+  // line, which is up to half a block - 34 m - from where the ring sampled, and near a shore that
+  // is the difference between the last street and the water. Checking before the snap and not
+  // after left 173 of 14,516 placements standing in the sea; this is the other 1.2%.
+  if (surfaceAt(c.x, c.z) === 'water') return
   c.v = c.want = TRAFFIC.speed[0] + ((n >> 11) % 100) / 100 * (TRAFFIC.speed[1] - TRAFFIC.speed[0])
   c.live = true
   c.g.visible = true
@@ -170,13 +188,25 @@ export function stepWalkers(ws, player, dt, t) {
       const ang = ((n >> 3) % 628) / 100
       const ring = WALKERS.near * (.7 + (n % 100) / 330)
       // stand them on the pavement ring of whichever block they land nearest
-      const x = px + Math.sin(ang) * ring, z = pz + Math.cos(ang) * ring
+      let a2 = ang
+      let x = px + Math.sin(a2) * ring, z = pz + Math.cos(a2) * ring
+      // the same sea test the cars get - a pedestrian standing on the water is the more obvious
+      // of the two, because they stand still
+      for (let tries = 0; tries < 6 && surfaceAt(x, z) === 'water'; tries++) {
+        a2 = (a2 + 1.05) % 6.283
+        x = px + Math.sin(a2) * ring; z = pz + Math.cos(a2) * ring
+      }
+      if (surfaceAt(x, z) === 'water') continue
       const bx = Math.round((x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
       const bz = Math.round((z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
       const edge = TOWN.block / 2 + TOWN.pave * .5
       const side = (n >> 9) & 3
       w.x = bx + (side === 2 ? -edge : side === 3 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
       w.z = bz + (side === 0 ? -edge : side === 1 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
+      // AND CHECK WHERE THEY ACTUALLY END UP, not where the ring sampled. The sample point only
+      // picks which block; the walker is then placed on that block's pavement, which can be half
+      // a block away and over the water when the block itself is the last one before the shore.
+      if (surfaceAt(w.x, w.z) === 'water') continue
       w.a = (side < 2 ? 0 : Math.PI / 2) + ((n >> 17) & 1 ? Math.PI : 0)
       w.v = WALKERS.speed[0] + ((n >> 19) % 100) / 100 * (WALKERS.speed[1] - WALKERS.speed[0])
       w.live = true; w.g.visible = true
