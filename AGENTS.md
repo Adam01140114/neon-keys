@@ -74,6 +74,15 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**A backgrounded command's captured output is truncated to its last few
+lines.** `tools/sweep.py` prints a line per mutation and `tools/proven.py`
+prints a line per unproven check; run either in the background and the file you
+are handed holds the tail and nothing else. It cost a real misreport here - I
+read one entry of a 33-entry list and said we were down to the last one, with
+the summary line directly above it saying 55 of 88. Redirect to a file you
+name yourself (`> /tmp/.../out.txt`) when the output matters, and when a summary
+and a list disagree, believe the summary and go and find the rest.
+
 **Fifteen comment-lessons tested, fourteen held by prose alone.** That is the
 measured rate, not an impression. `tools/sweep.py` has 38 mutations now and all
 38 are caught; the ones that took three attempts are written up in the checks
