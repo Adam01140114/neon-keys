@@ -117,13 +117,24 @@ function act() {
     me.v = me.vx = me.vz = 0
     me.mesh.visible = true
     foot.g.visible = true
+    // remember where it stands, so it can be got back into
+    me.parked = { x: me.x, z: me.z, a: me.a, car: true }
     return
   }
   // STEALING ONE. Anything on wheels will do: a parked car, something in traffic, even a police
   // car. The cost is in who saw you, not in what you took.
-  const got = carNear(foot.x, foot.z, [traffic, police])
+  //
+  // AND THE CAR YOU JUST GOT OUT OF COUNTS. It was not in either list - traffic is the pool of
+  // moving cars and the police are the police - so stepping out of your own car left it
+  // unenterable for ever, standing in the road, two metres away and no longer a thing the game
+  // believed in. Getting out and back in is the most ordinary act there is here and it did not
+  // work; I never caught it because every earlier test called act() directly rather than tapping
+  // the key twice.
+  const left = me.parked ? [me.parked] : []
+  const got = carNear(foot.x, foot.z, [traffic, police, left])
   if (!got) return
   me.x = got.x; me.z = got.z; me.a = got.a ?? got.g.rotation.y
+  if (got === me.parked) me.parked = null          // back in your own car
   me.v = me.vx = me.vz = 0
   if (got.live !== undefined) { got.live = false; got.g.visible = false }
   inCar = true

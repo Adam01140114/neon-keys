@@ -98,6 +98,12 @@ work. One-shot actions read a `taps` set that the loop **drains** instead.
 also says messages were dropped, the check proved nothing.** Reload, act, then
 read immediately.
 
+### Calling the function is not pressing the button
+Two bugs hid behind this for twenty commits: the one-shot keys could drop a tap
+entirely, and you could not get back into the car you had just stepped out of.
+Both were invisible because every test called `act()` directly instead of
+tapping E twice. **Drive the real control, with a real press, at least once.**
+
 ### Sound cannot be checked by looking
 `audio.state()` exists because the only other available verification is "no
 errors in the console", which is equally true of an engine that is silent.
