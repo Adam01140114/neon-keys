@@ -32,6 +32,12 @@ const { scene, cam, gl } = view
 // Anything assigned from inside the build-up below is declared here instead. Order of ASSIGNMENT
 // can then be whatever the dependencies need; order of DECLARATION stops being a trap.
 let gateMesh = null
+// Muted is remembered: somebody who turned the sound off once did not mean "until this page
+// reloads", and a game that comes back loud is a game you close. Declared HERE with the other
+// forward declarations rather than beside the save that reads it - the first attempt put it
+// inside a block, where `let` is invisible to the frame loop, and the loop then threw
+// "muted is not defined" sixty times a second into a console I was reading as clean.
+let muted = false
 
 // --------------------------------------------------------------------------------- the island
 // Everything about the town is in world.js and is a pure function of position - no Math.random()
@@ -89,18 +95,19 @@ let inCar = true                      // you start behind the wheel
 const SAVE = 'neonkeys.v1'
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}') } catch (_) {}
+muted = !!saved.muted
 const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
   money: Number.isFinite(saved.money) ? saved.money : 1250, say: null }
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money })) } catch (_) {}
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted })) } catch (_) {}
 }
 addEventListener('pagehide', save)
 addEventListener('visibilitychange', () => { if (document.hidden) save() })
 
 // GETTING IN AND OUT. One key, and what it does depends on where you are - which is the only way
 // it can work, because a player pressing E at a car door has exactly one intention.
-let actWas = false, goWas = false
+
 function act() {
   if (inCar) {
     inCar = false
@@ -130,8 +137,18 @@ function act() {
 
 // ------------------------------------------------------------------------------------ the input
 const keys = new Set()
+// A TAP CAN HAPPEN ENTIRELY BETWEEN TWO FRAMES. The held set answers "is this key down right
+// now", which is exactly right for the throttle and exactly wrong for E, R and M: press and
+// release inside one 16 ms frame and the loop polls `false`, `false`, and the press is simply
+// gone. It is intermittent, it is worse on a faster machine, and it reads to a player as a button
+// that sometimes does not work.
+//
+// So a keydown also goes into `taps`, which the loop DRAINS rather than samples - a press is
+// remembered until somebody has acted on it.
+const taps = new Set()
 addEventListener('keydown', e => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault()
+  if (!e.repeat) taps.add(e.code)
   keys.add(e.code)
 })
 addEventListener('keyup', e => keys.delete(e.code))
@@ -145,7 +162,7 @@ const $ = id => document.getElementById(id)
 // test - as an OR it is enough to convince a game that a laptop is a phone and hold the throttle
 // down on a keyboard.
 const isTouch = matchMedia('(pointer:coarse) and (hover:none)').matches && navigator.maxTouchPoints > 0
-const TC = { l: false, r: false, pads: new Set() }
+const TC = { l: false, r: false, pads: new Set(), taps: new Set() }
 if (isTouch) {
   document.body.classList.add('touch')
   $('touch').hidden = false
@@ -171,7 +188,7 @@ if (isTouch) {
   for (const b of document.querySelectorAll('.pad')) {
     b.onpointerdown = e => {
       e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {}
-      TC.pads.add(b.dataset.key); b.classList.add('on')
+      TC.pads.add(b.dataset.key); TC.taps.add(b.dataset.key); b.classList.add('on')
     }
     // a button that vanishes or loses capture mid-press must RELEASE, or the handbrake stays on
     // for the rest of the drive with nothing on screen to say why
@@ -188,6 +205,7 @@ function readInput() {
     hand:  held('Space') || TC.pads.has('Space'),
     act:   held('KeyE') || TC.pads.has('KeyE'),
     go:    held('KeyR') || TC.pads.has('KeyR'),
+    mute:  held('KeyM') || TC.pads.has('KeyM'),
   }
   if (!isTouch) return i
   // THE PHONE SCHEME: a thumb on one half steers that way, both halves together brake and then
@@ -215,11 +233,22 @@ function frame(now) {
   last = now
 
   const input = playing ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
-  if (input.act && !actWas) act()
-  actWas = input.act
-  if (input.go && !goWas && inCar && startSprint(G, me, now))
-    G.say = { text: 'SPRINT  ' + SPRINT.gates + ' GATES', until: now + 2.4 }
-  goWas = input.go
+  // the three one-shot actions, drained so a tap between frames is never lost
+  if (taps.has('KeyE') || TC.taps.has('KeyE')) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
+  if (taps.has('KeyM') || TC.taps.has('KeyM')) {
+    taps.delete('KeyM'); TC.taps.delete('KeyM')
+    muted = !muted
+    audio.mute(muted)
+    const pad = $('mutePad'); if (pad) pad.textContent = muted ? 'MUTED' : 'SOUND'
+    G.say = { text: muted ? 'SOUND OFF' : 'SOUND ON', until: now + 1.6 }
+    save()
+  }
+  if (taps.has('KeyR') || TC.taps.has('KeyR')) {
+    taps.delete('KeyR'); TC.taps.delete('KeyR')
+    if (inCar && startSprint(G, me, now)) G.say = { text: 'SPRINT  ' + SPRINT.gates + ' GATES', until: now + 2.4 }
+  }
+  // anything nobody claimed this frame is dropped, so a key held down does not fire for ever
+  taps.clear(); TC.taps.clear()
   while (acc >= STEP) {
     if (inCar) stepCar(me, input, STEP)
     else stepFoot(foot, input, STEP)
@@ -356,13 +385,16 @@ function begin() {
   if (playing) return
   playing = true
   audio.start()
+  // apply the remembered setting the moment there is an audio graph to apply it to
+  audio.mute(muted)
+  const pad = $('mutePad'); if (pad) pad.textContent = muted ? 'MUTED' : 'SOUND'
   titleEl.classList.remove('on')
 }
 $('play').addEventListener('click', begin)
 $('play').addEventListener('pointerdown', e => { e.preventDefault(); begin() })
 addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].includes(e.code)) begin() })
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
+window.__nk = { taps, TC, view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
   act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },

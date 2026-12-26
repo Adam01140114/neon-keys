@@ -83,6 +83,21 @@ Fixing that took duplicates from 1 route in 3 to 1 in 30, which is not zero. A
 filter that cannot fail replaced it. **If a rule matters, enforce it rather
 than making it likely.**
 
+### A key tap can happen entirely between two frames
+The held-keys set answers "is this down right now", which is right for the
+throttle and wrong for E, R and M: press and release inside one 16 ms frame and
+the loop polls false, false, and the press is gone. Intermittent, worse on a
+faster machine, and it reads to a player as a button that sometimes does not
+work. One-shot actions read a `taps` set that the loop **drains** instead.
+
+### A full console buffer makes "no errors" meaningless
+`muted` was declared in the wrong scope and the frame loop threw
+`muted is not defined` sixty times a second — and `read_console_messages` with
+`onlyErrors` came back **clean**, because the buffer had already dropped them
+("17,315 earlier messages dropped"). **If a check says no errors and the output
+also says messages were dropped, the check proved nothing.** Reload, act, then
+read immediately.
+
 ### Sound cannot be checked by looking
 `audio.state()` exists because the only other available verification is "no
 errors in the console", which is equally true of an engine that is silent.
