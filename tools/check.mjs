@@ -35,6 +35,7 @@ const ok = (c, m) => { if (!c) throw new Error(m) }
 //
 // So nothing here reads a source file directly. codeOf is the only door, and it takes the
 // comments off on the way through. The ':' guard keeps http:// in a URL from eating the line.
+const worstImpactOf = (...a) => car.worstImpact(...a)
 const codeOf = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8')
   .split('\n').map(l => l.replace(/(^|[^:])\/\/.*$/, '$1')).join('\n')
 
@@ -2550,6 +2551,49 @@ check('the watchdog actually barks', () => {
   outOfStep.tick(1)
   ok(!outOfStep.report().clean, 'the watchdog said nothing about a car tuned differently from what you bought')
   return `${Object.keys(cases).length + 1} faults, every one of them noticed; quiet on a clean world`
+})
+
+check('ramming a police car is a crime, and the worst hit is the one that counts', () => {
+  // WANTED.heatPerHit sat in crime.js unread for the whole project, with the comment "ramming a
+  // police car" beside it, because the one place that should have read it was buried in main.js's
+  // frame loop where no check could reach. It is read now - and the finding half of that loop is
+  // worstImpact(), out here where it can be asked questions.
+  // THE CLOSING SPEED ALONG THE LINE BETWEEN THEM is what bumpCars measures, so the other car has
+  // to be in FRONT. The first draft put it to one side of a car driving +z, where the closing
+  // speed is zero, and concluded that driving into a car a metre away is not a shunt.
+  const me = () => ({ x: 0, z: 0, a: 0, v: 20, vx: 0, vz: 20, body: 'hatch', hp: 100 })
+  const at = (ahead, body = 'hatch') => ({ x: 0, z: ahead, live: true, body, v: 0, vx: 0, vz: 0, a: 0 })
+
+  // nothing in reach is no impact at all
+  eq(worstImpactOf(me(), [{ cars: [at(80)] }]).worst, 0, 'a car 80 m away counted as a shunt')
+
+  // a hit is reported, and a police hit is flagged as one
+  const onTraffic = worstImpactOf(me(), [{ cars: [at(1)] }, { cars: [], police: true }])
+  ok(onTraffic.worst > 0, 'driving into a car a metre away was not a shunt')
+  eq(onTraffic.wasPolice, false, 'hitting a traffic car was recorded as hitting the police')
+  const onPolice = worstImpactOf(me(), [{ cars: [] }, { cars: [at(1)], police: true }])
+  ok(onPolice.worst > 0, 'driving into a police car a metre away was not a shunt')
+  eq(onPolice.wasPolice, true, 'hitting a police car was not recorded as such')
+
+  // AND THE WORST ONE DECIDES. Tested with the other car BEHIND rather than merely further ahead,
+  // because bumpCars resolves as it goes - it moves both cars and bleeds the closing speed - so
+  // two cars in front of you interact: whichever is handled first changes the impact the second
+  // one reports. That is the physics, not a fault, but it makes "a hard hit beats a graze"
+  // untestable with both ahead. A car behind you is touching and not closing, so it scores ~0.
+  const policeAhead = worstImpactOf(me(), [{ cars: [at(-2.6)] }, { cars: [at(0.4)], police: true }])
+  eq(policeAhead.wasPolice, true, 'a hit on the police ahead lost out to a car behind')
+  const trafficAhead = worstImpactOf(me(), [{ cars: [at(0.4)] }, { cars: [at(-2.6)], police: true }])
+  eq(trafficAhead.wasPolice, false, 'a police car behind outweighed the traffic car you drove into')
+
+  // dead cars are not in the way
+  eq(worstImpactOf(me(), [{ cars: [{ ...at(0.2), live: false }] }]).worst, 0,
+     'a recycled car still shunted the player')
+
+  // and main.js has to turn a police shunt into heat
+  const main = codeOf('main.js')
+  ok(/worstWasPolice[\s\S]{0,120}WANTED\.heatPerHit/.test(main),
+     'main.js never adds heatPerHit when the worst hit was a police car')
+  return `graze, slam and miss all told apart; the worst hit decides who you hit`
 })
 
 // ------------------------------------------------------------------------------------- report

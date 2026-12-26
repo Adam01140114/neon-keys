@@ -156,6 +156,9 @@ MUT = [
  ('the watchdog never reports anything', 'src/watch.js', 'const note = k => { fails[k] = (fails[k] || 0) + 1 }', 'const note = k => {}'),
  ('the watchdog stops watching the sea', 'src/watch.js', "if (foot && !g.inCar && surfaceAt(foot.x, foot.z) === 'water') note('the player is standing on water')", 'if (false) note(0)'),
  ('the watchdog never ticks',   'src/watch.js', 'if (since < .1) return', 'if (since < 1e9) return'),
+ ('ramming the police is free again', 'src/main.js', 'if (worstWasPolice && worst > .08) {', 'if (false) {'),
+ ('every shunt counts as hitting the police', 'src/car.js', 'if (hit > worst) { worst = hit; wasPolice = !!police }', 'if (hit > worst) { worst = hit; wasPolice = true }'),
+ ('a dead car still shunts you', 'src/car.js', '      if (!c.live) continue\n      const hit = bumpCars(me, c, true)', '      const hit = bumpCars(me, c, true)'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
