@@ -1,0 +1,131 @@
+// THE HUD, DRAWN AT THE GAME'S OWN RESOLUTION.
+//
+// This is the one part that could easily have been HTML and absolutely must not be. A div with a
+// web font on top of a 426x240 frame is SHARP - it is drawn at the window's real resolution, so
+// its letters have smooth curved edges and sub-pixel spacing while everything behind them is made
+// of hard 2x2 blocks. The mismatch is instant and it makes the game look like a mock-up of itself.
+//
+// So the HUD is a second 2D canvas, exactly 426x240, scaled up by the same CSS rule as the game,
+// with every glyph drawn from a hand-built 3x5 pixel font. Three pixels wide is not a stylistic
+// choice either: at this frame size a five-pixel font would put the money readout across a sixth
+// of the screen.
+//
+// Laid out where the reference puts things: money top-right, wanted stars across the top, minimap
+// bottom-left.
+
+import { TOWN } from './world.js'
+
+// A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
+// characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
+// alphabet nobody uses is an alphabet nobody checked.
+const GLYPH = {
+  '0': [0b111, 0b101, 0b101, 0b101, 0b111], '1': [0b010, 0b110, 0b010, 0b010, 0b111],
+  '2': [0b111, 0b001, 0b111, 0b100, 0b111], '3': [0b111, 0b001, 0b111, 0b001, 0b111],
+  '4': [0b101, 0b101, 0b111, 0b001, 0b001], '5': [0b111, 0b100, 0b111, 0b001, 0b111],
+  '6': [0b111, 0b100, 0b111, 0b101, 0b111], '7': [0b111, 0b001, 0b010, 0b010, 0b010],
+  '8': [0b111, 0b101, 0b111, 0b101, 0b111], '9': [0b111, 0b101, 0b111, 0b001, 0b111],
+  '$': [0b011, 0b110, 0b011, 0b110, 0b010], ',': [0b000, 0b000, 0b000, 0b010, 0b100],
+  ' ': [0, 0, 0, 0, 0],
+  'M': [0b101, 0b111, 0b111, 0b101, 0b101], 'P': [0b111, 0b101, 0b111, 0b100, 0b100],
+  'H': [0b101, 0b101, 0b111, 0b101, 0b101], 'K': [0b101, 0b110, 0b100, 0b110, 0b101],
+  'E': [0b111, 0b100, 0b110, 0b100, 0b111], 'Y': [0b101, 0b101, 0b010, 0b010, 0b010],
+  'S': [0b111, 0b100, 0b111, 0b001, 0b111], 'N': [0b101, 0b111, 0b111, 0b111, 0b101],
+  'O': [0b111, 0b101, 0b101, 0b101, 0b111], 'W': [0b101, 0b101, 0b111, 0b111, 0b101],
+  'A': [0b111, 0b101, 0b111, 0b101, 0b101], 'T': [0b111, 0b010, 0b010, 0b010, 0b010],
+  'D': [0b110, 0b101, 0b101, 0b101, 0b110], 'R': [0b111, 0b101, 0b110, 0b101, 0b101],
+  'I': [0b111, 0b010, 0b010, 0b010, 0b111], 'V': [0b101, 0b101, 0b101, 0b101, 0b010],
+}
+
+export function makeHud() {
+  const c = document.createElement('canvas')
+  c.width = 426; c.height = 240
+  c.id = 'hud'
+  document.body.appendChild(c)
+  const x = c.getContext('2d')
+  x.imageSmoothingEnabled = false
+  return { c, x }
+}
+
+function text(x, s, px, py, col, scale = 1) {
+  x.fillStyle = col
+  let cx = px
+  for (const ch of s.toUpperCase()) {
+    const g = GLYPH[ch]
+    if (g) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++)
+      if (g[r] & (1 << (2 - b))) x.fillRect(cx + b * scale, py + r * scale, scale, scale)
+    cx += 4 * scale
+  }
+  return cx
+}
+export const textWidth = (s, scale = 1) => s.length * 4 * scale - scale
+
+// A star, as a 7x7 bitmap. Drawn rather than stroked because a stroked star at seven pixels is a
+// grey blob - at this size every pixel has to be placed by hand.
+const STAR = [0b0001000, 0b0001000, 0b1111111, 0b0111110, 0b0011100, 0b0110110, 0b0100010]
+function star(x, px, py, lit) {
+  x.fillStyle = lit ? '#f5c83c' : '#2a3042'
+  for (let r = 0; r < 7; r++) for (let b = 0; b < 7; b++)
+    if (STAR[r] & (1 << (6 - b))) x.fillRect(px + b, py + r, 1, 1)
+}
+
+export function drawHud(hud, g) {
+  const { x } = hud
+  x.clearRect(0, 0, 426, 240)
+
+  // ------------------------------------------------------------------- money, top right
+  const money = '$' + g.money.toLocaleString('en-US')
+  const w = textWidth(money, 2)
+  x.fillStyle = 'rgba(12,18,32,.72)'
+  x.fillRect(426 - w - 12, 6, w + 8, 16)
+  text(x, money, 426 - w - 8, 10, '#f5d76e', 2)
+
+  // ------------------------------------------------------------------- wanted stars, top centre
+  // Five, always visible, dark when unlit - so you learn where they are before you ever earn one,
+  // and the gap between 2 and 5 is legible at a glance rather than something you have to count.
+  const n = 5, sw = 9
+  for (let i = 0; i < n; i++) star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)
+
+  // ------------------------------------------------------------------- speed, bottom right
+  const mph = Math.round(Math.abs(g.speed) * 2.23694)
+  const sp = String(mph)
+  text(x, sp, 426 - textWidth(sp, 3) - 26, 214, '#fffdf6', 3)
+  text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226, '#9aa6bd', 1)
+
+  // ------------------------------------------------------------------- minimap, bottom left
+  // THE STREETS COME FROM THE SAME FUNCTION THE WORLD IS BUILT FROM, not from a drawn map: the
+  // minimap asks world.js where the roads are, so it can never disagree with the town. A map that
+  // is maintained separately from the thing it maps is a map that is wrong by the second week.
+  // The minimap sits far enough off the bottom for its LABEL to fit under it. At the first
+  // placement the circle cleared the edge by 8 px and the place name under it was drawn at y 236
+  // of a 240-tall frame - two rows of a five-row font off the screen. A thing's label is part of
+  // the thing when you are laying it out.
+  const R = 31, cx = R + 8, cy = 240 - R - 15, span = 150
+  x.fillStyle = 'rgba(10,16,28,.78)'
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill()
+  x.save(); x.beginPath(); x.arc(cx, cy, R - 1, 0, 7); x.clip()
+  x.fillStyle = '#2f5a52'
+  x.fillRect(cx - R, cy - R, R * 2, R * 2)
+  x.fillStyle = '#6a7384'
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+    const wx = g.x + (i / R) * span, wz = g.z + (j / R) * span
+    const ux = wx / TOWN.pitchX, uz = wz / TOWN.pitchZ
+    const onX = Math.abs(ux - Math.round(ux)) * TOWN.pitchX < TOWN.road / 2
+    const onZ = Math.abs(uz - Math.round(uz)) * TOWN.pitchZ < TOWN.road / 2
+             || Math.abs(wz) < TOWN.highway / 2
+    if (onX || onZ) x.fillRect(cx + i, cy + j, 1, 1)
+  }
+  // you, as an arrow pointing where the car points
+  x.fillStyle = '#f5d76e'
+  const a = g.heading
+  for (let k = -3; k <= 3; k++) {
+    const px = Math.round(cx + Math.sin(a) * k), py = Math.round(cy - Math.cos(a) * k)
+    x.fillRect(px, py, 1, 1)
+  }
+  x.fillRect(Math.round(cx + Math.sin(a) * 3) - 1, Math.round(cy - Math.cos(a) * 3) - 1, 3, 3)
+  x.restore()
+  x.strokeStyle = '#0d1422'; x.lineWidth = 2
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke()
+
+  // the place name, under the minimap, the way the reference labels its districts
+  text(x, g.place, Math.round(cx - textWidth(g.place, 1) / 2), cy + R + 4, '#cdd6e6', 1)
+}

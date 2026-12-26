@@ -10,6 +10,7 @@ import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
+import { makeHud, drawHud } from './hud.js'
 import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
 
 const T = window.THREE
@@ -27,6 +28,12 @@ buildWorld(scene)
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
 const walkers = makeWalkers(scene)
+const hud = makeHud()
+
+// The player's state that the HUD reads. Money and wanted are stubs until step 8 puts police in -
+// the readouts are built now so the layout is settled before anything depends on it.
+const you = { money: 1250, wanted: 0, place: 'NEON KEYS' }
+const PLACES = ['NORTH KEY', 'THE STRIP', 'OLD TOWN', 'SOUTH SHORE', 'MARINA']
 
 // ------------------------------------------------------------------------------------- the car
 // start on the highway, pointing east along the island's spine
@@ -85,12 +92,18 @@ function frame(now) {
   aimAt(cam, me.x + me.vx * .45, me.z + me.vz * .45)
 
   gl.render(scene, cam)
+
+  // the place name comes from where you are, so the town reads as having districts
+  const col = Math.floor((me.x + TOWN.width / 2) / TOWN.pitchX)
+  you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
+  drawHud(hud, { money: you.money, wanted: you.wanted, place: you.place,
+    speed: me.v, x: me.x, z: me.z, heading: me.a })
 }
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers,
+window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
   drive: (secs, input) => {            // for checks: run the model without a browser frame
     const n = Math.round(secs / STEP)

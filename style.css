@@ -14,6 +14,13 @@ html,body{margin:0;height:100%;background:#0b0f1a;overflow:hidden;
   /* letterboxed rather than stretched: the pixels must stay square or they stop reading as pixels */
   object-fit:contain;
 }
+/* The HUD is a SECOND canvas at exactly the game's resolution, scaled by the same rule. An HTML
+   overlay would be drawn at the window's real resolution - smooth curved letters and sub-pixel
+   spacing over a world made of hard blocks - and that mismatch makes a game look like a mock-up
+   of itself. */
+#hud{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated;
+  object-fit:contain}
 #boot{position:absolute;inset:0;display:grid;place-items:center;color:#f5d76e;
   font:700 14px ui-monospace,monospace;letter-spacing:.3em;pointer-events:none;transition:opacity .4s}
 #boot.gone{opacity:0}
