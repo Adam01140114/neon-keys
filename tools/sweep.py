@@ -85,6 +85,12 @@ MUT = [
  ('every car body drives the same', 'src/car.js', 'drive: { power: .87,  topSpeed: .90, grip: 1.06 } },', 'drive: { power: 1,    topSpeed: 1,   grip: 1    } },'),
  ('five stars sends the same car as one', 'src/crime.js', 'export const UNIT_AT = [0, 0, 0, 1, 1, 1]', 'export const UNIT_AT = [0, 0, 0, 0, 0, 0]'),
  ('a building has one floor, always', 'src/world.js', 'const floors = 1 + (n >>> 3) % 3', 'const floors = 1'),
+ ('the shipped tuning is not frozen', 'src/car.js', 'export const BASE_DRIVE = Object.freeze({ ...PLAYER_DRIVE })', 'export const BASE_DRIVE = PLAYER_DRIVE'),
+ ('police drive on your upgrades', 'src/crime.js', 'p.tune = tune', 'p.tune = null'),
+ ('two sprint gates can share a spot', 'src/sprint.js', 'if (!clean.some(q => Math.hypot(q.x - p.x, q.z - p.z) < TOWN.pitchX * .5)) clean.push(p)', 'clean.push(p)'),
+ ('wrecking the car costs nothing', 'src/jobs.js', 'dmgPenalty: 420,', 'dmgPenalty: 0,'),
+ ('every district is the same colour on the map', 'src/world.js', "{ name: 'THE STRIP', map: '#d6568f',", "{ name: 'THE STRIP', map: '#d98b4a',"),
+ ('a returning player is coached again', 'src/coach.js', 'return { at: skip ? COACH.length : 0, since: null, done: !!skip }', 'return { at: 0, since: null, done: false }'),
 ]
 def go(label, path, old, new):
     s = open(path).read()
