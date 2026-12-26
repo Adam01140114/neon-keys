@@ -53,6 +53,23 @@ const GLYPH = {
 export const missingGlyphs = text =>
   [...text.toUpperCase()].filter(c => !(c in GLYPH))
 
+// THE FONT, LENT TO THE WORLD. The neon signs in props.js have been picking a word since step 5
+// and drawing a blank bar, because there was nowhere to get letters from. Now that the alphabet
+// is complete they can have it - and they take the HUD's exact glyphs rather than a second set,
+// so a word on a shopfront and a word on the HUD are made of the same pixels. Two fonts in a game
+// this size is one font too many.
+export function drawTextTo(ctx, s, px, py, col, scale = 1) {
+  ctx.fillStyle = col
+  let cx = px
+  for (const ch of s.toUpperCase()) {
+    const g = GLYPH[ch]
+    if (g) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++)
+      if (g[r] & (1 << (2 - b))) ctx.fillRect(cx + b * scale, py + r * scale, scale, scale)
+    cx += 4 * scale
+  }
+  return cx - px - scale
+}
+
 export function makeHud() {
   const c = document.createElement('canvas')
   c.width = 426; c.height = 240

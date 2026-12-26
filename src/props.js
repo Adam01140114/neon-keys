@@ -13,7 +13,8 @@
 // ground, stretched along the sun's own direction by the thing's height. Hard-edged, free, and it
 // lands exactly on the pixel grid because it is geometry like everything else.
 
-import { mix, pick, PAL } from './pixels.js'
+import { mix, pick, PAL, sheet, tex } from './pixels.js'
+import { drawTextTo } from './hud.js'
 import { TOWN, onRoad } from './world.js'
 
 const T = window.THREE
@@ -115,15 +116,29 @@ const SIGN_COLS = [PAL.neonCyan, PAL.neonPink, PAL.neonAmber, '#7af07a']
 export function neonFor(n, w) {
   const g = new T.Group()
   const col = pick(SIGN_COLS, n)
-  const lit = new T.MeshBasicMaterial({ color: col })
-  // the sign board and the tube on it; the word itself is too small to letter at this scale, so a
-  // bar of lit colour stands in for it, which is exactly what a neon sign is from across a street
-  g.add(Object.assign(new T.Mesh(new T.BoxGeometry(w * .68, 1.0, .22),
-    new T.MeshLambertMaterial({ color: '#232838' })), { name: 'board' }))
-  const bar = new T.Mesh(new T.BoxGeometry(w * .5, .34, .3), lit)
-  bar.position.y = .06
-  g.add(bar)
-  g.word = pick(SIGN_WORDS, n >> 3)
+  const word = pick(SIGN_WORDS, n >> 3)
+
+  // THE SIGN IS A TEXTURE WITH THE WORD ON IT. It used to be a lit bar standing in for lettering,
+  // which was the honest choice while the font had holes in it - but at 5 px/m a 6 m shopfront is
+  // 30 pixels across and a four-letter word at scale 1 is 15, so it fits and it READS. The board
+  // is drawn at the size it will be seen, never scaled up, or the letters blur and the one thing
+  // the sign is for is lost.
+  const px = Math.max(24, Math.round(w * 5))
+  const sh = sheet(px, 11)
+  sh.x.fillStyle = '#121726'
+  sh.x.fillRect(0, 0, px, 11)
+  sh.x.fillStyle = col
+  sh.x.fillRect(0, 0, px, 1)
+  sh.x.fillRect(0, 10, px, 1)
+  const wpx = word.length * 4 - 1
+  drawTextTo(sh.x, word, Math.max(1, Math.round((px - wpx) / 2)), 3, col, 1)
+
+  const board = new T.Mesh(
+    new T.PlaneGeometry(w * .8, w * .8 * 11 / px),
+    new T.MeshBasicMaterial({ map: tex(sh), transparent: false })
+  )
+  g.add(board)
+  g.word = word
   return g
 }
 
