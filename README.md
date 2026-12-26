@@ -175,12 +175,15 @@ earns a star, which brings up DRIVE AWAY FROM WHERE THEY LAST SAW YOU; losing
 the police pays $150; the drop pays DELIVERED +$413 CLEAN BEST. $1,813, with
 the first records written. Watchdog clean throughout.
 
-Soaked for three minutes of continuous driving, which is longer than anything
-else here has run: traffic steady at 22, pedestrians at 26, solids at 3,540 in
-every sample, and the watchdog clean across 5,620 frames. The heap moved
-between 162 and 182 MB and ended 4.3 MB up - fluctuation around collection
-rather than a climb, though three minutes is too short to call a slow leak
-either way.
+Soaked for twelve minutes of continuous driving. Traffic stayed at 22,
+pedestrians at 26 and solids at 3,540 in every one of twelve samples - the
+pools are fixed and nothing accumulates. The watchdog was clean across 13,387
+frames, and the frame rate held to within 7 frames a minute over the whole run.
+
+The heap started at 166 MB and ended at 166 MB, wandering between 160 and 193
+on the way. Averaged, the first six minutes sit at 174.3 and the last six at
+177.0 - a drift of 2.7 MB, which is 8% of the swing the garbage collector makes
+anyway. That is as close to "no leak" as a twelve-minute sample can say.
 
 ## Checking it
 
