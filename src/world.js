@@ -77,26 +77,78 @@ function building(n, w, d) {
   const h = 2.9 + floors * 1.9
   const wall = pick(WALL, n)
   const roof = pick(ROOF, n >> 5)
+  const kind = (n >> 17) % 5          // what sort of building it is
 
   g.add(at(box(w, h, d, wall), 0, h / 2, 0))
-  // the roof: a flat cap, slightly overhanging, in a tile colour. Seen from this camera a roof is
-  // a third of a building's area, so it carries a third of its colour.
-  g.add(at(box(w + .5, .45, d + .5, roof), 0, h + .2, 0))
-  // a set-back upper storey on about half of them
+
+  // THE ROOF IS A THIRD OF WHAT YOU SEE from this camera, so it carries a third of the character.
+  // Flat with a parapet, or pitched - and a town with only one of them reads as a housing estate.
+  if ((n >> 9) % 3 === 0) {
+    // pitched: two slabs leaning at each other. Three boxes is the cheapest ridge that reads.
+    const rh = 1.1 + (n >> 13) % 2 * .5
+    for (const sgn of [-1, 1]) {
+      const sl = at(box(w + .5, .4, d * .56, roof), 0, h + rh * .5, sgn * d * .26)
+      sl.rotation.x = sgn * .5
+      g.add(sl)
+    }
+    g.add(at(box(w + .6, .3, .4, roof), 0, h + rh, 0))
+  } else {
+    g.add(at(box(w + .5, .4, d + .5, roof), 0, h + .2, 0))
+    // a parapet, so a flat roof has an edge rather than being a lid
+    for (const [ox, oz, bw, bd] of [[0, d / 2, w + .5, .3], [0, -d / 2, w + .5, .3],
+                                    [w / 2, 0, .3, d + .5], [-w / 2, 0, .3, d + .5]])
+      g.add(at(box(bw, .55, bd, wall), ox, h + .6, oz))
+    // what lives on a flat roof: a tank, a vent, an aircon box - the things that stop every roof
+    // in the town being the same rectangle of tile
+    const stuff = (n >> 21) % 4
+    if (stuff === 0) g.add(at(box(1.3, 1.1, 1.3, '#8f98a6'), w * .22, h + 1.0, d * .18))
+    else if (stuff === 1) { g.add(at(box(1.6, .8, 1.0, '#9aa3b0'), -w * .2, h + .85, 0)); g.add(at(box(.3, .7, .3, '#6d7684'), -w * .2, h + 1.5, 0)) }
+    else if (stuff === 2) g.add(at(box(.5, 1.6, .5, '#b4593f'), w * .3, h + 1.2, -d * .2))
+  }
+
   if ((n >> 11) & 1) {
     const uh = 2.4
     g.add(at(box(w * .6, uh, d * .6, wall), 0, h + uh / 2 + .4, 0))
     g.add(at(box(w * .6 + .4, .4, d * .6 + .4, roof), 0, h + uh + .55, 0))
   }
-  // A THIN band of trim at the ground floor - the shop front. The first version was 0.9 m tall
-  // and the full width, and at this camera angle that is not a detail, it is a white plinth the
-  // building stands on. A quarter of a metre reads as a line, which is what trim is.
+
   g.add(at(box(w + .1, .25, d + .1, TRIM), 0, 2.55, 0))
-  // windows: a dark slab proud of the front face. One per floor, full width - at 8 px/m a single
-  // window would be two pixels, so the only readable window is a strip.
+
   for (let f = 0; f < floors; f++) {
     const y = 3.1 + f * 1.9
     g.add(at(box(w * .78, .9, d + .2, '#3c5878'), 0, y, 0))
+  }
+
+  // THE GROUND FLOOR IS WHERE A BUILDING SAYS WHAT IT IS, and it is the part nearest the camera.
+  // A shop gets a glass front and a striped awning; a house gets a door and a stoop; a block gets
+  // neither. In the reference's street frames it is the awnings and the shopfronts that carry the
+  // whole row - a town of plain stucco boxes is a model of a town.
+  if (kind === 0 || kind === 1) {
+    // SHOP: dark glass across the front, a door, and an awning over it
+    g.add(at(box(w * .82, 1.5, .12, '#2b4a66'), 0, 1.6, d / 2 + .06))
+    g.add(at(box(.7, 1.9, .14, pick(['#8a4a3a', '#3a5a8a', '#2f6b4a'], n >> 7)), w * .3, 1.0, d / 2 + .07))
+    const aw = pick(['#d8484a', '#e8973a', '#2f7fd8', '#4aa35c'], n >> 19)
+    const awn = at(box(w * .9, .16, 1.5, aw), 0, 2.9, d / 2 + .55)
+    awn.rotation.x = -.26
+    g.add(awn)
+    // the stripes: three thin bars in off-white across the awning, which is what makes it an
+    // awning rather than a coloured plank
+    for (let i = -1; i <= 1; i++) {
+      const st = at(box(w * .12, .18, 1.5, '#f2ece0'), i * w * .28, 2.9, d / 2 + .55)
+      st.rotation.x = -.26
+      g.add(st)
+    }
+  } else if (kind === 2) {
+    // HOUSE: a door, two steps, and a porch light
+    g.add(at(box(.85, 2.0, .14, '#6b4a33'), 0, 1.0, d / 2 + .07))
+    g.add(at(box(1.6, .2, .7, '#c8c2b4'), 0, .1, d / 2 + .35))
+    g.add(at(box(1.3, .2, .5, '#c8c2b4'), 0, .3, d / 2 + .25))
+    g.add(at(box(.22, .3, .22, '#f3e2a8'), .8, 2.2, d / 2 + .1))
+  } else if (kind === 3) {
+    // GARAGE or depot: one big shutter door
+    g.add(at(box(w * .55, 2.3, .14, '#8d949e'), 0, 1.15, d / 2 + .07))
+    for (let i = 0; i < 4; i++)
+      g.add(at(box(w * .55, .08, .16, '#6f767f'), 0, .5 + i * .55, d / 2 + .08))
   }
   return g
 }
@@ -210,23 +262,33 @@ export function buildWorld(scene) {
         const along = t * (b - 4)
         const w = (b - 4) / per - 1.6, d = 9 + (n >> 7) % 5
         const off = b / 2 - d / 2 - 1
+        // A SHOPFRONT HAS TO FACE THE STREET. The building model puts its glass, door and awning
+        // on its +z face, so the rotation is not "which axis is this side on" - it is which way
+        // is OUT of the block. The first version used the same angle for both the east and west
+        // rows, which turned half the shops to face the yard: awnings over an empty lawn, and a
+        // blank stucco wall presented to everyone driving past. Invisible from inside the block,
+        // which is exactly where I happened to be looking.
         let x = bx, z = bz, rot = 0
-        if (side === 0) { x += along; z -= off }
-        else if (side === 1) { x += along; z += off }
-        else if (side === 2) { x -= off; z += along; rot = Math.PI / 2 }
-        else { x += off; z += along; rot = Math.PI / 2 }
-        const g = building(n, rot ? d : w, rot ? w : d)
+        if (side === 0) { x += along; z -= off; rot = Math.PI }        // north row faces -z
+        else if (side === 1) { x += along; z += off; rot = 0 }         // south row faces +z
+        else if (side === 2) { x -= off; z += along; rot = -Math.PI / 2 } // west row faces -x
+        else { x += off; z += along; rot = Math.PI / 2 }               // east row faces +x
+        // `rot` is now an angle rather than a flag, so "is this turned onto the other axis" has
+        // to ask about a quarter turn rather than about truthiness - Math.PI is truthy and does
+        // NOT swap width for depth.
+        const turned = Math.abs(Math.abs(rot) - Math.PI / 2) < .01
+        const g = building(n, turned ? d : w, turned ? w : d)
         g.position.set(x, 0, z)
         scene.add(g)
-        addSolid(x, z, rot ? d : w, rot ? w : d)
+        addSolid(x, z, turned ? d : w, turned ? w : d)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
         // every shop is lit is a strip; a town where none is, is a housing estate.
         if (n % 4 === 1) {
-          const sw = rot ? d : w
+          const sw = turned ? d : w
           const sg = neonFor(n >> 2, sw)
           const outX = side === 2 ? -1 : side === 3 ? 1 : 0
           const outZ = side === 0 ? -1 : side === 1 ? 1 : 0
-          const dep = (rot ? w : d) / 2 + .2
+          const dep = (turned ? w : d) / 2 + .2
           sg.position.set(x + outX * dep, 4.1, z + outZ * dep)
           sg.rotation.y = rot
           scene.add(sg)
