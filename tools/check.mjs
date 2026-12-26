@@ -211,8 +211,15 @@ check('every word the HUD can print is drawable', () => {
     // words, so a new one with a character the font lacks would never be measured. Anything in
     // main.js or hud.js that is all capitals, digits and punctuation is something the game is
     // about to draw.
-    ...[...codeOf('main.js').matchAll(/'([A-Z][A-Z0-9 .,:!?+\-$\/]{2,})'/g)].map(m => m[1]),
-    ...[...codeOf('hud.js').matchAll(/'([A-Z][A-Z0-9 .,:!?+\-$\/]{2,})'/g)].map(m => m[1]),
+    // THE STRINGS THE PIXEL FONT DRAWS, and only those. Two false starts here. First the pattern
+    // spelled out which characters a banner might contain - [A-Z0-9 .,:!?+-$/] - so a word
+    // containing the very thing it was looking for simply fell out of the list: an ampersand in
+    // IN THE DRINK left it reporting 76 words, all drawable. Then any capitalised string, which
+    // swept up the garage menu - 'LOCK-UP  \u25a0' - and reported two missing glyphs for squares
+    // the pixel font has never been asked to draw. That menu is DOM text in the browser's own
+    // font. There are two text systems in this game and a check about one must not eat the other.
+    ...[...codeOf('main.js').matchAll(/say = \{ text: '([^']+)'/g)].map(m => m[1]),
+    ...[...codeOf('hud.js').matchAll(/text\(x, '([^']+)'/g)].map(m => m[1]),
   ]
   const bad = []
   for (const w of words) {
