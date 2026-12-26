@@ -1267,6 +1267,44 @@ check('traffic keeps its distance', () => {
   return `${pairs} same-lane pairs watched, closest approach ${worst.toFixed(1)} m`
 })
 
+check('nothing in the town stands inside anything else', () => {
+  // THE THIRD PLACE, FOUND BY LOOKING FOR IT. Traffic was fixed first; the moment it was, the
+  // only honest question was whether people and police did the same thing - and they did, worse.
+  // 236 moments with two pedestrians inside each other and 1,183 with two police cars, both
+  // touching 0.00 m, in a build that had been called finished. One `separate` now serves all
+  // three, so there is no second copy to go stale. This asserts all three at once, on purpose.
+  const player = { x: 0, z: 0, v: 0 }
+  const cars = lifeMod.makeTraffic({ add() {} })
+  const people = lifeMod.makeWalkers({ add() {} })
+  const cops = crime.makePolice({ add() {} }, 6)
+  const g = { wanted: 4, peak: 4, cool: 0, police: cops, player, seenAt: { x: 0, z: 0 }, money: 0, t: 0 }
+  const worst = { traffic: Infinity, people: Infinity, police: Infinity }
+  const bad = { traffic: 0, people: 0, police: 0 }
+  const look = (list, key, gapOf) => {
+    const live = list.filter(o => o.live)
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j]
+      if (key === 'traffic' && a.dir !== b.dir) continue
+      const d = Math.hypot(a.x - b.x, a.z - b.z)
+      if (d > 30) continue
+      worst[key] = Math.min(worst[key], d)
+      if (d < gapOf(a, b) - .02) bad[key]++
+    }
+  }
+  const carGap = (a, b) => car.bumpRadius(a.body) + car.bumpRadius(b.body)
+  for (let t = 0; t < 900; t++) {
+    lifeMod.stepTraffic(cars, player, 1 / 60, t * 0.013)
+    lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017, [])
+    g.t = t / 60; crime.stepWanted(g, 1 / 60); crime.stepPolice(g, 1 / 60, t / 60)
+    look(cars, 'traffic', () => 3.4)
+    look(people, 'people', () => lifeMod.WALKERS.apart)
+    look(cops, 'police', carGap)
+  }
+  for (const k of ['traffic', 'people', 'police'])
+    eq(bad[k], 0, `${bad[k]} moments with two ${k} inside each other, closest ${worst[k].toFixed(2)} m`)
+  return `closest approach - traffic ${worst.traffic.toFixed(1)} m, people ${worst.people.toFixed(2)} m, police ${worst.police.toFixed(2)} m`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

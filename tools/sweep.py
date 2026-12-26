@@ -9,8 +9,21 @@
 # Every line below must say "caught". A SURVIVED line is a hole in the suite, not a bug in the
 # game: the game is fine, and nothing would have told you if it were not. Add a mutation whenever
 # you add a system, and write the check by breaking the thing FIRST.
-import subprocess, os
+import subprocess, os, sys
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# THIS SCRIPT RESTORES EACH FILE WITH `git checkout --`, WHICH MEANS IT DESTROYS UNCOMMITTED WORK
+# IN src/. It did exactly that once: a finished traffic fix was wiped by the first mutation, every
+# check after it failed for that reason rather than because the mutation was caught, the run
+# reported a cheerful 23 of 23, and the commit that followed contained no fix at all. So it now
+# refuses to start unless src/ is clean. Commit first - that is the whole point of the tool.
+dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'src'],
+                       capture_output=True, text=True).stdout.strip()
+if dirty:
+    print('src/ has uncommitted changes, and this script would throw them away:\n')
+    print('\n'.join('  ' + l for l in dirty.split('\n')))
+    print('\nCommit or stash them first, then run the sweep.')
+    sys.exit(2)
 MUT = [
  ('the player cannot steer',        'src/car.js',    'c.a +=',                        'c.a += 0 *'),
  ('the throttle does nothing',      'src/car.js',    'if (gas) c.v += DRIVE.power',   'if (gas) c.v += 0 * DRIVE.power'),

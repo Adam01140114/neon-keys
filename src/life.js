@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt } from './world.js'
-import { buildCar, PAINT, CAR, bumpRadius, BODIES } from './car.js'
+import { buildCar, PAINT, CAR, bumpRadius, BODIES, separate } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
 
@@ -23,9 +23,10 @@ export const TRAFFIC = {
   near: 120,          // born within this of the player
   far: 165,           // recycled past it - comfortably outside the 85 m frame either way
   speed: [7, 13],     // m/s: a town speed, not a chase speed
-  gap: 9,             // how close a car will get to the one ahead before lifting off
+  gap: 12,            // how close a car will get to the one ahead before lifting off
+  stop: 6,            // and where it stops rather than creeping the last few metres in
 }
-export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9] }
+export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9], apart: .9 }
 
 // The grid lines a car can drive along. Asking for the nearest one is how a car finds its lane and
 // how it knows where the next junction is.
@@ -109,7 +110,7 @@ export function makeWalkers(scene) {
 }
 
 // Put a car on a road near the player but out of shot, pointing somewhere sensible.
-function placeCar(c, px, pz, seed) {
+function placeCar(c, px, pz, seed, others) {
   const n = mix(seed, c.id, 41)
   // THE RING HAS TO START JUST OUTSIDE THE FRAME, NOT MILES OUTSIDE IT. The first version was
   // 0.72 to 0.99 of `near` - 86 to 119 m - and the frame is 85 by 48, so a car was always born
@@ -145,6 +146,11 @@ function placeCar(c, px, pz, seed) {
   // is the difference between the last street and the water. Checking before the snap and not
   // after left 173 of 14,516 placements standing in the sea; this is the other 1.2%.
   if (surfaceAt(c.x, c.z) === 'water') return
+  // AND NOT ON TOP OF SOMEBODY ELSE. The ring and the lane snap can land a new car exactly where
+  // a live one is, and the following logic only ever looks AHEAD, so the pair sit inside each
+  // other until one is recycled. Leaving the car dead costs one frame, like the water case above.
+  if (others && others.some(o => o !== c && o.live
+      && Math.hypot(o.x - c.x, o.z - c.z) < TRAFFIC.stop)) return
   c.v = c.want = TRAFFIC.speed[0] + ((n >>> 11) % 100) / 100 * (TRAFFIC.speed[1] - TRAFFIC.speed[0])
   c.live = true
   c.g.visible = true
@@ -153,7 +159,7 @@ function placeCar(c, px, pz, seed) {
 export function stepTraffic(cars, player, dt, t) {
   const px = player.x, pz = player.z
   for (const c of cars) {
-    if (!c.live) { placeCar(c, px, pz, Math.floor(t * 7) + c.id); continue }
+    if (!c.live) { placeCar(c, px, pz, Math.floor(t * 7) + c.id, cars); continue }
 
     // AT A JUNCTION, DECIDE. A car reaches a junction when it crosses the perpendicular grid line;
     // most carry straight on, because a town where every car turns at every corner reads as chaos.
@@ -163,11 +169,18 @@ export function stepTraffic(cars, player, dt, t) {
     if (Math.abs(ahead - here) < 2.2) {
       const n = mix(Math.round(c.x), Math.round(c.z), c.id)
       if (n % 100 < 34) {
+        const was = c.dir, wx = c.x, wz = c.z
         c.dir = (c.dir + (n & 1 ? 1 : 3)) % 4
         // land exactly in the new lane, or the car drifts a little further off centre at every turn
         const [ox, oz] = laneOffset(c.dir)
         if (DIRV[c.dir][0]) c.z = nearestZ(c.z) + oz
         else c.x = nearestX(c.x) + ox
+        // AND DO NOT TURN INTO SOMEBODY. The car in front is watched every frame, but a car that
+        // snaps into a new lane arrives BESIDE whatever is already there, which no amount of
+        // looking ahead will catch. If the new lane is taken right here, carry straight on.
+        const taken = cars.some(o => o !== c && o.live && o.dir === c.dir
+          && Math.hypot(o.x - c.x, o.z - c.z) < TRAFFIC.stop)
+        if (taken) { c.dir = was; c.x = wx; c.z = wz }
       }
     }
 
@@ -179,7 +192,14 @@ export function stepTraffic(cars, player, dt, t) {
       if (o === c || !o.live) continue
       const rx = o.x - c.x, rz = o.z - c.z
       const along = rx * fx + rz * fz, side = Math.abs(rx * fz - rz * fx)
-      if (along > 0 && along < TRAFFIC.gap && side < 2.4) block = Math.max(block, 1 - along / TRAFFIC.gap)
+      // A BRAKE THAT ONLY REACHES FULL AT ZERO DISTANCE IS NOT A BRAKE. This was
+      // 1 - along / TRAFFIC.gap, which is still 0.89 at one metre - so a car following a slower
+      // one crept forward for ever and ended up inside it. Measured over fifteen seconds:
+      // 1,272 moments with two cars in the same lane overlapping, the worst 0.34 m apart.
+      // Lift-off now starts at `gap` and is fully on at `stop`, far enough back that the car has
+      // actually come to rest before it arrives.
+      if (along > 0 && along < TRAFFIC.gap && side < 2.4)
+        block = Math.max(block, Math.min(1, (TRAFFIC.gap - along) / (TRAFFIC.gap - TRAFFIC.stop)))
     }
     const rx = px - c.x, rz = pz - c.z
     const along = rx * fx + rz * fz, side = Math.abs(rx * fz - rz * fx)
@@ -303,10 +323,7 @@ export function stepWalkers(ws, player, dt, t, cars) {
       // used to abandon it: a person standing exactly on a car's centre has no direction to be
       // pushed in, so the code skipped them and they stayed there. Any direction will do - what
       // matters is that they end up outside the car.
-      const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0
-      const push = shove - d
-      w.x += ux * push
-      w.z += uz * push
+      separate(w, c, shove)
       if (Math.abs(c.v || 0) > 3 && w.flee <= 0) { w.flee = 1.6; w.fa = Math.atan2(dx, dz) }
     }
     if (wallFn) {
@@ -325,4 +342,21 @@ export function stepWalkers(ws, player, dt, t, cars) {
     if (surfaceAt(w.x, w.z) === 'water') { w.live = false; w.g.visible = false; continue }
     if (Math.hypot(w.x - px, w.z - pz) > WALKERS.far) { w.live = false; w.g.visible = false }
   }
+
+  // AND OUT OF EACH OTHER, AFTER EVERYBODY HAS MOVED. People used to walk straight through one
+  // another - 236 moments in fifteen seconds with two of them inside each other, the worst pair
+  // exactly 0.00 m apart. Doing it inside the loop above is not enough, because parting from one
+  // person can push you into a third, so it is two passes here, the same as the police.
+  //
+  // The wall push runs again afterwards, so nobody is shoved into a building by a neighbour.
+  for (let pass = 0; pass < 2; pass++)
+    for (const w of ws) {
+      if (!w.live) continue
+      for (const o of ws) {
+        if (o === w || !o.live) continue
+        separate(w, o, WALKERS.apart)
+      }
+      if (wallFn) { const push = wallFn(w.x, w.z, .4); if (push) { w.x += push[0]; w.z += push[1] } }
+    }
+  for (const w of ws) if (w.live) w.g.position.set(w.x, 0, w.z)
 }
