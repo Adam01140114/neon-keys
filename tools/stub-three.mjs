@@ -129,3 +129,42 @@ export function installBrowser() {
     getItem: () => null, setItem() {}, removeItem() {},
   }
 }
+
+// ---------------------------------------------------------------- a WebAudio stub, deliberately thin
+// audio.js was "the one subsystem this suite cannot run" for the whole project, so the engine note
+// tracking the throttle and the siren swelling as the police close were checked by hand in a
+// browser or not at all. The surface audio.js actually touches is small: three node types, four
+// AudioParam methods, and a clock.
+//
+// WHAT THIS DOES NOT MODEL, and no check here may pretend otherwise: setTargetAtTime schedules an
+// exponential approach, and this applies the TARGET at once. So it can answer "does the engine ask
+// for a higher note when you open the throttle" and cannot answer "how long does it take to get
+// there". Anything about ramp shape or timing still needs a browser.
+class StubParam {
+  constructor(v) { this.value = v; this.calls = [] }
+  setTargetAtTime(target, t, tau) { this.calls.push(['target', target, t, tau]); this.value = target; return this }
+  setValueAtTime(v, t) { this.calls.push(['set', v, t]); this.value = v; return this }
+  linearRampToValueAtTime(v, t) { this.calls.push(['ramp', v, t]); this.value = v; return this }
+  exponentialRampToValueAtTime(v, t) { this.calls.push(['exp', v, t]); this.value = v; return this }
+  cancelScheduledValues() { return this }
+}
+const stubNode = extra => ({ connect() { return this }, disconnect() {}, start() {}, stop() {}, ...extra })
+export class StubAudioContext {
+  constructor() { this.state = 'running'; this.sampleRate = 48000; this.currentTime = 0; this.destination = stubNode({}) }
+  createGain() { return stubNode({ gain: new StubParam(1) }) }
+  createOscillator() { return stubNode({ frequency: new StubParam(440), detune: new StubParam(0), type: 'sine' }) }
+  createBiquadFilter() { return stubNode({ frequency: new StubParam(350), Q: new StubParam(1), type: 'lowpass' }) }
+  createBufferSource() { return stubNode({ buffer: null, loop: false, playbackRate: new StubParam(1) }) }
+  createBuffer(c, len, rate) { return { length: len, sampleRate: rate, getChannelData: () => new Float32Array(len) } }
+  createStereoPanner() { return stubNode({ pan: new StubParam(0) }) }
+  resume() { this.state = 'running'; return Promise.resolve() }
+}
+// audio.js reads `window.AudioContext`, and installBrowser's window is its own object - setting
+// this on globalThis alone leaves ctx undefined and every reading null, which looks exactly like
+// an audio module that does nothing. Both, then.
+export const installAudio = () => {
+  for (const scope of [globalThis, globalThis.window].filter(Boolean)) {
+    scope.AudioContext = StubAudioContext
+    scope.webkitAudioContext = StubAudioContext
+  }
+}

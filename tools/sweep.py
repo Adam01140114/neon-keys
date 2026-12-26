@@ -192,6 +192,9 @@ MUT = [
  ('a steering half loses its side', 'index.html', '<div class="half" data-side="r"></div>', '<div class="half"></div>'),
  ('nothing binds the thumbs any more', 'src/main.js', '    h.onpointerdown = e => {', '    h.onpointerdownDISABLED = e => {'),
  ('a held thumb is never released', 'src/main.js', 'h.onpointerup = h.onpointercancel', 'h.onpointerupX = h.onpointercancelX'),
+ ('the engine note stops tracking the revs', 'src/audio.js', 'const hz = 42 + rev * 150', 'const hz = 42 + rev * 0'),
+ ('the engine plays on while you walk', 'src/audio.js', 'engGain.gain.setTargetAtTime(inCar ? (.10 + rev * .16) : 0, t, .1)', 'engGain.gain.setTargetAtTime(.10 + rev * .16, t, .1)'),
+ ('the siren ignores how close they are', 'src/audio.js', 'const close = nearest == null ? 0 : Math.max(0, 1 - nearest / 70)', 'const close = nearest == null ? 0 : 0.5'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

@@ -57,6 +57,7 @@ const skyMod = await import('../src/sky.js')
 const rec = await import('../src/records.js')
 const stub = await import('./stub-three.mjs')
 const saveMod = await import('../src/save.js')
+const audioMod = await import('../src/audio.js')
 
 // a car that fills whatever the shop happens to be asking for
 const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
@@ -1810,9 +1811,10 @@ check('you can drive from anywhere to anywhere, and out of anywhere', () => {
 })
 
 check('every sound the game asks for is one the audio module makes', () => {
-  // THE ONE SUBSYSTEM THIS SUITE CANNOT RUN. There is no WebAudio in the stub, so nothing here
-  // can hear anything - which is why audio.js went the whole project without being verified at
-  // all. It was finally checked in a browser: 30 oscillators started, the context running at
+  // THE ONE SUBSYSTEM THIS SUITE COULD NOT RUN - past tense now. There is a thin WebAudio stub in
+  // stub-three.mjs, and "the engine note follows the throttle" drives audio.js headlessly. What
+  // that stub cannot model is time: it applies the target of setTargetAtTime at once, so ramp
+  // shape and timing are still browser work. This check and that one do different jobs. It was finally checked in a browser: 30 oscillators started, the context running at
   // 48 kHz, the engine note moving from 42 Hz idle to 104 Hz under throttle with its filter
   // opening 301 -> 1343, and the siren arriving at 818 Hz only once the police are out.
   //
@@ -3060,6 +3062,45 @@ check('the screen is wired to the thumbs', () => {
   ok(/TC\.l = /.test(main) && /TC\.r = /.test(main), 'the halves no longer set TC.l and TC.r')
   ok(/thumbDrive\(i, TC\)/.test(main), 'the flags the halves set are not the ones handed to thumbDrive')
   return 'two halves, bound by pointerdown, setting the flags thumbDrive reads'
+})
+
+// THE SUBSYSTEM THIS SUITE COULD NOT RUN, until now. audio.js went the whole project with no
+// automated check at all, because there is no WebAudio in node - so the engine note tracking the
+// throttle and the siren swelling as the police close were verified by hand in a browser, twice,
+// and would have stayed broken silently between those two occasions.
+//
+// The stub models the TARGET of setTargetAtTime, applied at once, not the exponential approach.
+// So this can ask what the engine asks FOR and cannot ask how long it takes to get there. Ramp
+// shape and timing still need a browser; everything below is steady state on purpose.
+check('the engine note follows the throttle', () => {
+  stub.installAudio()
+  const a = audioMod.makeAudio()
+  a.start()
+  const at = rev => { a.drive(rev, true, true, 1 / 60); return a.state() }
+  const idle = at(0), half = at(.5), full = at(1)
+  ok(idle && idle.running, 'the audio context never came up')
+  // pitch, filter and loudness all rise with the revs - and by the amounts the code says
+  ok(half.engineHz > idle.engineHz && full.engineHz > half.engineHz,
+     `the engine note does not rise with the revs: ${idle.engineHz} -> ${half.engineHz} -> ${full.engineHz}`)
+  ok(full.filterHz > idle.filterHz * 3,
+     `the filter barely opens under throttle: ${idle.filterHz} -> ${full.filterHz}`)
+  ok(full.engineGain > idle.engineGain, 'the engine does not get louder under throttle')
+  // on foot there is no engine at all, however hard the car behind you is revving
+  const onFoot = (a.drive(1, true, false, 1 / 60), a.state())
+  eq(onFoot.engineGain, 0, 'the engine is still audible while you are walking')
+  // the siren rises as the nearest police car closes, and is silent with none about
+  a.police(null, 1 / 60); const noChase = a.state()
+  a.police(60, 1 / 60);   const far = a.state()
+  a.police(5, 1 / 60);    const near = a.state()
+  eq(noChase.sirenGain, 0, 'a siren is sounding with no police anywhere')
+  ok(near.sirenGain > far.sirenGain,
+     `the siren does not get louder as they close: ${far.sirenGain} at 60 m, ${near.sirenGain} at 5 m`)
+  // and mute silences the lot
+  a.mute(true); const muted = a.state()
+  eq(muted.master, 0, 'muting does not silence the master')
+  a.mute(false)
+  ok(a.state().master > 0, 'unmuting does not bring the sound back')
+  return `42 to ${full.engineHz} Hz, filter to ${full.filterHz}, siren ${far.sirenGain} -> ${near.sirenGain}`
 })
 
 const w = Math.max(...out.map(o => o[1].length))
