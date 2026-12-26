@@ -2420,6 +2420,77 @@ check('the colour names are written out once', () => {
   return `${names.length} colour names, written out once, in jobs.js`
 })
 
+check('the HUD draws what the game is actually doing', () => {
+  // NINETY-TWO CHECKS AND ONE MUTATION AGAINST hud.js. Found by counting the sweep by file: the
+  // thing the player looks at every single frame had almost no coverage at all, and four
+  // regressions walked straight through - the money running off the right edge, the speed pinned
+  // at zero, every wanted star drawn as earned, and the sprint clock losing its decimal.
+  //
+  // The stub's canvas records its fills, so the HUD can be drawn and then read back.
+  const hudObj = hud.makeHud()
+  const base = {
+    x: 0, z: 0, money: 1234, wanted: 0, t: 1, speed: 0, say: null, sayLeft: 0,
+    order: null, orderHot: false, sprint: null, records: {}, peak: 0,
+    clock: null, coach: null, hour: 12, touch: false, place: 'OLD TOWN',
+    // heading, because the minimap draws the player as an arrow pointing where the car points -
+    // leave it out and seven pixels go to Math.sin(undefined) and are silently dropped by the
+    // canvas. The game passes it; an incomplete harness is not a bug in the HUD.
+    heading: 0, districts: world.DISTRICTS,
+  }
+  const draw = extra => {
+    stub.forgetFills()
+    hud.drawHud(hudObj, { ...base, ...extra })
+    // EVERY fill, not just the 1x1 ones. The font draws at a scale: the money is scale 2, so its
+    // marks are 2x2, and filtering to 1x1 left only the minimap - 3,272 pixels that do not change
+    // with the money, which is how "$9,999,999 drew 3272 marks and $9 drew 3272" happened.
+    return stub.drawnFills()
+  }
+  const marks = f => f.length
+  const rightmost = f => f.reduce((m, p) => Math.max(m, p.x), 0)
+  // nothing should ever be drawn at a coordinate that is not a number: a canvas silently ignores
+  // those, so the symptom is a missing arrow or a missing digit rather than an error
+  const offScale = f => f.filter(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))
+
+  // the money readout stays inside a 426-pixel frame, and grows with the number
+  const poor = draw({ money: 9 })
+  const rich = draw({ money: 9999999 })
+  eq(offScale(rich).length, 0, `${offScale(rich).length} HUD pixels are drawn at a coordinate that is not a number`)
+  ok(rightmost(rich) <= 426, `the money readout reaches x=${rightmost(rich)} on a 426 pixel frame`)
+  ok(marks(rich) > marks(poor), `$9,999,999 drew ${marks(rich)} marks and $9 drew ${marks(poor)}`)
+
+  // the speed readout answers to the speed
+  const still = draw({ speed: 0 })
+  const fast = draw({ speed: 30 })
+  ok(marks(fast) !== marks(still), 'the speed readout draws the same at 0 and at 30 m/s')
+
+  // THE WANTED STARS, BY COLOUR RATHER THAN BY COUNT. A star is drawn whether it is earned or
+  // not - lit gold, unlit the colour of the bar behind it - so the number of marks never moves
+  // and counting them says "five stars drew 3336 and none drew 3336". What changes is how many
+  // are gold.
+  const GOLD = '#f5c83c'
+  const gold = f => f.filter(p => p.c === GOLD).length
+  const clean = draw({ wanted: 0 })
+  const twoStars = draw({ wanted: 2 })
+  const hot = draw({ wanted: 5 })
+  eq(gold(clean), 0, `${gold(clean)} gold star pixels at no stars at all`)
+  ok(gold(hot) > 50, `only ${gold(hot)} gold pixels at five stars`)
+  ok(gold(twoStars) > 0 && gold(twoStars) < gold(hot),
+     `two stars drew ${gold(twoStars)} gold pixels, five drew ${gold(hot)}`)
+  // and a star is always THERE, earned or not, so the row does not jump about
+  eq(marks(clean), marks(hot), 'the star row changes width with the wanted level')
+
+  // and the sprint clock keeps its tenths, which is the only number read in a hurry
+  // TWO TIMES THAT DIFFER ONLY IN THE TENTHS. The first draft compared 9.9 with 9.0, which have
+  // the same number of characters and - as it turns out - the same number of lit pixels, so it
+  // failed on correct code. 9.1 and 9.4 are the same length too, but their last glyph differs,
+  // so the PATTERN differs; round the clock to whole seconds and both become "9".
+  const shape = f => f.map(p => `${p.x},${p.y},${p.c}`).sort().join('|')
+  const t1 = draw({ clock: 9.1 })
+  const t4 = draw({ clock: 9.4 })
+  ok(shape(t1) !== shape(t4), 'the sprint clock draws 9.1 and 9.4 identically - it has lost its tenths')
+  return `money ${marks(poor)}->${marks(rich)} marks, stars ${marks(clean)}->${marks(hot)}, clock keeps its tenths`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

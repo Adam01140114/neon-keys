@@ -104,7 +104,11 @@ const ctx2d = new Proxy(ctx2dState, {
   },
   set: (t, k, v) => { t[k] = v; return true },
 })
-export const drawnFills = () => ctx2dState._fills
+// A COPY, not the live array. It used to hand back ctx2dState._fills itself, and forgetFills()
+// empties that same array - so two readings taken either side of a redraw were the same object,
+// and a check comparing them was comparing a thing with itself. It read as "$9,999,999 drew 3272
+// marks and $9 drew 3272", which looks exactly like a HUD that ignores the money.
+export const drawnFills = () => ctx2dState._fills.slice()
 export const forgetFills = () => ctx2dState._reset()
 const fakeCanvas = { width: 1, height: 1, getContext: () => ctx2d, style: {} }
 
