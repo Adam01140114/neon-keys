@@ -335,6 +335,7 @@ function frame(now) {
     clock: G.sprint ? sprintLeft(G, now) : null,
     gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
     say: G.say && G.say.until > now ? G.say.text : null,
+    cops: police.filter(p => p.live), t: now,
     sayLeft: G.say ? G.say.until - now : 0,
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })
 }

@@ -147,6 +147,19 @@ export function drawHud(hud, g) {
     if (Math.hypot(gi, gj) < R - 2) { x.fillStyle = '#ff4d8d'; x.fillRect(cx + gi - 1, cy + gj - 1, 3, 3) }
   }
 
+  // THE POLICE, as red dots. A chase in which you cannot tell whether they are behind you or
+  // across the block is a chase you survive by luck. The minimap already knows where the streets
+  // are; this is the one other thing worth putting on it, and only the one - a map that shows
+  // every car shows nothing.
+  if (g.cops) for (const c of g.cops) {
+    const pi = Math.round((c.x - g.x) / span * R), pj = Math.round((c.z - g.z) / span * R)
+    if (Math.hypot(pi, pj) > R - 2) continue
+    // the ring flashes with the light bar, so a dot that is ON you reads differently from one
+    // that is merely nearby
+    x.fillStyle = (g.t * 6 | 0) % 2 ? '#ff3b4e' : '#5a86ff'
+    x.fillRect(cx + pi - 1, cy + pj - 1, 3, 3)
+  }
+
   // you, as an arrow pointing where the car points
   x.fillStyle = '#f5d76e'
   const a = g.heading
