@@ -82,6 +82,14 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A downscaled screenshot is not evidence about pixels.** `computer zoom` on a
+scaled screenshot crops, it does not magnify, so a 426-wide frame shown at half
+size loses exactly the detail you are trying to judge. I read a crop as the
+place name overlapping the minimap disc and was about to move it; measured, it
+is 4 px clear of the circle and 6 px clear of the bottom. Render the HUD
+headlessly and read the marks - `stub.drawnFills()` gives every one with its
+coordinates.
+
 **Run the suite AFTER adding the sweep entry, not before.** A check and the
 mutation that proves it usually land in one commit, and the obvious order -
 write check, run suite, add mutation, commit - never runs the suite with the

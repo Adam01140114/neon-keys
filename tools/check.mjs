@@ -2910,6 +2910,33 @@ check('no document claims a count that will go stale', () => {
   return `${HISTORY.length} dated accounts kept, no live counts`
 })
 
+// THE HUD HAS RUN OFF THE SCREEN BEFORE. hud.js carries the account: the minimap was first
+// placed clearing the bottom by eight pixels, and the place name drawn under it landed at y 236
+// of a 240-tall frame - two rows of a five-row font gone. It was fixed by hand and nothing has
+// watched it since. I went looking for it again today in a screenshot, thought I saw the label
+// overlapping the disc, and measured instead: 4 px clear of the circle, 6 px clear of the
+// bottom. A downscaled crop is not evidence, but "nothing checks this" was true either way.
+check('nothing the HUD draws lands off the frame', () => {
+  const hudObj = hud.makeHud()
+  const widest = world.DISTRICTS.reduce((a, d) => d.name.length > a.length ? d.name : a, '')
+  const full = {
+    x: 0, z: 0, money: 9999999, wanted: 5, t: 1, speed: 199, say: 'DELIVERED  +$1,250,000',
+    sayLeft: 2, order: 'WANTED  WHITE CAR', orderHot: true,
+    sprint: { at: 5, of: 6 }, records: {}, peak: 5, clock: 9.9, coach: null,
+    hour: 12, touch: false, place: widest, heading: 0, districts: world.DISTRICTS,
+  }
+  stub.forgetFills()
+  hud.drawHud(hudObj, full)
+  const marks = stub.drawnFills()
+  ok(marks.length > 500, `the HUD drew ${marks.length} marks, so this is measuring an empty canvas`)
+  const off = marks.filter(m =>
+    m.x < 0 || m.y < 0 || m.x + (m.w ?? 1) > view.WIDTH || m.y + (m.h ?? 1) > view.HEIGHT)
+  eq(off.length, 0, `${off.length} of ${marks.length} marks fall outside the ${view.WIDTH}x${view.HEIGHT} ` +
+     `frame, e.g. ${off.slice(0, 3).map(m => `(${m.x},${m.y} ${m.w ?? 1}x${m.h ?? 1})`).join(' ')}`)
+  const lowest = Math.max(...marks.map(m => m.y + (m.h ?? 1)))
+  return `${marks.length} marks, widest name "${widest}", lowest pixel ${lowest} of ${view.HEIGHT}`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
