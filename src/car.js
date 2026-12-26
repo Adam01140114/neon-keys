@@ -31,6 +31,9 @@ function slab(group, x, y, z, w, h, d, col) {
     new T.BoxGeometry(w, h, d),
     new T.MeshLambertMaterial({ color: col, flatShading: true })
   )
+  // the colour this part STARTED as. Damage is recomputed from it every time rather than applied
+  // to whatever is there now, or ten small bumps darken a car to black.
+  m.userData.base = m.material.color.clone()
   m.position.set(x, y, z)
   group.add(m)
   return m
@@ -89,7 +92,36 @@ export const DRIVE = {
 }
 
 export function newCar(x, z, heading = 0, paint = PAINT[0]) {
-  return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, mesh: null }
+  return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, mesh: null, hp: 100 }
+}
+
+// DAMAGE IS A CONSEQUENCE, NOT A HEALTH BAR. A crash already costs speed; what it did not cost
+// was anything you keep. A car that can be wrecked turns every shunt into a decision about
+// whether the gap is worth it, and that is the whole reason to have collisions at all.
+//
+// THE NUMBER IS THE CLOSING SPEED, not the contact. Scraping a wall for ten seconds should cost
+// almost nothing and hitting it once at 30 should cost a lot, so damage goes as the SQUARE of how
+// hard you arrived - which also means the difference between 10 and 20 m/s is four times, not
+// twice, and is felt as such.
+export const DAMAGE = { from: 7, scale: .055, wreck: 0 }
+
+export function hurt(c, closing) {
+  if (closing < DAMAGE.from) return 0
+  const d = (closing - DAMAGE.from) * (closing - DAMAGE.from) * DAMAGE.scale
+  c.hp = Math.max(0, (c.hp ?? 100) - d)
+  return d
+}
+
+// What a damaged car looks like. The paint goes down toward soot rather than to a different hue -
+// a car that turns a NEW colour as it is damaged reads as a different car, which is the thing to
+// avoid. Applied to the body only, so the glass and the lights stay themselves.
+export function paintDamage(mesh, hp) {
+  const k = Math.max(0, Math.min(1, hp / 100))
+  mesh.traverse(o => {
+    if (!o.material || !o.material.color || !o.userData.base) return
+    const b = o.userData.base
+    o.material.color.setRGB(b.r * (.35 + .65 * k), b.g * (.32 + .68 * k), b.b * (.3 + .7 * k))
+  })
 }
 
 // `hitWall` is injected rather than imported so city/car.js stays a pure handling model that a

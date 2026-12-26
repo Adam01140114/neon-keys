@@ -68,6 +68,10 @@ four times two stars rather than twice. The police search the place you were
 last seen, so doubling back behind them works and outrunning them works; sitting
 still does not.
 
+Crashes damage the car and the paint darkens with it. Three real impacts wreck
+it and put you on the street - not a game over, because the town is full of
+other cars and finding one is the point.
+
 Get boxed in at a standstill with stars up and you are arrested: half your
 money, and you are put back on the street. Being clipped at speed is a crash,
 not an arrest.

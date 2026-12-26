@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, stepCar, setWalls, bumpCars, CAR_R, PAINT, CAR } from './car.js'
+import { buildCar, newCar, stepCar, setWalls, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -238,7 +238,18 @@ function frame(now) {
     let worst = 0
     for (const c of traffic) if (c.live) worst = Math.max(worst, bumpCars(me, c, true))
     for (const p of police) if (p.live) worst = Math.max(worst, bumpCars(me, p, true))
-    if (worst > .08) { G.say = { text: 'CRUNCH', until: now + .8 }; audio.crunch(worst) }
+    if (worst > .08) {
+      G.say = { text: 'CRUNCH', until: now + .8 }
+      audio.crunch(worst)
+      hurt(me, worst * 24)
+      paintDamage(me.mesh, me.hp)
+      // WRECKED: you are out, on foot, and the car stays where it died. Not a game over - the
+      // town is full of other cars and the point of a wreck is that you have to go and find one.
+      if (me.hp <= 0 && inCar) {
+        G.say = { text: 'WRECKED', until: now + 3 }
+        act()
+      }
+    }
   }
   // and traffic against traffic, so a queue is cars rather than a train
   for (let i = 0; i < traffic.length; i++) {
