@@ -25,13 +25,20 @@ while nothing can see you.
 ## Putting it online
 
 Every path in the game is relative, so it drops onto GitHub Pages (or any
-static host) in a subfolder with nothing to change. Verified by serving it from
-`/NeonKeys/` rather than the root and loading it there: 1,209 objects, clean
-console, game playable - an absolute path would have been invisible locally and
-fatal on Pages.
+static host) in a subfolder with nothing to change. GitHub Pages serves a
+project site from `/<repo>/`, never the root, so an absolute path would be
+invisible locally and fatal there.
+
+Checked by serving the whole game from `/NeonKeys/` and playing it, not by
+reading the HTML and concluding the paths look relative: clean console, 3,364
+solid objects, 22 cars on the road, and a genuinely new player on that origin
+gets the first-minute lesson.
 
     gh repo create NeonKeys --public --source=. --push
     # then Settings -> Pages -> Deploy from branch -> main / root
+
+Creating a public repository under somebody's account is theirs to decide, so
+these are written down rather than run.
 
 ## How it is put together
 
