@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Neon Keys</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<!-- THE WHOLE GAME IS THIS ONE SMALL CANVAS, BLOWN UP.
+     The reference's author says it at 2:30 of the video: "a low resolution, and blows that up so
+     that every pixel is [big]". It is not a post-process and not a shader - the renderer is simply
+     told to draw 426x240 and the browser scales those pixels to the window with nearest-neighbour
+     (style.css, image-rendering). Everything downstream inherits the look for free: a 3D car, a
+     sprite, a font, a particle - all of them land on the same coarse grid because there is no
+     finer grid to land on. -->
+<canvas id="screen" aria-label="Neon Keys. A retro top-down driving game."></canvas>
+<div id="boot">LOADING</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

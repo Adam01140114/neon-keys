@@ -1,0 +1,93 @@
+// THE CAMERA, AND THE FRAME IT DRAWS INTO.
+//
+// Two decisions here and the whole art direction rests on them.
+//
+// 1. LOW RESOLUTION, BLOWN UP. The renderer is told to draw WIDTH x HEIGHT (426x240) and style.css
+//    scales that to the window with nearest-neighbour. Rendering full-size and then pixelating as
+//    a post-process would look similar in a still and wrong in motion: edges would crawl, because
+//    the geometry would still be moving on a fine grid underneath. Drawing small means a car
+//    genuinely occupies 30 pixels and moves in whole ones.
+//
+// 2. ORTHOGRAPHIC, AT A FIXED 3/4 ANGLE. Measured off the reference frames rather than guessed:
+//    in the diner shot you can see a building's FRONT and its ROOF at the same time, which fixes
+//    the pitch around 50 degrees - a true top-down (GTA 1, 90 degrees) shows only roofs, and an
+//    isometric 30 would show far more wall than that frame has. The yaw is there because the
+//    beach-house in the 16:20 frame shows two faces, which no un-yawed camera can do.
+//
+//    Orthographic and not perspective: at this scale perspective would fan the far side of a
+//    street outwards and the pixel grid would stop lining up with the ground.
+//
+// THE CAMERA NEVER ROTATES. One fixed angle for the whole game, like the reference. That is what
+// lets every sprite be drawn once, from one side, and still look correct everywhere.
+
+const T = window.THREE
+
+export const WIDTH = 426, HEIGHT = 240          // 16:9, and 426 is wide enough to read a street
+export const PITCH = 52 * Math.PI / 180         // degrees above the horizon
+export const YAW   = 32 * Math.PI / 180         // and round from due north
+export const PPM   = 8                          // PIXELS PER METRE - the scale of the whole game
+
+export function makeView(canvas) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: false, alpha: false })
+  // ANTIALIAS OFF, PIXEL RATIO 1. Both would be fighting the point: a smoothed edge on a 426-wide
+  // frame is a grey pixel where the art wants a hard one, and a retina ratio would quietly draw
+  // the frame at 2x and undo the resolution choice above.
+  gl.setPixelRatio(1)
+  gl.setSize(WIDTH, HEIGHT, false)
+  gl.setClearColor(0x1a9aa8)
+
+  const scene = new T.Scene()
+
+  // The frustum is sized in METRES from the frame size and PPM, so "8 pixels per metre" is true
+  // on screen rather than approximately true: 426/8 = 53.25 m across, 30 m deep.
+  const halfW = WIDTH / PPM / 2, halfH = HEIGHT / PPM / 2
+  const cam = new T.OrthographicCamera(-halfW, halfW, halfH, -halfH, -200, 400)
+
+  // Lighting that keeps the pixels flat. A single soft directional plus a strong ambient: enough
+  // to tell a wall from a roof, not enough to shade a face into a gradient, which would break the
+  // limited-palette look the sprites are drawn with.
+  const sun = new T.DirectionalLight(0xfff1cf, .55)
+  sun.position.set(-.5, 1, .35)
+  scene.add(sun, new T.AmbientLight(0xbfd4ff, .85))
+
+  return { gl, scene, cam, aim: aimAt.bind(null, cam) }
+}
+
+// Point the camera at a place on the ground, from the fixed angle.
+//
+// THE SNAP IS NOT A DETAIL. Without it the camera slides between pixels and the entire world
+// shimmers as you drive - every edge in the frame crawls by a pixel and back. Rounding the eye to
+// whole screen pixels costs a camera that lags its target by up to half a pixel, and buys a
+// picture that is genuinely still. This is the thing that separates pixel art in 3D from a 3D
+// game with a pixelated filter on it.
+export function aimAt(cam, x, z, snap = true) {
+  const d = 120                                   // far enough back that nothing clips the near plane
+  let ex = x + Math.sin(YAW) * Math.cos(PITCH) * d
+  let ez = z + Math.cos(YAW) * Math.cos(PITCH) * d
+  const ey = Math.sin(PITCH) * d
+
+  if (snap) {
+    // round the TARGET along the camera's own screen axes, not along world x/z, or the snap is
+    // itself at an angle to the pixel grid and does nothing
+    const rx = Math.cos(YAW), rz = -Math.sin(YAW)          // screen-right, on the ground
+    const u = (x * rx + z * rz)
+    const v = (x * -rz + z * rx)
+    const su = Math.round(u * PPM) / PPM
+    const sv = Math.round(v * PPM) / PPM
+    const sx = su * rx + sv * -rz
+    const sz = su * rz + sv * rx
+    ex += sx - x; ez += sz - z
+    x = sx; z = sz
+  }
+  cam.position.set(ex, ey, ez)
+  cam.lookAt(x, 0, z)
+  cam.updateProjectionMatrix()
+  return [x, z]
+}
+
+// Fit the upscaled canvas into the window without ever stretching a pixel out of square.
+// style.css does the work with object-fit; this only keeps the backing store honest if the
+// window changes shape.
+export function resize(view) {
+  view.gl.setSize(WIDTH, HEIGHT, false)
+}
