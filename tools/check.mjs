@@ -2322,6 +2322,36 @@ check('the people actually walk somewhere', () => {
   return `median walker covers ${median.toFixed(1)} m in 20 s, ${stuck} of ${moved.length} standing about`
 })
 
+check('the ground is speckled, not flat colour', () => {
+  // pixels.js: the speckle is what keeps a 5-px-per-metre road from reading as a grey sheet, and
+  // its densities were measured by eye against the reference frames rather than chosen. None of
+  // that was held by anything - turn the density to 0 and the town renders perfectly happily, one
+  // flat colour per surface, which is exactly how the wrapping bug looked when it silently
+  // stretched one texel across a whole road.
+  const sh = { x: document.createElement('canvas').getContext('2d'), w: 64, h: 64 }
+  stub.forgetFills()
+  pixels.grain(sh, 0, 0, 64, 64, ['#111111', '#222222'], 1234)
+  const speckled = stub.drawnFills().length
+  stub.forgetFills()
+  pixels.grain(sh, 0, 0, 64, 64, ['#111111', '#222222'], 1234, 0)
+  const bare = stub.drawnFills().length
+  ok(speckled > 500, `a 64x64 patch of ground got ${speckled} specks - the surface is flat colour`)
+  ok(bare < speckled / 10, `density 0 still drew ${bare} specks, so density is not being read`)
+
+  // and the town has to actually use it: every ground surface carries a texture
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let ground = 0, textured = 0
+  scene.traverse(o => {
+    if (!o.userData || !o.userData.ground) return
+    ground++
+    if (o.material && o.material.map) textured++
+  })
+  ok(ground > 20, `only ${ground} ground surfaces in the town`)
+  eq(ground - textured, 0, `${ground - textured} of ${ground} ground surfaces have no texture on them`)
+  return `${speckled} specks in a 64x64 patch, ${textured} ground surfaces all textured`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
