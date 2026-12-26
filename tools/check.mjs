@@ -1819,21 +1819,27 @@ check('a chase can be lost by driving away', () => {
   // the instant they arrived and the heat could never cool. They aim at seenAt - where you were
   // last seen - instead. Put g.player back in its place and the wanted level never falls, which
   // is a game with no escape in it, and nothing in the suite had an opinion.
+  // AROUND THE TOWN, NOT OUT OF IT. The first draft drove the player in a straight line at 30
+  // m/s and the heat fell off in 28 s - with the fix AND without it, because a straight line out
+  // of town escapes anything. Measured on a circuit instead: 23 s as shipped, and NEVER in 120
+  // seconds with the police aiming at the player. The scenario was doing the escaping, not the
+  // code under test.
   const cops = crime.makePolice({ add() {} }, 6)
-  const player = { x: 0, z: 0, v: 30 }
-  const g = { wanted: 3, peak: 3, cool: 0, police: cops, player, seenAt: { x: 0, z: 0 }, money: 0, t: 0 }
+  const player = { x: 34, z: -200, v: 20 }
+  const g = { wanted: 3, peak: 3, cool: 0, police: cops, player, seenAt: { x: 34, z: -200 }, money: 0, t: 0 }
   let cooled = -1
-  for (let t = 0; t < 60 * 90; t++) {
-    // drive away down a long street, which is what escaping is
-    player.z += 30 / 60
-    g.t = t / 60
+  for (let t = 0; t < 60 * 120; t++) {
+    const s = t / 60
+    player.x = 34 + Math.sin(s / 9) * 220
+    player.z = Math.cos(s / 9) * 200
+    g.t = s
     crime.stepWanted(g, 1 / 60)
-    crime.stepPolice(g, 1 / 60, t / 60)
-    if (g.wanted === 0) { cooled = t / 60; break }
+    crime.stepPolice(g, 1 / 60, s)
+    if (g.wanted === 0) { cooled = s; break }
   }
-  ok(cooled > 0, 'driving away for ninety seconds never lost the police - a chase with no escape')
+  ok(cooled > 0, 'two minutes of driving round the town never lost three stars - a chase with no escape in it')
   ok(cooled > 5, `the heat fell off in ${cooled.toFixed(1)} s, which is not a chase`)
-  return `three stars shaken off after ${cooled.toFixed(0)} s of driving away`
+  return `three stars shaken off after ${cooled.toFixed(0)} s of driving round town`
 })
 
 check('you cannot walk into the sea, and a car cannot stand on you', () => {
