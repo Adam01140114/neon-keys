@@ -82,6 +82,15 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Read how MANY checks a mutation reddens, not just the first one.** The sweep
+prints both now. One red is precise evidence that that check holds the rule;
+fifteen mostly proves the game still starts. Measured across the list: 63 of
+them redden exactly two, no single check is named by more than three, and the
+one blunt case is `mix goes back to a signed shift` at thirty - which is honest,
+since `mix()` seeds every texture and every building in the town. Do not read
+the first-named check as "the check that caught it"; it is just the one that ran
+first, and a tick went into suspecting good mutations on that misreading.
+
 **A non-zero exit is not proof that a check caught anything.** Two mutations
 here spent the whole project "caught" by node's module loader rather than by
 the suite: one was a dangling `||`, the other a second `export` on an already

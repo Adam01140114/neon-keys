@@ -203,7 +203,12 @@ def go(label, path, old, new=None):
     if not f:
         print(f'  {"NO CHECK":9} {label:38} the suite did not run - broken syntax, not a regression')
         return 1
-    print(f'  {"caught":9} {label:38} {f[0][4:].strip()[:46]}'); return 0
+    # HOW MANY went red, not just the first. A mutation that reddens one check is precise
+    # evidence that THAT check holds the rule; one that reddens fifteen has mostly proved the
+    # game still runs. Reading the first line alone made those two look identical, which is how
+    # I spent a tick suspecting good mutations of being caught by unrelated checks - the
+    # unrelated check was simply the one that happened to run first.
+    print(f'  {"caught":9} {label:38} {len(f):2} red  {f[0][4:].strip()[:40]}'); return 0
 # --anchors: just check that every mutation still has something to grab, in a second rather than
 # the four minutes a full sweep costs. A mutation whose anchor has moved tests nothing, and the
 # summary line counts it among the failures, which reads like a hole in the suite. Checked here
