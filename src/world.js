@@ -284,6 +284,28 @@ function addSolid(x, z, w, d) {
 // A circle rather than the car's own rectangle, and that is a judgement rather than laziness: at 5
 // pixels per metre the difference between a 4.2 by 1.9 box and a 1.5 m circle is under half a
 // pixel on screen, and a circle cannot wedge itself on a corner the way a rotating box can.
+// WHERE THE SEA PUTS YOU BACK. Drive into the water and the car sinks and the game walks you to
+// dry land - and it used to step a flat 26 m towards the middle of the island and call that done,
+// which is not the same thing as reaching land. Measured by driving off the north shore: the
+// rescue left the player on foot at z -304, which surfaceAt calls water. You came out of the sea
+// into the sea.
+//
+// This lived inside main.js, which no check can import, so the only thing holding it was the
+// comment above it - and a sweep put the flat 26 m back and nothing failed. It lives here now,
+// as a function of a position, because that is what made it testable.
+//
+// It walks in a step at a time until the ground answers something other than water, gives up at
+// the middle of the island (dry by construction), and then goes one street further so you are not
+// left standing on the waterline.
+export function dryLandFrom(x, z) {
+  const stepX = Math.sign(x) || 1, stepZ = Math.sign(z) || 1
+  for (let i = 0; i < 60 && surfaceAt(x, z) === 'water'; i++) {
+    z -= stepZ * 8
+    if (Math.abs(x) > TOWN.width / 2) x -= stepX * 8
+  }
+  return { x, z: z - stepZ * 6 }
+}
+
 export function pushOut(x, z, r) {
   const i = Math.floor(x / CELL), j = Math.floor(z / CELL)
   let bx = 0, bz = 0, hit = false

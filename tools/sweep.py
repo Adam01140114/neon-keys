@@ -59,7 +59,7 @@ MUT = [
  ('every shopfront faces the same way', 'src/world.js', "else { x += off; z += along; rot = Math.PI / 2 }", "else { x += off; z += along; rot = -Math.PI / 2 }"),
  ('textures stop tiling',       'src/pixels.js', 't.wrapS = t.wrapT = T.RepeatWrapping', 't.wrapS = t.wrapT = T.ClampToEdgeWrapping'),
  ('districts are scattered, not contiguous', 'src/world.js', 'const i = Math.floor((x + TOWN.width / 2) / span)', 'const i = Math.abs(Math.round(x / 37)) % DISTRICTS.length'),
- ('the sea rescue drops you in the sea', 'src/main.js', 'me.v = me.vx = me.vz = 0', 'me.v = me.vx = me.vz = 0; me.z += 26; me.x += 26'),
+ ('the sea rescue drops you in the sea', 'src/world.js', 'for (let i = 0; i < 60 && surfaceAt(x, z) === \'water\'; i++) {', 'for (let i = 0; i < 0; i++) {'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

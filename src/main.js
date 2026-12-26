@@ -8,7 +8,7 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
@@ -540,13 +540,8 @@ function frame(raw) {
     // It walks in, a step at a time, until the ground answers something other than water, and
     // gives up at the middle of the island, which is dry by construction.
     me.v = me.vx = me.vz = 0
-    const stepX = Math.sign(me.x) || 1, stepZ = Math.sign(me.z) || 1
-    for (let i = 0; i < 60 && surfaceAt(me.x, me.z) === 'water'; i++) {
-      me.z -= stepZ * 8
-      if (Math.abs(me.x) > TOWN.width / 2) me.x -= stepX * 8
-    }
-    // and one more street in, so you are not standing on the waterline
-    me.z -= stepZ * 6
+    const ashore = dryLandFrom(me.x, me.z)
+    me.x = ashore.x; me.z = ashore.z
     act()
   } else if (inCar) {
     me.mesh.position.y = -Math.min(1.4, (me.sinking || 0) * .7)

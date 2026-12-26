@@ -1766,6 +1766,34 @@ check('every texture tiles', () => {
   return `${textured} textured surfaces, all of them tiling`
 })
 
+check('the sea puts you back on dry land', () => {
+  // THE LAST SURVIVOR OF THE COMMENT SWEEP. Drive into the water, the car sinks, and the game
+  // walks you ashore - except the walk lived inside main.js, which nothing here can import, so
+  // the only thing holding it was the paragraph above it. Putting the old flat 26 m step back
+  // failed nothing. It is a function of a position now, which is the whole reason this check can
+  // exist, and the refactor was the fix.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const T = world.TOWN
+  let tried = 0, wet = 0, onTheLine = 0, worst = null
+  // from every direction of open sea, at a range of distances out
+  for (let ang = 0; ang < 6.28; ang += .22) for (const out of [20, 60, 140, 300]) {
+    const x = Math.sin(ang) * (T.width / 2 + out), z = Math.cos(ang) * (T.depth / 2 + out)
+    if (world.surfaceAt(x, z) !== 'water') continue
+    tried++
+    const p = world.dryLandFrom(x, z)
+    const where = world.surfaceAt(p.x, p.z)
+    if (where === 'water') { wet++; worst = worst || `from ${x.toFixed(0)},${z.toFixed(0)} the rescue ended at ${p.x.toFixed(0)},${p.z.toFixed(0)}` }
+    // and not left standing with your heels in the sea
+    else if (world.surfaceAt(p.x, p.z + Math.sign(p.z) * 4) === 'water'
+          && world.surfaceAt(p.x, p.z + Math.sign(p.z) * 2) === 'water') onTheLine++
+  }
+  ok(tried > 40, `only ${tried} places out at sea to be rescued from`)
+  eq(wet, 0, `${wet} of ${tried} rescues left the player still in the water: ${worst}`)
+  ok(onTheLine < tried * .2, `${onTheLine} of ${tried} rescues leave you on the waterline`)
+  return `${tried} rescues from open sea, every one ending on dry land`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
