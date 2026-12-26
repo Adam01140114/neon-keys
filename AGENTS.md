@@ -44,6 +44,12 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**The stub is an instrument, and an instrument can lie.** Its colours used to
+print as `[object Object]`, every one alike, so a tally of what the town wears
+came back saying all 26 pedestrians were identical - convincingly, and wrongly.
+`Col` has a `toString` now. Before you believe a measurement taken through the
+stub, check that the stub can tell the difference you are asking about.
+
 **Counting pieces is not looking at the mix.** The town had 1,019 pieces of
 street furniture and nine bins in it. Every piece worked, the total looked
 healthy, and the streets were 78% lamp posts. `npm run check` now asserts the

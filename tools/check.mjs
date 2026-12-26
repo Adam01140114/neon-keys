@@ -987,6 +987,27 @@ check('every chop shop order is one the town can actually fill', () => {
   return `${lifeMod.TRAFFIC.count} cars cover all ${car.BODIES.length} shapes and all ${car.PAINT.length} colours`
 })
 
+check('the crowd is not one person repeated', () => {
+  // The same lens that found nine bins in the town, pointed at the people. This one came back
+  // clean: six shirts and four skin tones, all of them used, 18 of the 24 possible people in a
+  // crowd of 26. Worth holding on to, because walkers take their colours from a hash rather than
+  // a cycle, and a hash is free to leave one out.
+  const s = new stub.THREE.Scene()
+  const w = lifeMod.makeWalkers(s)
+  const shirt = {}, skin = {}, people = new Set()
+  for (const p of w) {
+    const a = String(p.g.children[1].material.color), b = String(p.g.children[2].material.color)
+    shirt[a] = (shirt[a] || 0) + 1; skin[b] = (skin[b] || 0) + 1; people.add(a + '|' + b)
+  }
+  // the colours are private to life.js, so assert the SHAPE of the mix rather than the values
+  ok(Object.keys(shirt).length >= 5, `only ${Object.keys(shirt).length} shirt colours in the whole crowd`)
+  ok(Object.keys(skin).length >= 4, `only ${Object.keys(skin).length} skin tones in the whole crowd`)
+  ok(people.size >= 14, `only ${people.size} distinct-looking people among ${w.length} walkers`)
+  const commonest = Math.max(...Object.values(shirt))
+  ok(commonest < w.length * .4, `${commonest} of ${w.length} walkers wear the same shirt`)
+  return `${Object.keys(shirt).length} shirts, ${Object.keys(skin).length} skins, ${people.size} distinct people of ${w.length}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

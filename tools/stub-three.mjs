@@ -13,6 +13,13 @@ class Col {
   copy(o) { this.v = o.v; return this }
   setHex(h) { this.v = h; return this }
   set(c) { this.v = c; return this }
+  // A COLOUR THAT PRINTS AS ITSELF. Without this, String(mat.color) is "[object Object]" for
+  // every colour alike, and a tally of what the town wears comes back saying all 26 pedestrians
+  // are identical - which is exactly what it told me, convincingly, before I checked the stub
+  // rather than the game. A measuring instrument that reports equal for everything is worse than
+  // no instrument, so this one has to say what it holds.
+  toString() { return typeof this.v === 'number' ? '#' + this.v.toString(16).padStart(6, '0') : String(this.v) }
+  getHexString() { return String(this).replace('#', '') }
 }
 class Vec {
   constructor() { this.x = this.y = this.z = 0 }
