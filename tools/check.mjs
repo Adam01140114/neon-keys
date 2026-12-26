@@ -689,6 +689,17 @@ check('every constant that names a consequence is actually read', () => {
   return `${Object.keys(crime.WANTED).length + Object.keys(crime.BUST).length} crime constants, all of them read somewhere`
 })
 
+check('a person shoved clear of a car can still get into it', () => {
+  // The on-foot push and the reach you can open a door from are two numbers that have to stay in
+  // order. Push further than you can reach and every car in the town becomes unenterable - which
+  // would be a far worse bug than the one the push fixes, and would look like the steal breaking.
+  const push = car.CAR_R + .5
+  ok(push < 3.6, `the push puts you ${push}m out but a door only opens within 3.6m`)
+  // and a margin, so a later tweak to either does not quietly close the gap
+  ok(3.6 - push > .8, `only ${(3.6 - push).toFixed(2)}m between being shoved clear and being able to get in`)
+  return `pushed to ${push}m, doors reach 3.6m, ${(3.6 - push).toFixed(1)}m of room`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

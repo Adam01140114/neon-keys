@@ -407,6 +407,26 @@ function frame(raw) {
   // Traffic and people run on the real frame time rather than the fixed step: they have no
   // exponential terms that would care, and stepping 22 cars at 120 Hz is work nobody can see.
   const dt = Math.min(.05, now - (frame.last || now)); frame.last = now
+  // AND CARS MEET PEOPLE. A car drove straight through you while you were on foot - measured by
+  // standing a pedestrian exactly inside a moving one, where nothing separated them except the
+  // car continuing on its way. You could stand in the middle of the carriageway all day.
+  //
+  // A SHOVE, NOT AN INJURY. There is no health on foot and this game does not model being run
+  // over; what it needs is for a person and a car to stop occupying the same square metre, which
+  // is the same thing the buildings already do to you. You get pushed aside, which at a junction
+  // in traffic is quite enough to make standing in the road a bad idea.
+  if (!inCar) {
+    for (const list of [traffic, police]) for (const c of list) {
+      if (!c.live) continue
+      const dx = foot.x - c.x, dz = foot.z - c.z
+      const d = Math.hypot(dx, dz)
+      if (d > CAR_R + .5 || d < 1e-4) continue
+      const push = (CAR_R + .5 - d)
+      foot.x += (dx / d) * push
+      foot.z += (dz / d) * push
+    }
+  }
+
   // CARS MEET CARS. Resolved once a frame rather than inside the fixed step: a shunt is a one-off
   // event and running it 120 times a second would multiply every contact by the number of
   // substeps, which reads as the two cars exploding apart.
