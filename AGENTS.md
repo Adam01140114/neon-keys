@@ -25,6 +25,15 @@ records, phone controls, music, and a first minute that teaches itself.
   under somebody's account needs their word, and asking repeatedly is not the
   same as getting it.
 
+**What a player downloads**, measured rather than guessed: 204 KB of this
+code and 589 KB of three.js from a CDN. Gzipped, this code is 72.5 KB - of
+which **43.2 KB is comments**, because 52% of these files is prose. That is a
+deliberate trade and now a measured one: the reasoning lives in the code
+because this project has no other home for it, and stripping it would need a
+build step the project deliberately does not have. 43 KB against three.js's
+589 is 7% of the load. If that ever matters, minify on the way to the host and
+leave the source alone.
+
 **The mistake this project keeps making**, three times recorded and worth
 reading before you fix anything: *the fix goes to two of the three places.*
 Traffic and pedestrians learned not to spawn in the sea and the police did not.
