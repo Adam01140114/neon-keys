@@ -189,6 +189,21 @@ check('a district is a place, not a repeating stripe', () => {
   return `${runs.length} bands, narrowest ${narrowest.toFixed(0)}m`
 })
 
+check('the map tells the five districts apart', () => {
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+  const cols = world.DISTRICTS.map(d => d.map)
+  ok(cols.every(Boolean), 'a district has no map colour')
+  let closest = Infinity, pair = ''
+  for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
+    const a = hex(cols[i]), b = hex(cols[j])
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    if (d < closest) { closest = d; pair = world.DISTRICTS[i].name + '/' + world.DISTRICTS[j].name }
+  }
+  // the roofs failed this at 36 apart and looked like matching pairs on the map
+  ok(closest > 70, `${pair} are only ${closest.toFixed(0)} apart in colour`)
+  return `closest pair ${pair} at ${closest.toFixed(0)}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

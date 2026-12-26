@@ -8,9 +8,9 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
-import { makeHud, drawHud } from './hud.js'
+import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
@@ -43,6 +43,7 @@ let dropMesh = null
 let muted = false
 // the garage is read by the frame loop, which runs above where it is set up
 let inGarage = false
+let mapOpen = false
 let pauseOffset = 0, lastRaw = 0
 
 // --------------------------------------------------------------------------------- the island
@@ -199,7 +200,7 @@ const keys = new Set()
 // remembered until somebody has acted on it.
 const taps = new Set()
 addEventListener('keydown', e => {
-  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault()
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code)) e.preventDefault()
   if (!e.repeat) taps.add(e.code)
   keys.add(e.code)
 })
@@ -296,7 +297,7 @@ function frame(now) {
   // and the clock running, opening the garage mid-sprint quietly ran your sprint out while you
   // read the prices. Time the game is paused for is subtracted from the game's clock, so the
   // deadline you come back to is the deadline you left.
-  if (inGarage) pauseOffset += Math.min(.25, now - lastRaw)
+  if (inGarage || mapOpen) pauseOffset += Math.min(.25, now - lastRaw)
   lastRaw = now
   now -= pauseOffset
   acc += Math.min(.25, now - last)
@@ -306,10 +307,14 @@ function frame(now) {
   // car keeps the throttle it had, drives on while you read, and you come back to a wreck or a
   // chase you never saw start. Freezing the input AND the clock is what makes it a menu rather
   // than a sticker on the windscreen.
-  const frozen = inGarage
+  const frozen = inGarage || mapOpen
   const input = (playing && !frozen) ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   // the three one-shot actions, drained so a tap between frames is never lost
   if (!frozen && (taps.has('KeyE') || TC.taps.has('KeyE'))) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
+  if (taps.has('Tab') || TC.taps.has('Tab')) {
+    taps.delete('Tab'); TC.taps.delete('Tab')
+    if (playing && !inGarage) mapOpen = !mapOpen
+  }
   if (taps.has('KeyG') || TC.taps.has('KeyG')) {
     taps.delete('KeyG'); TC.taps.delete('KeyG')
     if (playing) openGarage(!inGarage)
@@ -453,6 +458,15 @@ function frame(now) {
   // nobody edits one, which is the definition of a thing that will drift.
   you.place = districtAt(who.x).name
 
+  if (mapOpen) {
+    drawMap(hud, {
+      x: me.x, z: me.z, heading: me.a, districts: DISTRICTS,
+      drop: G.order && G.order.taken ? G.order.drop : null,
+      gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
+      cops: police.filter(p => p.live),
+    })
+    return
+  }
   drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
     clock: G.sprint ? sprintLeft(G, now) : null,
     order: G.order ? (G.order.taken
@@ -530,6 +544,7 @@ function drawGarage() {
 }
 function openGarage(on) {
   inGarage = on
+  if (on) mapOpen = false
   garageEl.hidden = !on
   garageEl.classList.toggle('on', on)
   if (on) drawGarage()

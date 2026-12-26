@@ -232,3 +232,96 @@ export function drawHud(hud, g) {
   // the place name, under the minimap, the way the reference labels its districts
   text(x, g.place, Math.round(cx - textWidth(g.place, 1) / 2), cy + R + 4, '#cdd6e6', 1)
 }
+
+// ------------------------------------------------------------------------------ the whole island
+//
+// The minimap shows 150 metres. The island is now 1020 by 544 and a chop shop drop can be 1300
+// metres away, so the minimap can tell you which way the drop is and never where it is - you
+// drive at a dot on the rim and find out when you arrive. A map screen is what every game of this
+// kind has for exactly this reason.
+//
+// IT IS DRAWN ON THE GAME'S OWN CANVAS, at 426x240, from the same road function the town is built
+// from. It is not an HTML panel: a crisp vector map over a 2x2-block world is the same mismatch
+// the whole HUD exists to avoid, and a map maintained apart from the thing it maps is a map that
+// is wrong by the second week.
+export function drawMap(hud, g) {
+  const { x } = hud
+  x.clearRect(0, 0, 426, 240)
+  x.fillStyle = 'rgba(8,12,22,.97)'
+  x.fillRect(0, 0, 426, 240)
+
+  // the island, fitted into the frame with room for the title and the legend
+  const pad = 26
+  const sc = Math.min((426 - pad * 2) / TOWN.width, (240 - pad * 2 - 14) / TOWN.depth)
+  const w = TOWN.width * sc, h = TOWN.depth * sc
+  const ox = Math.round((426 - w) / 2), oy = Math.round((240 - h) / 2) + 6
+  // MARKERS ARE CLAMPED INTO THE ISLAND. Not everything in this game is on it - you can drive
+  // into the sea, and the police spawn around where you were last seen, which near a shore puts
+  // them over water. Drawn honestly they land outside the rectangle, on the black, where they
+  // read as glitches rather than as cars. Clamped to the kerb they still answer the only question
+  // the map is asked: which way.
+  const toX = wx => Math.max(ox, Math.min(ox + w, Math.round(ox + (wx + TOWN.width / 2) * sc)))
+  const toZ = wz => Math.max(oy, Math.min(oy + h, Math.round(oy + (wz + TOWN.depth / 2) * sc)))
+
+  x.fillStyle = '#12314a'                                   // the sea around it
+  x.fillRect(ox - 10, oy - 8, w + 20, h + 16)
+  x.fillStyle = '#2f5a52'                                   // land
+  x.fillRect(ox, oy, w, h)
+
+  // THE DISTRICTS, as bands in their own wall colour - the map says what kind of place each part
+  // of town is, which is the thing a map is for and the thing the minimap cannot show at all.
+  if (g.districts) {
+    const span = w / g.districts.length
+    for (let i = 0; i < g.districts.length; i++) {
+      // each district's own map tint - see world.js for why it is not the wall or the roof
+      x.fillStyle = g.districts[i].map || g.districts[i].roof[0]
+      x.globalAlpha = .46
+      x.fillRect(Math.round(ox + i * span), oy, Math.ceil(span), h)
+      x.globalAlpha = 1
+      // and a hard divider, because a soft edge between two pastels at this size is no edge
+      if (i) { x.fillStyle = '#0d1422'; x.fillRect(Math.round(ox + i * span), oy, 1, h) }
+    }
+  }
+
+  // the streets, straight from the same grid the world is built on
+  x.fillStyle = '#6a7384'
+  for (let u = -Math.ceil(TOWN.cols / 2); u <= Math.ceil(TOWN.cols / 2); u++) {
+    const px = toX(u * TOWN.pitchX)
+    if (px >= ox && px <= ox + w) x.fillRect(px, oy, 1, h)
+  }
+  for (let u = -Math.ceil(TOWN.rows / 2); u <= Math.ceil(TOWN.rows / 2); u++) {
+    const pz = toZ(u * TOWN.pitchZ)
+    if (pz >= oy && pz <= oy + h) x.fillRect(ox, pz, w, 1)
+  }
+  x.fillStyle = '#8c95a6'
+  x.fillRect(ox, toZ(0) - 1, w, 3)                          // the highway, the one wide road
+
+  // the drop, the next gate, then you - drawn last so nothing can cover you
+  if (g.drop) {
+    x.fillStyle = '#56e0a0'
+    x.fillRect(toX(g.drop.x) - 2, toZ(g.drop.z) - 2, 5, 5)
+    x.fillStyle = '#0d1422'
+    x.fillRect(toX(g.drop.x) - 1, toZ(g.drop.z) - 1, 3, 3)
+  }
+  if (g.gate) {
+    x.fillStyle = '#ff4d8d'
+    x.fillRect(toX(g.gate.x) - 2, toZ(g.gate.z) - 2, 5, 5)
+  }
+  if (g.cops) for (const c of g.cops) {
+    x.fillStyle = '#ff3b4e'
+    x.fillRect(toX(c.x) - 1, toZ(c.z) - 1, 3, 3)
+  }
+  // you, with a dark halo so the arrow reads against a pastel district as well as against grass
+  const px = toX(g.x), pz = toZ(g.z), a = g.heading || 0
+  x.fillStyle = '#0d1422'
+  x.fillRect(px - 3, pz - 3, 7, 7)
+  x.fillStyle = '#f5d76e'
+  for (let k = -3; k <= 3; k++)
+    x.fillRect(Math.round(px + Math.sin(a) * k), Math.round(pz - Math.cos(a) * k), 1, 1)
+  x.fillRect(px - 1, pz - 1, 3, 3)
+
+  const title = 'THE KEYS'
+  text(x, title, Math.round(213 - textWidth(title, 2) / 2), 6, '#f5d76e', 2)
+  const legend = g.drop ? 'GREEN  THE DROP' : g.gate ? 'PINK  NEXT GATE' : 'TAB  BACK TO THE STREET'
+  text(x, legend, Math.round(213 - textWidth(legend, 1) / 2), 240 - 12, '#7f8ca3', 1)
+}
