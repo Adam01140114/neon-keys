@@ -70,7 +70,20 @@ const foot = { x: me.x, z: me.z, a: me.a, v: 0, g: buildPlayerWalker() }
 foot.g.visible = false
 scene.add(foot.g)
 let inCar = true                      // you start behind the wheel
-const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0, money: 1250, say: null }
+// WHAT CARRIES OVER. Only money and the clock - not where you were standing, not the car you had
+// stolen. A save that restores a half-finished chase is a save that can drop you into a police
+// cordon you have no memory of, and the town rebuilds itself identically from its seed anyway.
+const SAVE = 'neonkeys.v1'
+let saved = {}
+try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}') } catch (_) {}
+const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
+  money: Number.isFinite(saved.money) ? saved.money : 1250, say: null }
+let saveAt = 0
+function save() {
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money })) } catch (_) {}
+}
+addEventListener('pagehide', save)
+addEventListener('visibilitychange', () => { if (document.hidden) save() })
 
 // GETTING IN AND OUT. One key, and what it does depends on where you are - which is the only way
 // it can work, because a player pressing E at a car door has exactly one intention.
@@ -240,6 +253,10 @@ function frame(now) {
     if (nearest == null || d < nearest) nearest = d
   }
   audio.police(nearest, dt)
+
+  // written on a timer as well as on the way out, because a phone browser is killed rather than
+  // closed and pagehide is not guaranteed to run
+  if (now - saveAt > 10) { saveAt = now; save() }
   beam.material.opacity = inCar ? sky.night * .3 : 0
   for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
 

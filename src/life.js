@@ -178,6 +178,24 @@ export function stepWalkers(ws, player, dt, t) {
       w.live = true; w.g.visible = true
       continue
     }
+    // GETTING OUT OF THE WAY. A pedestrian who strolls placidly through a police chase is the
+    // single thing that most makes a town read as scenery. They break away from a car that is
+    // close AND moving, run for a couple of seconds, then go back to the pavement ring - fleeing
+    // is a state with an end, or the whole street ends up cowering in a corner permanently.
+    const toYou = Math.hypot(player.x - w.x, player.z - w.z)
+    if (toYou < 11 && Math.abs(player.v || 0) > 5) {
+      w.flee = 2.2
+      w.fa = Math.atan2(w.x - player.x, w.z - player.z)
+    }
+    if (w.flee > 0) {
+      w.flee -= dt
+      w.x += Math.sin(w.fa) * 5.6 * dt
+      w.z += Math.cos(w.fa) * 5.6 * dt
+      w.g.position.set(w.x, Math.abs(Math.sin(t * 15)) * .14, w.z)
+      w.g.rotation.y = w.fa
+      if (Math.hypot(w.x - px, w.z - pz) > WALKERS.far) { w.live = false; w.g.visible = false }
+      continue
+    }
     // TURN AT THE CORNER. Without this a walker goes in a straight line for its whole life -
     // up to 34 m at this speed - which walks it off the end of the pavement, across the yard and
     // out into the road. They now follow the block's own pavement ring, which is what a pavement
