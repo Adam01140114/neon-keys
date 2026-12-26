@@ -34,6 +34,16 @@ build step the project deliberately does not have. 43 KB against three.js's
 589 is 7% of the load. If that ever matters, minify on the way to the host and
 leave the source alone.
 
+**How long it takes to open**, on this Mac and on localhost: 52 ms to the
+first paint, 688 ms to a ready title screen. The generation arithmetic is 19 ms
+of that; the rest is allocating 30,831 real meshes and fetching 589 KB of
+three.js. A phone over mobile data will be dominated by that download, not by
+the town.
+
+**Do not build a second island in a live page to time it** - the page already
+holds one, and a second crashed the tab twice while I was measuring this. Time
+it in node against the stub, and say that the number excludes the meshes.
+
 **The mistake this project keeps making**, three times recorded and worth
 reading before you fix anything: *the fix goes to two of the three places.*
 Traffic and pedestrians learned not to spawn in the sea and the police did not.
