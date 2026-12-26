@@ -17,7 +17,7 @@ import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
-import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
+import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
 
@@ -533,7 +533,7 @@ function frame(raw) {
   const coachLine = playing ? stepCoach(coach, {
     speed: Math.abs(inCar ? me.v : foot.v),
     orderTaken: !!(G.order && G.order.taken),
-    wantName: G.order && !G.order.taken ? PAINT_NAME[G.order.paint] : null,
+    wantName: G.order && !G.order.taken ? orderName(G.order) : null,
     touch: document.body.classList.contains('touch'),
   }, now) : null
   if (coach.done && !coachSaved) { coachSaved = true; save() }
@@ -541,7 +541,7 @@ function frame(raw) {
     clock: G.sprint ? sprintLeft(G, now) : null,
     order: G.order ? (G.order.taken
       ? 'DELIVER  ' + Math.round(Math.hypot(me.x - G.order.drop.x, me.z - G.order.drop.z)) + 'M'
-      : 'WANTED  ' + PAINT_NAME[G.order.paint] + ' CAR') : null,
+      : 'WANTED  ' + orderName(G.order) + ' CAR') : null,
     orderHot: !!(G.order && G.order.taken),
     drop: G.order && G.order.taken ? G.order.drop : null,
     gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,

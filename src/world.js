@@ -123,19 +123,19 @@ const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
 // it read as a building, and it costs one extra box.
 function building(n, w, d, dist) {
   const g = new T.Group()
-  const floors = 1 + (n >> 3) % 3
+  const floors = 1 + (n >>> 3) % 3
   const h = 2.9 + floors * 1.9
   const wall = pick(dist.wall, n)
-  const roof = pick(dist.roof, n >> 5)
-  const kind = (n >> 17) % 5          // what sort of building it is
+  const roof = pick(dist.roof, n >>> 5)
+  const kind = (n >>> 17) % 5          // what sort of building it is
 
   g.add(at(box(w, h, d, wall), 0, h / 2, 0))
 
   // THE ROOF IS A THIRD OF WHAT YOU SEE from this camera, so it carries a third of the character.
   // Flat with a parapet, or pitched - and a town with only one of them reads as a housing estate.
-  if ((n >> 9) % 3 === 0) {
+  if ((n >>> 9) % 3 === 0) {
     // pitched: two slabs leaning at each other. Three boxes is the cheapest ridge that reads.
-    const rh = 1.1 + (n >> 13) % 2 * .5
+    const rh = 1.1 + (n >>> 13) % 2 * .5
     for (const sgn of [-1, 1]) {
       const sl = at(box(w + .5, .4, d * .56, roof), 0, h + rh * .5, sgn * d * .26)
       sl.rotation.x = sgn * .5
@@ -150,13 +150,13 @@ function building(n, w, d, dist) {
       g.add(at(box(bw, .55, bd, wall), ox, h + .6, oz))
     // what lives on a flat roof: a tank, a vent, an aircon box - the things that stop every roof
     // in the town being the same rectangle of tile
-    const stuff = (n >> 21) % 4
+    const stuff = (n >>> 21) % 4
     if (stuff === 0) g.add(at(box(1.3, 1.1, 1.3, '#8f98a6'), w * .22, h + 1.0, d * .18))
     else if (stuff === 1) { g.add(at(box(1.6, .8, 1.0, '#9aa3b0'), -w * .2, h + .85, 0)); g.add(at(box(.3, .7, .3, '#6d7684'), -w * .2, h + 1.5, 0)) }
     else if (stuff === 2) g.add(at(box(.5, 1.6, .5, '#b4593f'), w * .3, h + 1.2, -d * .2))
   }
 
-  if ((n >> 11) & 1) {
+  if ((n >>> 11) & 1) {
     const uh = 2.4
     g.add(at(box(w * .6, uh, d * .6, wall), 0, h + uh / 2 + .4, 0))
     g.add(at(box(w * .6 + .4, .4, d * .6 + .4, roof), 0, h + uh + .55, 0))
@@ -176,8 +176,8 @@ function building(n, w, d, dist) {
   if (kind === 0 || kind === 1) {
     // SHOP: dark glass across the front, a door, and an awning over it
     g.add(at(box(w * .82, 1.5, .12, '#2b4a66'), 0, 1.6, d / 2 + .06))
-    g.add(at(box(.7, 1.9, .14, pick(['#8a4a3a', '#3a5a8a', '#2f6b4a'], n >> 7)), w * .3, 1.0, d / 2 + .07))
-    const aw = pick(['#d8484a', '#e8973a', '#2f7fd8', '#4aa35c'], n >> 19)
+    g.add(at(box(.7, 1.9, .14, pick(['#8a4a3a', '#3a5a8a', '#2f6b4a'], n >>> 7)), w * .3, 1.0, d / 2 + .07))
+    const aw = pick(['#d8484a', '#e8973a', '#2f7fd8', '#4aa35c'], n >>> 19)
     const awn = at(box(w * .9, .16, 1.5, aw), 0, 2.9, d / 2 + .55)
     awn.rotation.x = -.26
     g.add(awn)
@@ -255,8 +255,8 @@ export const solidCount = () => { let n = 0; for (const l of SOLID.values()) n +
 export function buildWorld(scene) {
   const parked = []
   const addParked = (x, z, rot, n) => {
-    const g = buildCar(pick(PAINT, n >> 3))
-    g.position.set(x, 0, z); g.rotation.y = rot + ((n >> 13) & 1 ? Math.PI : 0)
+    const g = buildCar(pick(PAINT, n >>> 3))
+    g.position.set(x, 0, z); g.rotation.y = rot + ((n >>> 13) & 1 ? Math.PI : 0)
     scene.add(g); parked.push({ x, z, a: rot })
   }
   const halfW = TOWN.width / 2, halfD = TOWN.depth / 2
@@ -310,7 +310,7 @@ export function buildWorld(scene) {
         if (n % 9 === 0) continue                 // a gap: an alley, or a lot nobody built on
         const t = (i + .5) / per - .5
         const along = t * (b - 4)
-        const w = (b - 4) / per - 1.6, d = 9 + (n >> 7) % 5
+        const w = (b - 4) / per - 1.6, d = 9 + (n >>> 7) % 5
         const off = b / 2 - d / 2 - 1
         // A SHOPFRONT HAS TO FACE THE STREET. The building model puts its glass, door and awning
         // on its +z face, so the rotation is not "which axis is this side on" - it is which way
@@ -335,7 +335,7 @@ export function buildWorld(scene) {
         // every shop is lit is a strip; a town where none is, is a housing estate.
         if (n % 4 === 1) {
           const sw = turned ? d : w
-          const sg = neonFor(n >> 2, sw)
+          const sg = neonFor(n >>> 2, sw)
           const outX = side === 2 ? -1 : side === 3 ? 1 : 0
           const outZ = side === 0 ? -1 : side === 1 ? 1 : 0
           const dep = (turned ? w : d) / 2 + .2
@@ -351,7 +351,7 @@ export function buildWorld(scene) {
     const n = mix(i + 500, 7, 3)
     if (n % 4 === 0) continue
     const g = palm(n)
-    g.position.set(i * 16 + (n % 9) - 4, 0, southEdge + 3 + (n >> 6) % 7)
+    g.position.set(i * 16 + (n % 9) - 4, 0, southEdge + 3 + (n >>> 6) % 7)
     scene.add(g)
   }
   return { halfW, halfD, southEdge, parked }

@@ -56,7 +56,7 @@ function route(x, z, n, seed) {
     // mostly carry on, sometimes turn - a route that zig-zags at every junction is a slalom, and
     // a route that never turns is a drag strip
     if (i && m % 100 < 42) dir = (dir + (m & 1 ? 1 : 3)) % 4
-    const hops = 1 + (m >> 5) % 2
+    const hops = 1 + (m >>> 5) % 2
     for (let h = 0; h < hops; h++) {
       if (dir === 0) cx += TOWN.pitchX
       else if (dir === 1) cz += TOWN.pitchZ

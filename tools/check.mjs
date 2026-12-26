@@ -8,6 +8,7 @@
 // Each one states what it is defending and fails loudly with the numbers it saw.
 //
 // Run: node tools/check.mjs
+import { readFileSync, readdirSync } from 'node:fs'
 import { installBrowser } from './stub-three.mjs'
 installBrowser()
 
@@ -33,6 +34,10 @@ const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
 const coachMod = await import('../src/coach.js')
 const lifeMod = await import('../src/life.js')
+const pixels = await import('../src/pixels.js')
+
+// a car that fills whatever the shop happens to be asking for
+const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
 
 // --------------------------------------------------------------------------- the tuning bug
 check('the shipped tuning is frozen and upgrades never touch it', () => {
@@ -100,7 +105,7 @@ check('a chop shop drop is always on the island and worth driving to', () => {
     const g = {}
     jobs.newOrder(g, i * 0.73 + 1)
     const who = { x: (i % 31) * 44 - 650, z: (i % 23) * 57 - 620 }
-    const o = jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, who, i * 1.1 + 2)
+    const o = jobs.offerCar(g, matching(g.order), who, i * 1.1 + 2)
     ok(o, 'a car of the wanted colour was refused')
     const d = Math.hypot(o.drop.x - who.x, o.drop.z - who.z)
     near = Math.min(near, d); far = Math.max(far, d)
@@ -119,7 +124,7 @@ check('delivery pays more for heat and less for damage', () => {
   const pay = (hp, wanted) => {
     const g = { wanted }
     jobs.newOrder(g, 5)
-    jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, { x: 0, z: 0 }, 5)
+    jobs.offerCar(g, matching(g.order), { x: 0, z: 0 }, 5)
     const drop = g.order.drop
     const mesh = { visible: false, position: { set() {} } }
     const r = jobs.stepOrder(g, { x: drop.x, z: drop.z, hp }, mesh, true, 6)
@@ -136,7 +141,7 @@ check('delivery pays more for heat and less for damage', () => {
 check('walking away from the car delivers nothing', () => {
   const g = { wanted: 0 }
   jobs.newOrder(g, 9)
-  jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, { x: 0, z: 0 }, 9)
+  jobs.offerCar(g, matching(g.order), { x: 0, z: 0 }, 9)
   const drop = g.order.drop
   const mesh = { visible: false, position: { set() {} } }
   const onFoot = jobs.stepOrder(g, { x: drop.x, z: drop.z, hp: 100 }, mesh, false, 10)
@@ -273,7 +278,7 @@ check('no sprint gate and no drop is in the sea', () => {
     const o = {}
     jobs.newOrder(o, i * 0.73 + 1)
     const who = { x: (i % 31) * 44 - 650, z: (i % 23) * 47 - 500 }
-    const got = jobs.offerCar(o, { paint: car.PAINT[o.order.paint] }, who, i * 1.1 + 2)
+    const got = jobs.offerCar(o, matching(o.order), who, i * 1.1 + 2)
     if (world.surfaceAt(got.drop.x, got.drop.z) === 'water') wetDrops++
   }
   eq(wetGates, 0, `${wetGates} sprint gates in the sea`)
@@ -304,6 +309,59 @@ check('a sprint is winnable, and not trivially', () => {
   const median = need.slice().sort((a, b) => a - b)[Math.floor(need.length / 2)]
   ok(median > 5, `the median hop only needs ${median.toFixed(1)} m/s - the clock is not doing anything`)
   return `worst hop ${worst.toFixed(1)} m/s, median ${median.toFixed(1)}, car tops out at ${top}`
+})
+
+check('the shop asks for shapes as well as colours, and pays accordingly', () => {
+  let bodies = 0, paints = 0
+  const asked = new Set()
+  for (let i = 0; i < 400; i++) {
+    const g = {}
+    jobs.newOrder(g, i * 0.37 + 1)
+    if (g.order.body) { bodies++; asked.add(g.order.body) } else { paints++; asked.add('c' + g.order.paint) }
+    ok(jobs.orderName(g.order), 'an order has no name to print')
+    eq(hud.missingGlyphs(jobs.orderName(g.order)).length, 0, 'an order name cannot be drawn')
+  }
+  ok(bodies > 40 && paints > 40, `lopsided: ${bodies} shape orders to ${paints} colour ones`)
+  eq(asked.size, car.BODIES.length + car.PAINT.length, 'some order can never be asked for')
+  // a shape is roughly one car in four and a colour one in ten, so a shape has to pay less
+  ok(jobs.BODY_PAY < 1, 'a shape order pays the same as the rarer colour order')
+  return `${bodies} shape / ${paints} colour over 400, all ${asked.size} possible orders seen`
+})
+
+check('no mix() value is ever shifted with a signed >>', () => {
+  // mix() returns UNSIGNED 32 bits, and `>>` treats its operand as signed - so half of all values
+  // come out negative, and a negative modulo is a negative index. This was live for the whole
+  // project: a THIRD of buildings were generated with fewer than one floor, and half of every
+  // spawn angle was negative. It has no symptom. The town still builds, the cars still drive, and
+  // the generator quietly does something other than what it says.
+  //
+  // Source-level, because there is no runtime moment where this is observable.
+  const offenders = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url))) {
+    if (!f.endsWith('.js')) continue
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    text.split('\n').forEach((line, i) => {
+      // a bare >> applied to something called n or m, which in this codebase is always mix output
+      if (/\b[nm]\s*>>(?!>)/.test(line)) offenders.push(`${f}:${i + 1}  ${line.trim().slice(0, 60)}`)
+    })
+  }
+  eq(offenders.length, 0, 'signed shifts of mix output:\n    ' + offenders.join('\n    '))
+  return 'every shift of a hash value is unsigned'
+})
+
+check('a building gets the number of floors the code says', () => {
+  const counts = {}
+  for (let i = 0; i < 60000; i++) {
+    const n = pixels.mix(i, i * 7, i * 13)
+    const floors = 1 + (n >>> 3) % 3
+    counts[floors] = (counts[floors] || 0) + 1
+  }
+  ok(!counts[0] && !counts[-1], 'buildings with no floors are still being generated')
+  for (const f of [1, 2, 3]) {
+    const share = counts[f] / 60000
+    ok(share > .3 && share < .37, `${f}-floor buildings are ${(share * 100).toFixed(0)}% of the town`)
+  }
+  return `floors 1/2/3 at ${[1, 2, 3].map(f => (100 * counts[f] / 60000).toFixed(0) + '%').join(' ')}`
 })
 
 // ------------------------------------------------------------------------------------- report

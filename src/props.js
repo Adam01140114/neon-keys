@@ -56,15 +56,15 @@ const FROND = ['#2e7d4f', '#357f3f', '#276b45']
 export function palm(n) {
   const g = new T.Group()
   const h = 6.5 + (n % 5) * 1.1
-  const lean = ((n >> 4) % 7 - 3) * .035
+  const lean = ((n >>> 4) % 7 - 3) * .035
   const trunk = box(g, 0, h / 2, 0, .42, h, .42, '#9a7f5c')
   trunk.rotation.z = lean
   // a couple of collar rings where the old fronds came off
   box(g, Math.sin(lean) * h * .4, h * .42, 0, .54, .3, .54, '#866c4d')
-  const col = pick(FROND, n >> 7)
+  const col = pick(FROND, n >>> 7)
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + (n % 11) * .1
-    const droop = .55 + ((n >> (i + 3)) % 5) * .07
+    const droop = .55 + ((n >>> (i + 3)) % 5) * .07
     const f = box(g, Math.sin(lean) * h + Math.sin(a) * 1.5, h - .25, Math.cos(a) * 1.5,
       3.3, .3, 1.1, col)
     f.rotation.y = -a
@@ -116,7 +116,7 @@ const SIGN_COLS = [PAL.neonCyan, PAL.neonPink, PAL.neonAmber, '#7af07a']
 export function neonFor(n, w) {
   const g = new T.Group()
   const col = pick(SIGN_COLS, n)
-  const word = pick(SIGN_WORDS, n >> 3)
+  const word = pick(SIGN_WORDS, n >>> 3)
 
   // THE SIGN IS A TEXTURE WITH THE WORD ON IT. It used to be a lit bar standing in for lettering,
   // which was the honest choice while the font had holes in it - but at 5 px/m a 6 m shopfront is
@@ -171,7 +171,7 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
               : what < 9 ? bench(n)
               : hedge(n)
       g.position.set(x, 0, z)
-      g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >> 9) % 5 - 2) * .05
+      g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 9) % 5 - 2) * .05
       scene.add(g)
     }
   }
@@ -181,7 +181,7 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
     const n = mix(n0, 200 + i, 13)
     if (n % 3) continue
     const g = hedge(n, 5)
-    g.position.set(bx + ((n >> 5) % 20 - 10), 0, bz + ((n >> 11) % 20 - 10))
+    g.position.set(bx + ((n >>> 5) % 20 - 10), 0, bz + ((n >>> 11) % 20 - 10))
     g.rotation.y = (n % 2) * Math.PI / 2
     scene.add(g)
   }
@@ -191,7 +191,7 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
   for (let side = 0; side < 4; side++) {
     const n = mix(n0, 400 + side, 23)
     if (n % 3 === 0) continue
-    const t = ((n >> 4) % 100) / 100 - .5
+    const t = ((n >>> 4) % 100) / 100 - .5
     const along = t * (b - 14)
     const off = b / 2 + pave + 1.9
     let x = bx, z = bz, rot = Math.PI / 2

@@ -22,7 +22,7 @@
 
 import { TOWN } from './world.js'
 import { mix } from './pixels.js'
-import { PAINT } from './car.js'
+import { PAINT, BODIES } from './car.js'
 
 const T = window.THREE
 
@@ -84,7 +84,7 @@ function dropPoint(x, z, seed) {
   for (let i = 0; i < 8; i++) {
     const m = mix(seed, 7 + i, 101)
     const ang = (m % 628) / 100
-    const far = MIN_DRIVE + 40 + (m >> 9) % 130
+    const far = MIN_DRIVE + 40 + (m >>> 9) % 130
     const px = x + Math.sin(ang) * far, pz = z + Math.cos(ang) * far
     if (Math.abs(px) > halfW || Math.abs(pz) > halfD) continue      // off the island, try another
     const p = { x: snap(px, TOWN.pitchX, halfW), z: snap(pz, TOWN.pitchZ, halfD) }
@@ -101,20 +101,45 @@ function dropPoint(x, z, seed) {
   const m = mix(seed, 31, 7)
   return {
     x: snap(-x * (.4 + (m % 40) / 100), TOWN.pitchX, halfW),
-    z: snap(-z * (.4 + ((m >> 6) % 40) / 100), TOWN.pitchZ, halfD),
+    z: snap(-z * (.4 + ((m >>> 6) % 40) / 100), TOWN.pitchZ, halfD),
   }
 }
 
+// SOMETIMES IT WANTS A SHAPE INSTEAD OF A COLOUR. The order asked for a colour and only a colour,
+// which left the four car bodies doing nothing for either job in the game - you could play for an
+// hour without the difference between a van and a sports car ever being asked of you.
+//
+// A SHAPE ORDER PAYS LESS, and the reason is arithmetic rather than taste: there are ten colours
+// and four shapes, so roughly one car in ten matches a colour and one in four matches a shape.
+// Paying the same for both would make "wants a colour" the order you groan at.
+export const BODY_ODDS = 38          // percent of orders that ask for a shape
+export const BODY_PAY = .78          // and what one pays, against a colour
+
 export function newOrder(g, t) {
   const m = mix(Math.floor(t * 17), 3, 61)
-  g.order = { paint: m % PAINT.length, drop: null, taken: false, since: t }
+  const wantsBody = (m >>> 11) % 100 < BODY_ODDS
+  g.order = wantsBody
+    ? { body: BODIES[(m >>> 3) % BODIES.length].key, drop: null, taken: false, since: t }
+    : { paint: m % PAINT.length, drop: null, taken: false, since: t }
+}
+
+// What the HUD and the first-minute coach both print, so they can never disagree with each other
+// or with what the shop will actually accept.
+export function orderName(order) {
+  if (!order) return null
+  if (order.body) {
+    const b = BODIES.find(x => x.key === order.body)
+    return b ? b.name : 'CAR'
+  }
+  return PAINT_NAME[order.paint]
 }
 
 // Called when a car is stolen. Returns the order if this car fills it.
 export function offerCar(g, car, who, t) {
   const o = g.order
   if (!o || o.taken) return null
-  if (car.paint !== PAINT[o.paint]) return null
+  const matches = o.body ? car.body === o.body : car.paint === PAINT[o.paint]
+  if (!matches) return null
   o.taken = true
   o.drop = dropPoint(who.x, who.z, Math.floor(t * 11) + o.paint)
   return o
@@ -136,8 +161,9 @@ export function stepOrder(g, who, dropMesh, inCar, t) {
 
   const dmg = Math.max(0, Math.min(1, 1 - (who.hp ?? 100) / 100))
   const heat = Math.max(0, Math.round(g.wanted || 0))
+  const rate = o.body ? BODY_PAY : 1
   const paid = Math.max(60, Math.round(
-    ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat))
+    (ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat) * rate))
   g.order = null
   g.orderNext = t + ORDER.gap
   dropMesh.visible = false

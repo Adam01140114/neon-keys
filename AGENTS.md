@@ -209,3 +209,11 @@ A backgrounded tab is throttled, not stopped: 40 s away advanced the game by
 9.6 s rather than 40. `document.hidden` is also in the pause condition and is
 the right answer in a real browser, but **it never becomes true in the Claude
 browser pane** - zero `visibilitychange` events - so it cannot be tested here.
+
+### `mix()` is unsigned; `>>` is not
+`mix()` returns a full unsigned 32-bit value, so `n >> 3` makes it NEGATIVE half
+the time and `% k` of a negative is negative. Live for the whole project across
+38 sites: a third of buildings were generated with fewer than one floor and
+half of every spawn angle was negative. **No symptom** - the town still built,
+the cars still drove. Always `>>>`. A check scans the source for it, because
+there is no runtime moment where it is observable.

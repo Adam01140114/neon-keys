@@ -71,7 +71,7 @@ export function makeWalkers(scene) {
       new T.MeshLambertMaterial({ color: pick(SHIRT, n), flatShading: true }))
     body.position.y = .95
     const head = new T.Mesh(new T.BoxGeometry(.45, .45, .42),
-      new T.MeshLambertMaterial({ color: pick(SKIN, n >> 4), flatShading: true }))
+      new T.MeshLambertMaterial({ color: pick(SKIN, n >>> 4), flatShading: true }))
     head.position.y = 1.66
     const legs = new T.Mesh(new T.BoxGeometry(.5, .5, .36),
       new T.MeshLambertMaterial({ color: '#36405c', flatShading: true }))
@@ -109,7 +109,7 @@ function placeCar(c, px, pz, seed) {
   //
   // Several angles are tried and the car is left dead if they all land wet - it costs one frame
   // and it cannot loop, which a while-until-dry could.
-  let ang = ((n >> 7) % 628) / 100
+  let ang = ((n >>> 7) % 628) / 100
   let x = px + Math.sin(ang) * ring, z = pz + Math.cos(ang) * ring
   for (let tries = 0; tries < 6 && surfaceAt(x, z) === 'water'; tries++) {
     ang = (ang + 1.05) % 6.283
@@ -119,7 +119,7 @@ function placeCar(c, px, pz, seed) {
   // snap onto the nearer of the two grid lines through that point
   const gx = nearestX(x), gz = nearestZ(z)
   const alongX = Math.abs(z - gz) > Math.abs(x - gx)
-  c.dir = alongX ? ((n >> 3) & 1 ? 0 : 2) : ((n >> 3) & 1 ? 1 : 3)
+  c.dir = alongX ? ((n >>> 3) & 1 ? 0 : 2) : ((n >>> 3) & 1 ? 1 : 3)
   const [ox, oz] = laneOffset(c.dir)
   if (alongX) { c.z = gz + oz; c.x = x }
   else { c.x = gx + ox; c.z = z }
@@ -128,7 +128,7 @@ function placeCar(c, px, pz, seed) {
   // is the difference between the last street and the water. Checking before the snap and not
   // after left 173 of 14,516 placements standing in the sea; this is the other 1.2%.
   if (surfaceAt(c.x, c.z) === 'water') return
-  c.v = c.want = TRAFFIC.speed[0] + ((n >> 11) % 100) / 100 * (TRAFFIC.speed[1] - TRAFFIC.speed[0])
+  c.v = c.want = TRAFFIC.speed[0] + ((n >>> 11) % 100) / 100 * (TRAFFIC.speed[1] - TRAFFIC.speed[0])
   c.live = true
   c.g.visible = true
 }
@@ -185,7 +185,7 @@ export function stepWalkers(ws, player, dt, t) {
   for (const w of ws) {
     if (!w.live) {
       const n = mix(Math.floor(t * 11), w.id, 63)
-      const ang = ((n >> 3) % 628) / 100
+      const ang = ((n >>> 3) % 628) / 100
       const ring = WALKERS.near * (.7 + (n % 100) / 330)
       // stand them on the pavement ring of whichever block they land nearest
       let a2 = ang
@@ -200,15 +200,15 @@ export function stepWalkers(ws, player, dt, t) {
       const bx = Math.round((x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
       const bz = Math.round((z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
       const edge = TOWN.block / 2 + TOWN.pave * .5
-      const side = (n >> 9) & 3
-      w.x = bx + (side === 2 ? -edge : side === 3 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
-      w.z = bz + (side === 0 ? -edge : side === 1 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
+      const side = (n >>> 9) & 3
+      w.x = bx + (side === 2 ? -edge : side === 3 ? edge : ((n >>> 13) % 100 / 100 - .5) * TOWN.block)
+      w.z = bz + (side === 0 ? -edge : side === 1 ? edge : ((n >>> 13) % 100 / 100 - .5) * TOWN.block)
       // AND CHECK WHERE THEY ACTUALLY END UP, not where the ring sampled. The sample point only
       // picks which block; the walker is then placed on that block's pavement, which can be half
       // a block away and over the water when the block itself is the last one before the shore.
       if (surfaceAt(w.x, w.z) === 'water') continue
-      w.a = (side < 2 ? 0 : Math.PI / 2) + ((n >> 17) & 1 ? Math.PI : 0)
-      w.v = WALKERS.speed[0] + ((n >> 19) % 100) / 100 * (WALKERS.speed[1] - WALKERS.speed[0])
+      w.a = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 17) & 1 ? Math.PI : 0)
+      w.v = WALKERS.speed[0] + ((n >>> 19) % 100) / 100 * (WALKERS.speed[1] - WALKERS.speed[0])
       w.live = true; w.g.visible = true
       continue
     }
