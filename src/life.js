@@ -301,14 +301,17 @@ export function stepWalkers(ws, player, dt, t, cars) {
       w.flee -= dt
       w.x += Math.sin(w.fa) * 5.6 * dt
       w.z += Math.cos(w.fa) * 5.6 * dt
-      // THE WALLS APPLY WHILE RUNNING TOO. This branch has its own early `continue`, so the wall
-      // push added for ordinary walking never reached it - and a fleeing pedestrian covers 5.6
-      // m/s in a straight line for over two seconds, which goes through a building rather than
-      // round it. Worse, a car SHOVING somebody sets them fleeing, so the shove was feeding them
-      // into exactly the state that ignored walls. Found by a live watchdog during play: 72
-      // frames with somebody in a wall across 313, while the headless check sat green because it
-      // never passed any cars and so never triggered a flee.
-      if (wallFn) { const pw = wallFn(w.x, w.z, .4); if (pw) { w.x += pw[0]; w.z += pw[1] } }
+      // THE WALLS USED TO BE APPLIED HERE TOO, and the reason is worth keeping: this branch has
+      // its own early `continue`, so the push written for ordinary walking never reached it, and
+      // a fleeing pedestrian covers 5.6 m/s in a straight line for two seconds - through a
+      // building rather than round it. A car shoving somebody SETS them fleeing, so the shove fed
+      // them into the one state that ignored walls. A live watchdog found it: 72 frames with
+      // somebody in a wall out of 313.
+      //
+      // The push is gone from here because the relaxation pass at the end of this function runs
+      // after every walker has moved, in whatever branch, and applies the walls there. Measured
+      // with this line removed: 0 of 30,853 pedestrian-frames inside a wall, against 5,236 with
+      // no wall push anywhere. Two places doing one job is how they drift apart.
       w.g.position.set(w.x, Math.abs(Math.sin(t * 15)) * .14, w.z)
       w.g.rotation.y = w.fa
       // the same for anyone who has walked off the end of the pavement into the sea
@@ -355,10 +358,6 @@ export function stepWalkers(ws, player, dt, t, cars) {
       // matters is that they end up outside the car.
       separate(w, c, shove)
       if (Math.abs(c.v || 0) > 3 && w.flee <= 0) { w.flee = 1.6; w.fa = Math.atan2(dx, dz) }
-    }
-    if (wallFn) {
-      const push = wallFn(w.x, w.z, .4)
-      if (push) { w.x += push[0]; w.z += push[1] }
     }
     w.g.position.set(w.x, 0, w.z)
     w.g.rotation.y = w.a
