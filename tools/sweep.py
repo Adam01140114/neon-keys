@@ -91,12 +91,23 @@ MUT = [
  ('wrecking the car costs nothing', 'src/jobs.js', 'dmgPenalty: 420,', 'dmgPenalty: 0,'),
  ('every district is the same colour on the map', 'src/world.js', "{ name: 'THE STRIP', map: '#d6568f',", "{ name: 'THE STRIP', map: '#d98b4a',"),
  ('a returning player is coached again', 'src/coach.js', 'return { at: skip ? COACH.length : 0, since: null, done: !!skip }', 'return { at: 0, since: null, done: false }'),
+ # NOT the tune objects - those are built at module load, when DRIVE still holds the shipped
+ # values, so pointing them at DRIVE changes nothing. What matters is what stepPolice hands to
+ # stepCar every frame.
+ ('police drive on the player\'s live tuning', 'src/crime.js',
+  [('BASE_DRIVE, bumpRadius, separate }', 'BASE_DRIVE, DRIVE, bumpRadius, separate }'),
+   ('dt, p.tune || CRUISER)', 'dt, DRIVE)')]),
 ]
-def go(label, path, old, new):
+def go(label, path, old, new=None):
+    # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
+    # pointing the police at the player's live tuning needs the import as well as the call
+    pairs = old if new is None else [(old, new)]
     s = open(path).read()
-    if old not in s:
+    missing = [o for o, _ in pairs if o not in s]
+    if missing:
         print(f'  {"?":9} {label:38} pattern not present - the code moved'); return 1
-    open(path,'w').write(s.replace(old, new, 1))
+    for o, n in pairs: s = s.replace(o, n, 1)
+    open(path,'w').write(s)
     p = subprocess.run(['npm','run','check'], capture_output=True, text=True)
     subprocess.run(['git','checkout','--',path])
     if p.returncode == 0:

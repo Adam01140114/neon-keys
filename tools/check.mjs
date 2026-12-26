@@ -76,16 +76,46 @@ check('upgrades do not compound when applied twice', () => {
 })
 
 check('a police car is never tuned from the player', () => {
-  // the police tunes are built from BASE_DRIVE at module load; max out the player and check
-  // nothing the police drive on moved with it
-  garage.applyUpgrades({ engine: 0 }, 'hatch')
-  const stock = car.DRIVE.topSpeed
-  garage.applyUpgrades({ engine: 3 }, 'sports')
-  const fast = car.DRIVE.topSpeed
-  ok(fast > stock, `upgrades did nothing: ${stock} -> ${fast}`)
-  // stepCar must accept a tune, or everything shares one again
+  // THREE DRAFTS, AND THE FIRST TWO TESTED SOMETHING ELSE. The original asserted that upgrades
+  // move DRIVE.topSpeed and that stepCar TAKES a tune argument - true, and silent about what the
+  // police drive on. The second read p.tune off a police car and simulated with it directly,
+  // which tests the tune OBJECT and not what stepPolice hands to stepCar; pointing every police
+  // car at the player's live DRIVE left it green.
+  //
+  // So: run a real chase through stepPolice, twice, and watch the fastest police car. Shipped it
+  // is 38.28 m/s whether the player is in a stock hatchback or a fully upgraded sports car. With
+  // the police on the player's live tuning it is 33.00 and then 45.52 - they ride your upgrades.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const fastest = () => {
+    const cops = crime.makePolice({ add() {} }, 6)
+    const player = { x: 0, z: 0, v: 30 }
+    const g = { wanted: 5, peak: 5, cool: 0, police: cops, player, seenAt: { x: 0, z: 0 }, money: 0, t: 0 }
+    let top = 0
+    for (let t = 0; t < 60 * 40; t++) {
+      const s = t / 60
+      player.z += 30 / 60                       // running, so they keep the throttle down
+      g.t = s
+      crime.stepWanted(g, 1 / 60)
+      crime.stepPolice(g, 1 / 60, s)
+      for (const p of cops) if (p.live) top = Math.max(top, Math.abs(p.v))
+    }
+    return top
+  }
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 }, 'hatch')
+  const playerStock = car.DRIVE.topSpeed
+  const policeVsStock = fastest()
+  garage.applyUpgrades({ engine: garage.MAX_LEVEL, tyres: garage.MAX_LEVEL, plating: garage.MAX_LEVEL }, 'sports')
+  const playerMax = car.DRIVE.topSpeed
+  const policeVsMax = fastest()
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 }, 'hatch')
+
+  ok(playerMax > playerStock + 5, `buying everything moved the player ${playerStock.toFixed(1)} -> ${playerMax.toFixed(1)}`)
+  ok(policeVsStock > 1, 'no police car ever got moving, so this measured nothing')
+  eq(policeVsMax.toFixed(2), policeVsStock.toFixed(2),
+     `the fastest police car went ${policeVsStock.toFixed(2)} -> ${policeVsMax.toFixed(2)} m/s because the PLAYER bought upgrades`)
   ok(car.stepCar.length >= 4, 'stepCar takes no tune argument')
-  return `player ${stock.toFixed(1)} -> ${fast.toFixed(1)}, stepCar takes a tune`
+  return `player ${playerStock.toFixed(1)} -> ${playerMax.toFixed(1)}, police ${policeVsStock.toFixed(2)} either way`
 })
 
 check('every body changes how the car drives', () => {
