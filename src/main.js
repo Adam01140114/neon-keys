@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
@@ -478,11 +478,11 @@ function frame(raw) {
     // next to it, and nothing anywhere ever read it - so you could shunt them off the road all
     // day and the only cost was your own paintwork. A constant that describes a consequence and
     // is never used is worse than no constant: it reads, to anyone looking, as a thing that works.
-    if (worstWasPolice && worst > .08) {
+    if (worstWasPolice && worst > DAMAGE.shunt) {
       G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerHit)
       G.seenAt = { x: me.x, z: me.z }
     }
-    if (worst > .08) {
+    if (worst > DAMAGE.shunt) {
       G.say = { text: 'CRUNCH', until: now + .8 }
       audio.crunch(worst)
       hurt(me, worst * 24)
@@ -561,7 +561,7 @@ function frame(raw) {
     // say WHY it paid what it paid. A number on its own teaches nothing; "+$740  HOT" is the
     // game telling you that the chase you just survived was worth money, which is the only way
     // anybody learns that taking heat to the drop is a choice rather than a mistake.
-    const why = del.heat ? '  HOT x' + del.heat : (del.dmg > .25 ? '  ROUGH' : '  CLEAN')
+    const why = del.heat ? '  HOT x' + del.heat : (del.dmg > ORDER.rough ? '  ROUGH' : '  CLEAN')
     G.say = { text: 'DELIVERED  +$' + del.paid.toLocaleString('en-US') + why + (bestJob ? '  BEST' : ''), until: now + 3.4 }
     audio.paid(del.heat > 0)
     save()

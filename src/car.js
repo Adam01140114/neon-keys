@@ -156,7 +156,11 @@ export function newCar(x, z, heading = 0, paint = PAINT[0], body = 'hatch') {
 // almost nothing and hitting it once at 30 should cost a lot, so damage goes as the SQUARE of how
 // hard you arrived - which also means the difference between 10 and 20 m/s is four times, not
 // twice, and is felt as such.
-export const DAMAGE = { from: 7, scale: .055, wreck: 0 }
+// `shunt` is the closing speed below which a touch is nothing at all - no crunch, no paintwork,
+// no crime. It was written out by hand TWICE in main.js's frame loop, three lines apart, directly
+// beneath a comment about constants that describe a consequence and are never read. Two copies of
+// a threshold are two thresholds, and they drift.
+export const DAMAGE = { from: 7, scale: .055, wreck: 0, shunt: .08 }
 
 export function hurt(c, closing) {
   if (closing < DAMAGE.from) return 0

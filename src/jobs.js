@@ -40,6 +40,7 @@ export const ORDER = {
   heatBonus: 260,    // per star still on you when you arrive
   reach: 8,          // how close to the drop counts as delivered
   gap: 12,           // seconds after one is filled before the next is wanted
+  rough: .25,        // bodywork past this and the drop is called ROUGH rather than CLEAN
 }
 
 // The drop is a lit pad rather than a gate: you are arriving somewhere, not passing through it,

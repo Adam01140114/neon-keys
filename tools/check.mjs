@@ -3103,6 +3103,34 @@ check('the engine note follows the throttle', () => {
   return `42 to ${full.engineHz} Hz, filter to ${full.filterHz}, siren ${far.sirenGain} -> ${near.sirenGain}`
 })
 
+// TWO MORE RULES THAT WERE WRITTEN OUT BY HAND IN THE FRAME LOOP. Found by grepping main.js for
+// conditions that turn on a bare number, after the same shape had already cost this project three
+// finds - WANTED.heatPerHit, DAMAGE.wreck, and the phone's steering.
+//
+// `.08`, the closing speed below which a touch is nothing, appeared TWICE, three lines apart,
+// directly beneath a comment about constants that describe a consequence and are never read. Two
+// copies of a threshold are two thresholds and they drift. `.25`, which decides whether a
+// delivery is announced as ROUGH or CLEAN - a thing the player sees and is paid on - had no name
+// at all.
+check('the thresholds the player feels are named, not typed out', () => {
+  const main = codeOf('main.js')
+  // they exist, and sit with the tuning they belong to
+  ok('shunt' in car.DAMAGE, 'DAMAGE has no shunt threshold')
+  ok('rough' in jobs.ORDER, 'ORDER has no rough threshold')
+  ok(car.DAMAGE.shunt > 0 && car.DAMAGE.shunt < 1, `a shunt threshold of ${car.DAMAGE.shunt} is not a closing speed fraction`)
+  ok(jobs.ORDER.rough > 0 && jobs.ORDER.rough < 1, `a rough threshold of ${jobs.ORDER.rough} is not a damage fraction`)
+  // and the frame loop ASKS for them rather than agreeing with them
+  ok(/DAMAGE\.shunt/.test(main), 'main.js stopped reading DAMAGE.shunt')
+  ok(/ORDER\.rough/.test(main), 'main.js stopped reading ORDER.rough')
+  const typed = [...main.matchAll(/worst > \.?\d|dmg > \.?\d/g)].map(m => m[0])
+  eq(typed.length, 0, `main.js writes a threshold out by hand again: ${typed.join(', ')}`)
+  // the shunt threshold must be read in BOTH places - the crime and the crunch. One copy
+  // surviving is how two thresholds drift apart in the first place.
+  eq((main.match(/DAMAGE\.shunt/g) || []).length, 2,
+     'the shunt threshold is read in only one of the two places that need it')
+  return `shunt ${car.DAMAGE.shunt} read twice, rough ${jobs.ORDER.rough} read once`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

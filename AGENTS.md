@@ -239,6 +239,13 @@ SEMANTIC. The words were all real and the code was all there; only the claim
 was false. No scanner catches that. Read the comment beside the code you are
 changing and ask whether it is still true.
 
+**Grep main.js for conditions turning on a bare number.** It is where rules go
+to hide, because nothing can import it: five have been found there now -
+WANTED.heatPerHit, DAMAGE.wreck, the phone's steering, the shunt threshold and
+the ROUGH delivery line. The scan is one line and finds them in seconds:
+conditions containing `> .` or `>= ` followed by a digit, minus the loop
+counters. Do it after any stretch of work in that file.
+
 **A threshold spelled out again at the point of use is not a threshold.** Twice
 now a constant named a rule and governed nothing: `WANTED.heatPerHit`, with the
 frame loop testing `worst > .08` beside it, and `DAMAGE.wreck`, with the frame

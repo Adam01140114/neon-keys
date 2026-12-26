@@ -161,7 +161,7 @@ MUT = [
  ('the watchdog never reports anything', 'src/watch.js', 'const note = k => { fails[k] = (fails[k] || 0) + 1 }', 'const note = k => {}'),
  ('the watchdog stops watching the sea', 'src/watch.js', "if (foot && !g.inCar && surfaceAt(foot.x, foot.z) === 'water') note('the player is standing on water')", 'if (false) note(0)'),
  ('the watchdog never ticks',   'src/watch.js', 'if (since < .1) return', 'if (since < 1e9) return'),
- ('ramming the police is free again', 'src/main.js', 'if (worstWasPolice && worst > .08) {', 'if (false) {'),
+ ('ramming the police is free again', 'src/main.js', 'if (worstWasPolice && worst > DAMAGE.shunt) {', 'if (false) {'),
  ('every shunt counts as hitting the police', 'src/car.js', 'if (hit > worst) { worst = hit; wasPolice = !!police }', 'if (hit > worst) { worst = hit; wasPolice = true }'),
  ('a dead car still shunts you', 'src/car.js', '      if (!c.live) continue\n      const hit = bumpCars(me, c, true)', '      const hit = bumpCars(me, c, true)'),
  ('the police never floor it', 'src/crime.js', 'const gas = dist > 9 ? 1 : 0', 'const gas = 0'),
@@ -195,6 +195,8 @@ MUT = [
  ('the engine note stops tracking the revs', 'src/audio.js', 'const hz = 42 + rev * 150', 'const hz = 42 + rev * 0'),
  ('the engine plays on while you walk', 'src/audio.js', 'engGain.gain.setTargetAtTime(inCar ? (.10 + rev * .16) : 0, t, .1)', 'engGain.gain.setTargetAtTime(.10 + rev * .16, t, .1)'),
  ('the siren ignores how close they are', 'src/audio.js', 'const close = nearest == null ? 0 : Math.max(0, 1 - nearest / 70)', 'const close = nearest == null ? 0 : 0.5'),
+ ('the shunt threshold is typed out again', 'src/main.js', 'if (worst > DAMAGE.shunt) {', 'if (worst > .08) {'),
+ ('ROUGH goes back to a bare number', 'src/main.js', "(del.dmg > ORDER.rough ? '  ROUGH' : '  CLEAN')", "(del.dmg > .25 ? '  ROUGH' : '  CLEAN')"),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
