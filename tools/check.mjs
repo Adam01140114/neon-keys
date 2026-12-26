@@ -2677,6 +2677,40 @@ check('a car is wrecked at the threshold the tuning names', () => {
   return `wrecked at hp <= ${t}, and main.js asks rather than re-spells it`
 })
 
+// TWO constants in this project named a threshold and governed nothing - WANTED.heatPerHit and
+// DAMAGE.wreck - because the frame loop spelled the comparison out again beside them. Both were
+// found by hand, a session apart, and the second only because the first had taught me to look.
+// This check looks for all of them at once, so the third is found the day it is written.
+//
+// WHAT A FALSE POSITIVE LOOKS LIKE HERE, because the first run had eight: an object handed to a
+// function whole is read through the PARAMETER's name, not its own. stepCar takes PLAYER_DRIVE as
+// `tune` and asks tune.power, so PLAYER_DRIVE.power is read by any sensible reading and unread by
+// a literal one. Objects passed around like that are listed below; everything else must be asked
+// for by name somewhere.
+check('no tuning constant is decoration', () => {
+  const passedWhole = new Set(['PLAYER_DRIVE', 'BASE_DRIVE', 'CRUISER', 'INTERCEPTOR'])
+  const files = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
+  const code = files.map(f => codeOf(f)).join('\n')
+  const dead = []
+  for (const f of files) {
+    for (const m of codeOf(f).matchAll(/export const ([A-Z][A-Z0-9_]*) = \{([^{}]*)\}/g)) {
+      const [, name, body] = m
+      if (passedWhole.has(name)) continue
+      for (const km of body.matchAll(/(\w+)\s*:/g)) {
+        const k = km[1]
+        const byName = new RegExp('\\b' + name + '\\.' + k + '\\b')
+        const destructured = new RegExp('\\{[^}]*\\b' + k + '\\b[^}]*\\}\\s*=\\s*' + name)
+        if (!byName.test(code) && !destructured.test(code)) dead.push(`${f} ${name}.${k}`)
+      }
+    }
+  }
+  eq(dead.length, 0,
+     `tuning keys nothing reads, so changing them changes nothing: ${dead.join(', ')}`)
+  // and the scan has to be able to SEE a key, or it passes by reading nothing at all
+  ok(/\bWANTED\.heatPerHit\b/.test(code), 'the scan can no longer find a key it is meant to police')
+  return `${files.length} files scanned, every tuning key is read somewhere`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

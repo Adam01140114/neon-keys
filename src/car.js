@@ -24,7 +24,7 @@ export const PAINT = [
 // metre a 4.2 m car is 34 pixels long on screen, which is about where the reference's cars sit
 // and is the smallest a car can be and still read as a particular car rather than a coloured
 // rectangle.
-export const CAR = { len: 4.2, wide: 1.9, high: 1.45 }
+export const CAR = { wide: 1.9 }   // only the door mesh reads this; each body carries its own size
 
 function slab(group, x, y, z, w, h, d, col) {
   const m = new T.Mesh(

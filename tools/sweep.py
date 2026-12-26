@@ -165,6 +165,7 @@ MUT = [
  ('the wreck threshold is decoration again', 'src/car.js', 'export const wrecked = c => (c.hp ?? 100) <= DAMAGE.wreck', 'export const wrecked = c => (c.hp ?? 100) <= 0'),
  ('a car at exactly the threshold survives', 'src/car.js', 'export const wrecked = c => (c.hp ?? 100) <= DAMAGE.wreck', 'export const wrecked = c => (c.hp ?? 100) < DAMAGE.wreck'),
  ('the frame loop spells the wreck test out again', 'src/main.js', 'if (wrecked(me) && inCar) {', 'if (me.hp <= 0 && inCar) {'),
+ ('a new dead constant slips in', 'src/car.js', 'export const CAR = { wide: 1.9 }', 'export const CAR = { wide: 1.9, tall: 9 }'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
