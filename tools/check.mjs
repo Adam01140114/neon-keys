@@ -1098,16 +1098,25 @@ check('every push-apart distance comes from the car, not a literal', () => {
   for (const [f, what] of Object.entries(wants)) {
     const text = codeOf(f)
     if (!/\b(bumpRadius|wallRadius)\b/.test(text)) missing.push(`${f} (${what}) uses neither radius function`)
-    text.split('\n').forEach((line, i) => {
-      const code = line.replace(/\/\/.*$/, '')
-      // the shape that went stale: a hard-coded distance handed to a push-out
-      if (/(hitWall|pushOut|wallFn)\s*\([^)]*,\s*\d+\.?\d*\s*\)/.test(code))
-        literals.push(`${f}:${i + 1}  ${line.trim().slice(0, 56)}`)
-    })
+    // OVER THE WHOLE FILE, NOT LINE BY LINE. A call that wraps - `pushOut(x, z,` then the
+    // distance on the next line - never matches a per-line scan, and that is the ordinary way a
+    // long call gets formatted. Proved by writing the same violation twice, once on one line and
+    // once wrapped: the first was caught and the second walked through. `[^)]` matches a newline,
+    // so the pattern spans the wrap unchanged once it is given the whole text.
+    for (const m of text.matchAll(/(hitWall|pushOut|wallFn)\s*\([^)]*,\s*\d+\.?\d*\s*\)/g)) {
+      const line = text.slice(0, m.index).split('\n').length
+      literals.push(`${f}:${line}  ${m[0].replace(/\s+/g, ' ').slice(0, 56)}`)
+    }
   }
   eq(missing.length, 0, missing.join('; '))
-  // the pedestrian and player wall pushes use a person's width, which is not a car and is fine
-  ok(literals.length <= 2, 'hard-coded push distances:\n    ' + literals.join('\n    '))
+  // A TOLERANCE THAT OUTLIVED ITS REASON. This allowed two, for the pedestrian and player wall
+  // pushes that used a person's width rather than a car's. Those were refactored away since, and
+  // the allowance stayed: measured today there are ZERO, so the check was quietly permitting two
+  // hard-coded distances to appear with no complaint. Found by adding one and watching nothing
+  // happen - which is the only way a slack threshold ever shows itself.
+  //
+  // If a person-width push comes back, name the constant rather than raising this number.
+  eq(literals.length, 0, 'hard-coded push distances:\n    ' + literals.join('\n    '))
 
   // AND ASKED OF THE BEHAVIOUR, because "the file mentions bumpRadius" is a low bar. life.js
   // mentions it twice, so one of the two could go back to a flat 2.0 and this check would still

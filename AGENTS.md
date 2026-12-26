@@ -105,6 +105,15 @@ project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
 and try.py; the anchor check steps aside when it sees it. Anything else that
 reads tools/ from inside a check needs the same treatment.
 
+**A tolerance set once goes slack when the code moves.** "every push-apart
+distance comes from the car" allowed two hard-coded literals, for the
+pedestrian and player pushes that used a person's width. Those were refactored
+away; the allowance was not. Measured today: ZERO literals against a budget of
+two, so the check would have let two in silently. The only way a slack
+threshold shows itself is to commit the violation it exists to catch and watch
+nothing happen - so do that, not a reading of the source. If the legitimate
+case comes back, name the constant rather than raising the number.
+
 **Match wrapped prose by PARAGRAPH, never by line.** Subject and verb land on
 different lines in any message wrapped at 80 columns: "A car / following a
 slower one ... It / now starts lifting off". A rule requiring both words on one
