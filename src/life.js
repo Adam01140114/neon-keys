@@ -11,7 +11,7 @@
 // answer "is this a road" for any point as a pure function, so a car only ever needs to know which
 // way it is going and where the next junction is.
 
-import { TOWN, highwayZ, surfaceAt } from './world.js'
+import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
 import { buildCar, PAINT, CAR, bumpRadius, BODIES, separate } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
@@ -30,8 +30,11 @@ export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9], apart:
 
 // The grid lines a car can drive along. Asking for the nearest one is how a car finds its lane and
 // how it knows where the next junction is.
-const nearestX = x => Math.round(x / TOWN.pitchX) * TOWN.pitchX
-const nearestZ = z => Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
+// THE SAME LINES THE ROADS ARE DRAWN ON, asked of world.js rather than worked out again here.
+// These used to round to multiples of the pitch, which on the x axis is half a pitch away from
+// where the tarmac is, so every north-south car drove down the middle of a block.
+const nearestX = nearRoadX
+const nearestZ = nearRoadZ
 const LANE = TOWN.lane / 2
 // how far a person ends up from the middle of a car that has run into them
 // how far a person ends up from the middle of a car that has run into them - from that car's own
@@ -244,8 +247,9 @@ export function stepWalkers(ws, player, dt, t, cars) {
         x = px + Math.sin(a2) * ring; z = pz + Math.cos(a2) * ring
       }
       if (surfaceAt(x, z) === 'water') continue
-      const bx = Math.round((x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
-      const bz = Math.round((z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
+      // the block this point falls in, asked of world.js. Worked out here it was half a pitch off
+      // on the x axis, which stood one pedestrian in eight in the middle of the carriageway.
+      const bx = blockX(x), bz = blockZ(z)
       const edge = TOWN.block / 2 + TOWN.pave * .5
       const side = (n >>> 9) & 3
       w.x = bx + (side === 2 ? -edge : side === 3 ? edge : ((n >>> 13) % 100 / 100 - .5) * TOWN.block)
@@ -254,6 +258,13 @@ export function stepWalkers(ws, player, dt, t, cars) {
       // picks which block; the walker is then placed on that block's pavement, which can be half
       // a block away and over the water when the block itself is the last one before the shore.
       if (surfaceAt(w.x, w.z) === 'water') continue
+      // AND NOT IN THE CARRIAGEWAY. A block's pavement is worked out from TOWN.block and
+      // TOWN.pave, which assumes every road beside it is TOWN.road wide - and the highway is
+      // not. The two blocks either side of it have their pavements drawn at z = +-5.7, inside a
+      // highway that reaches +-7, so a pedestrian placed there is standing on the tarmac: 49 of
+      // 130 of them. Asking onRoad is cheaper than special-casing the highway, and it keeps the
+      // one road test as the only road test.
+      if (onRoad(w.x, w.z)) continue
       // AND NOT INSIDE A WALL, on the very first frame. Pushing them out once they are walking
       // leaves the frame they appear in, which is 63 pedestrian-frames in 31,000 - invisible to
       // look at and still a lie if a check asks. Born clear instead.
@@ -296,12 +307,18 @@ export function stepWalkers(ws, player, dt, t, cars) {
     // up to 34 m at this speed - which walks it off the end of the pavement, across the yard and
     // out into the road. They now follow the block's own pavement ring, which is what a pavement
     // is for. Measured off the block they were born on, so a walker stays on one block.
-    const bx = Math.round((w.x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
-    const bz = Math.round((w.z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
+    // the FOURTH copy of this arithmetic in the project, and the fourth to be half a pitch out
+    // on the x axis. The ring they were walking round was not the block's.
+    const bx = blockX(w.x), bz = blockZ(w.z)
     const edge = TOWN.block / 2 + TOWN.pave * .5
     const nx = w.x + Math.sin(w.a) * w.v * dt
     const nz = w.z + Math.cos(w.a) * w.v * dt
-    if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3) {
+    // AND THE RING IS NOT THE WHOLE STORY. A block's pavement is sized from TOWN.block and
+    // TOWN.pave, which assumes the road beside it is TOWN.road wide - the highway is wider and
+    // overlaps the block it runs past, so a walker can be inside its own ring and standing on
+    // the carriageway. Asking onRoad for the step it is about to take covers that, and any other
+    // road that is ever made a different width, without the walk knowing what a highway is.
+    if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3 || onRoad(nx, nz)) {
       w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2
     } else { w.x = nx; w.z = nz }
     // A CAR AND A PERSON CANNOT STAND IN THE SAME PLACE. The car bumped traffic and it bumped

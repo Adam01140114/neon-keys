@@ -1305,6 +1305,57 @@ check('nothing in the town stands inside anything else', () => {
   return `closest approach - traffic ${worst.traffic.toFixed(1)} m, people ${worst.people.toFixed(2)} m, police ${worst.police.toFixed(2)} m`
 })
 
+check('the road test agrees with the tarmac that is drawn', () => {
+  // THE WORST BUG THIS PROJECT HAS HAD, and it was invisible because both halves were wrong
+  // together. The slabs are laid at (c - cols / 2) * pitch, and TOWN.cols is 15 - odd - so the
+  // north-south roads sit at -34, 34, 102 and never 0. roadAtX tested Math.round(u), which
+  // answers 0, 68, 136: half a pitch out, straight down the middle of every block. The z axis
+  // agreed by luck, because TOWN.rows is even. Every car driving north-south drove through the
+  // houses - 3,704 of 19,762 car-frames inside a building - and the minimap drew the streets in
+  // the wrong place because it asks this same function.
+  //
+  // So this check does not ask the road test anything. It reads the slabs out of the scene.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const slabs = []
+  scene.traverse(o => {
+    if (!o.userData || o.userData.ground !== 'road') return
+    const p = o.geometry && o.geometry.parameters
+    if (p) slabs.push({ x: o.position.x, z: o.position.z, w: p.width, d: p.height })
+  })
+  ok(slabs.length > 10, `only ${slabs.length} road slabs in the town`)
+  const onASlab = (x, z) => slabs.some(s =>
+    Math.abs(x - s.x) <= s.w / 2 + .01 && Math.abs(z - s.z) <= s.d / 2 + .01)
+  // walk a grid over the town and compare the two answers at every point
+  let agree = 0, saysRoadIsnt = 0, isRoadSaysNot = 0, worst = null
+  for (let x = -480; x <= 480; x += 3.1) for (let z = -240; z <= 240; z += 3.1) {
+    const says = world.onRoad(x, z), really = onASlab(x, z)
+    if (says === really) { agree++; continue }
+    if (says && !really) { saysRoadIsnt++; worst = worst || `onRoad says road at ${x.toFixed(0)},${z.toFixed(0)} and no slab is drawn there` }
+    else { isRoadSaysNot++; worst = worst || `a slab is drawn at ${x.toFixed(0)},${z.toFixed(0)} and onRoad says it is not a road` }
+  }
+  const total = agree + saysRoadIsnt + isRoadSaysNot
+  // the edges of a slab land between sample points, so a small disagreement is the sampling and
+  // not the grid; half a pitch out shows up as thousands
+  ok(saysRoadIsnt + isRoadSaysNot < total * .02,
+     `${saysRoadIsnt + isRoadSaysNot} of ${total} points disagree - ${worst}`)
+  return `${total} points, ${(100 * agree / total).toFixed(1)}% agreement between onRoad and the drawn slabs`
+})
+
+check('building the town twice does not build it twice over', () => {
+  // SOLID is module state and buildWorld never cleared it, so every build stacked another set of
+  // collision boxes on the last: three builds gave 10,620 solids and a push out of a wall of
+  // 16.2 m instead of 5.4. The game builds once, so it never showed there - but this suite
+  // builds a town per check, which means every check after the first was quietly measuring a
+  // world two or three collision boxes thick.
+  const one = (() => { world.buildWorld(new stub.THREE.Scene()); return world.solidCount() })()
+  const two = (() => { world.buildWorld(new stub.THREE.Scene()); return world.solidCount() })()
+  const three = (() => { world.buildWorld(new stub.THREE.Scene()); return world.solidCount() })()
+  eq(two, one, `a second build left ${two} solids where the first left ${one}`)
+  eq(three, one, `a third build left ${three} solids where the first left ${one}`)
+  return `${one} solids, however many times the town is built`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

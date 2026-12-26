@@ -106,16 +106,32 @@ export const WINDOW = { lit: new T.MeshBasicMaterial({ color: 0x3c5878 }) }
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
 // row through the middle, widened. Asking "is this a road" as a function rather than storing a
 // grid means the town can be any size without a map in memory.
-export const roadAtX = x => {
-  const u = x / TOWN.pitchX
-  return Math.abs(u - Math.round(u)) * TOWN.pitchX < TOWN.road / 2
-}
+// WHERE THE ROADS ACTUALLY ARE, WORKED OUT THE WAY THEY ARE DRAWN. The slabs are laid at
+// (c - cols / 2) * pitch for integer c, and TOWN.cols is 15 - an ODD number - so the north-south
+// roads sit on a HALF pitch: -34, 34, 102, and never 0. The test used to be
+// Math.abs(u - Math.round(u)), which answers for 0, 68, 136 instead: half a pitch out, straight
+// down the middle of every block.
+//
+// Nothing complained, because the two axes disagree differently. TOWN.rows is 8, even, so the
+// east-west roads really are at multiples of the pitch and that half of the test was right. Cars
+// driving east-west were on the tarmac; cars driving north-south were inside the houses - 3,704
+// of 19,762 car-frames in a building, and the minimap drew the streets in the wrong places
+// because it asks this same function.
+//
+// So the line positions are computed ONCE, here, by the same arithmetic the drawing uses, and
+// life.js takes its lane centres from these rather than rounding for itself.
+export const nearRoadX = x => (Math.round(x / TOWN.pitchX + TOWN.cols / 2) - TOWN.cols / 2) * TOWN.pitchX
+export const nearRoadZ = z => (Math.round(z / TOWN.pitchZ + TOWN.rows / 2) - TOWN.rows / 2) * TOWN.pitchZ
+// AND THE MIDDLE OF A BLOCK, which is just as easy to get half a pitch wrong. The build loop
+// puts a block at (c - cols / 2 + .5) * pitch; anything standing things on a pavement needs the
+// same answer, and life.js used to work it out again with its own rounding - a third copy, and
+// wrong on the same axis as the second.
+export const blockX = x => nearRoadX(x + TOWN.pitchX / 2) - TOWN.pitchX / 2
+export const blockZ = z => nearRoadZ(z + TOWN.pitchZ / 2) - TOWN.pitchZ / 2
+export const roadAtX = x => Math.abs(x - nearRoadX(x)) < TOWN.road / 2
 export const highwayZ = 0
-export const roadAtZ = z => {
-  if (Math.abs(z - highwayZ) < TOWN.highway / 2) return true
-  const u = z / TOWN.pitchZ
-  return Math.abs(u - Math.round(u)) * TOWN.pitchZ < TOWN.road / 2
-}
+export const roadAtZ = z => Math.abs(z - highwayZ) < TOWN.highway / 2
+  || Math.abs(z - nearRoadZ(z)) < TOWN.road / 2
 export const onRoad = (x, z) => roadAtX(x) || roadAtZ(z)
 
 // WHAT YOU ARE DRIVING ON. One function, asked by the car for grip and by the camera for nothing
@@ -290,6 +306,14 @@ export function pushOut(x, z, r) {
 export const solidCount = () => { let n = 0; for (const l of SOLID.values()) n += l.length; return n }
 
 export function buildWorld(scene) {
+  // START FROM AN EMPTY REGISTRY. SOLID is module state and nothing used to clear it, so a second
+  // call left the first town's boxes in place: three builds gave 10,620 solids instead of 3,540
+  // and a push out of a building of 16.2 m instead of 5.4. The game builds once and never noticed
+  // - but the check suite builds a town per check, so every check after the first was measuring a
+  // world with two or three collision boxes stacked in every wall. It cost one stray pedestrian
+  // flung into a building, 1 frame in 30,854, which is exactly the kind of number you talk
+  // yourself out of chasing.
+  SOLID.clear()
   const parked = []
   const addParked = (x, z, rot, n) => {
     const g = buildCar(pick(PAINT, n >>> 3))
