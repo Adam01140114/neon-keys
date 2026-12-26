@@ -76,6 +76,31 @@ export function palm(n) {
   return g
 }
 
+// ----------------------------------------------------------------------------------- shade trees
+// His island is not all palms. The wide shots have big round-crowned trees along the verges, a
+// good number of them turning - rust and amber among the greens - and they fill the frame in a
+// way a palm cannot, because a palm is mostly empty air.
+//
+// Built as three overlapping crown slabs rather than a sphere: at five pixels to the metre a
+// sphere costs its triangles and reads as exactly the same blob, while three offset boxes give
+// the lumpy silhouette that says foliage. The turning ones are a fifth of them, picked off the
+// same hash as everything else, so a street looks mixed without anyone placing them.
+const LEAF = ['#3f7a35', '#468539', '#36702f', '#2f6a3a']
+const TURNING = ['#b8642c', '#a8532b', '#c2853a']
+function tree(n) {
+  const g = new T.Group()
+  const h = 5.2 + (n % 4) * .9
+  box(g, 0, h * .42, 0, .5, h * .84, .5, '#7a5c3f')
+  const col = (n >>> 6) % 5 === 0 ? pick(TURNING, n >>> 9) : pick(LEAF, n >>> 9)
+  const r = 2.1 + (n % 3) * .3
+  box(g, 0, h * .9, 0, r * 2, r * 1.15, r * 2, col)
+  box(g, r * .5, h * .78, -r * .4, r * 1.5, r * .9, r * 1.4, col)
+  box(g, -r * .45, h * .82, r * .45, r * 1.4, r * .85, r * 1.5, col)
+  shadow(g, r * 1.8, h)
+  g.userData.prop = 'tree'   // so the town's mix of street furniture can be counted, not assumed
+  return g
+}
+
 // ------------------------------------------------------------------------------- street furniture
 // STREET LIGHTING, MEASURED BEFORE IT WAS CHANGED. At one in the morning the road averaged 22.9
 // in luminance and the grass beside it 19.6 - three levels out of 255 - and not one pixel in the
@@ -231,10 +256,11 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
       // the frontages did not have.
       const what = n % 20
       const g = ends ? streetLamp(n)
-              : what < 8 ? palm(n)
-              : what < 10 ? streetLamp(n)
-              : what < 13 ? bin(n)
-              : what < 16 ? bench(n)
+              : what < 6 ? palm(n)
+              : what < 10 ? tree(n)
+              : what < 12 ? streetLamp(n)
+              : what < 15 ? bin(n)
+              : what < 17 ? bench(n)
               : hedge(n)
       g.position.set(x, 0, z)
       g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 9) % 5 - 2) * .05
