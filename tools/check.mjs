@@ -1090,6 +1090,108 @@ check('an upgrade actually changes the car', () => {
   return `power ${stock.power}->${tuned.power}, 4 s speed ${slow.v.toFixed(1)}->${fast.v.toFixed(1)} m/s`
 })
 
+check('an upgrade costs money, and costs more each time', () => {
+  // SURVIVED A SWEEP: priceOf could return 0 for everything and the suite was happy. A garage
+  // that gives its stock away is not a difficulty change, it deletes the reason to earn.
+  for (const u of garage.UPGRADES) {
+    const prices = []
+    for (let l = 0; l < garage.MAX_LEVEL; l++) prices.push(garage.priceOf(u, l))
+    ok(prices.every(p => p > 0), `${u.key} has a free level: ${prices.join(', ')}`)
+    for (let i = 1; i < prices.length; i++)
+      ok(prices[i] > prices[i - 1], `${u.key} gets cheaper: ${prices.join(' -> ')}`)
+    eq(garage.priceOf(u, garage.MAX_LEVEL), null, `${u.key} is still for sale when fully bought`)
+  }
+  return garage.UPGRADES.map(u => u.key + ' ' + u.cost.join('/')).join(', ')
+})
+
+check('an upgrade cannot be bought past its last level', () => {
+  // also survived: the clamp could be lifted and nothing noticed. The tables only have MAX_LEVEL+1
+  // entries, so an unclamped level reads past the end and the car silently gets NaN for a tuning.
+  garage.applyUpgrades({ engine: garage.MAX_LEVEL, tyres: 0, plating: 0 })
+  const full = { power: car.DRIVE.power, top: car.DRIVE.topSpeed }
+  garage.applyUpgrades({ engine: 99, tyres: 0, plating: 0 })
+  const silly = { power: car.DRIVE.power, top: car.DRIVE.topSpeed }
+  garage.applyUpgrades({ engine: -5, tyres: 0, plating: 0 })
+  const negative = { power: car.DRIVE.power, top: car.DRIVE.topSpeed }
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const stock = { power: car.DRIVE.power }
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  ok(Number.isFinite(silly.power) && Number.isFinite(silly.top), `engine 99 gave power ${silly.power}`)
+  eq(silly.power, full.power, 'engine 99 is not the same as a fully bought engine')
+  eq(negative.power, stock.power, 'a negative level is not the same as no upgrade')
+  return `engine 99 and engine ${garage.MAX_LEVEL} both give power ${full.power}`
+})
+
+check('a sprint runs out', () => {
+  // survived: the clock could be set a billion seconds ahead and no check minded. A timer that
+  // never expires turns the one mode with a fail state into a drive around with a marker on it.
+  const who = { x: 0, z: 0 }
+  const g = { sprint: null, money: 0, t: 0 }
+  ok(sprint.startSprint(g, who, 0), 'a sprint would not start at all')
+  ok(g.sprint.until > 0 && g.sprint.until <= sprint.SPRINT.start + .001,
+     `a fresh sprint already has ${g.sprint.until.toFixed(0)} s on the clock`)
+  const left0 = sprint.sprintLeft(g, 0)
+  const later = sprint.sprintLeft(g, 10)
+  ok(later < left0, `ten seconds passed and the clock went ${left0.toFixed(1)} -> ${later.toFixed(1)}`)
+  eq(sprint.sprintLeft(g, sprint.SPRINT.start + 5), 0, 'the clock never reaches zero')
+  ok(sprint.SPRINT.perGate > 0, 'passing a gate adds no time')
+
+  // AND IT HAS TO FAIL THROUGH stepSprint, which is where the clock is actually read. Checking
+  // sprintLeft alone is how the first draft of this check passed while a sprint that never ended
+  // walked straight past it - the mutation lived in the function the check never called.
+  const far = { x: 9e4, z: 9e4 }
+  const mesh = { visible: false, position: { set() {} }, rotation: { y: 0 } }
+  const g2 = { sprint: null, money: 0, t: 0 }
+  sprint.startSprint(g2, { x: 0, z: 0 }, 0)
+  let out = null, step = 0
+  for (let t = 0; t < sprint.SPRINT.start * 4 && !out; t += .5, step++)
+    out = sprint.stepSprint(g2, far, mesh, t)
+  ok(out && out.failed, `driving nowhere for ${(sprint.SPRINT.start * 4)} s never failed the sprint`)
+  eq(g2.sprint, null, 'a failed sprint is still running')
+  eq(mesh.visible, false, 'the gate is still on screen after the sprint ended')
+  return `${sprint.SPRINT.start} s to start, +${sprint.SPRINT.perGate} a gate, fails after ${(step * .5).toFixed(0)} s of nothing`
+})
+
+check('there are police to run from', () => {
+  // survived: makePolice could make none and fifty checks stayed green, with the chase, the
+  // wanted level and half the game quietly absent.
+  const s = new stub.THREE.Scene()
+  const cars = crime.makePolice(s)
+  ok(cars.length >= 4, `the town has ${cars.length} police cars`)
+  ok(cars.every(c => c.g), 'a police car was made without a mesh')
+  // the escalation the chase is built on: more units as the heat rises
+  const units = crime.UNIT_AT
+  ok(units[units.length - 1] > 0, 'no wanted level sends an interceptor')
+  ok(units.some((u, i) => i > 0 && u !== units[0]), 'every wanted level sends the same thing')
+  return `${cars.length} cars, units by star: ${units.join(',')}`
+})
+
+check('the minimap draws the sea as sea', () => {
+  // SURVIVED A SWEEP: the whole disc could be painted grass and nothing noticed, because the
+  // stub's 2d canvas swallowed every call and no check could see what was drawn. It records the
+  // fills now. This asks the map the same question twice from two places and expects two answers.
+  const h = hud.makeHud()
+  const at = (x, z) => {
+    stub.forgetFills()
+    hud.drawHud(h, { x, z, money: 0, wanted: 0, t: 1, speed: 0, say: null, sayLeft: 0,
+                     order: null, orderHot: false, sprint: null, records: {}, peak: 0,
+                     clock: 12.5, coach: null, hour: 12, touch: false, place: 'HARBOUR' })
+    const fills = stub.drawnFills()
+    const n = {}
+    for (const f of fills) if (f.w === 1 && f.h === 1) n[f.c] = (n[f.c] || 0) + 1
+    return n
+  }
+  // well out to sea off the west coast, and the middle of the island
+  const sea = at(-world.TOWN.width / 2 - 260, 0)
+  const land = at(0, 0)
+  const WATER = '#1b3b57'
+  ok((sea[WATER] || 0) > 200, `standing 260 m out to sea the map drew ${sea[WATER] || 0} water pixels`)
+  ok((land[WATER] || 0) < (sea[WATER] || 0) / 4,
+     `in the middle of town the map still drew ${land[WATER] || 0} water pixels`)
+  ok(Object.keys(land).length > 1, 'the map inland is a single flat colour')
+  return `at sea ${sea[WATER] || 0} water pixels, inland ${land[WATER] || 0}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

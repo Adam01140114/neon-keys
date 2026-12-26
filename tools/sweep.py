@@ -1,5 +1,16 @@
+# Does a green suite mean anything? Break the game on purpose, one thing at a time, and watch.
+#
+# This exists because the answer was once no. Forty-seven checks were green while the car could
+# not steer, the throttle did nothing, a chase paid nothing and upgrades changed nothing - the
+# suite was thorough about the SHAPE of the world and silent about whether it could be PLAYED.
+#
+#   node tools/sweep.py      (python3 tools/sweep.py)
+#
+# Every line below must say "caught". A SURVIVED line is a hole in the suite, not a bug in the
+# game: the game is fine, and nothing would have told you if it were not. Add a mutation whenever
+# you add a system, and write the check by breaking the thing FIRST.
 import subprocess, os
-os.chdir('/Users/platnm/Documents/NeonKeys')
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MUT = [
  ('the player cannot steer',        'src/car.js',    'c.a +=',                        'c.a += 0 *'),
  ('the throttle does nothing',      'src/car.js',    'if (gas) c.v += DRIVE.power',   'if (gas) c.v += 0 * DRIVE.power'),
@@ -7,15 +18,32 @@ MUT = [
  ('upgrades are ignored',           'src/garage.js', 'export function applyUpgrades(levels, bodyKey = \'hatch\') {',
                                                       'export function applyUpgrades(levels, bodyKey = \'hatch\') {\n  levels = { engine: 0, tyres: 0, plating: 0 }'),
  ('every job drops in one place',   'src/jobs.js',   'o.drop = dropPoint(who.x, who.z,', 'o.drop = dropPoint(0, 0,'),
+ ('a save never loads',        'src/save.js',    'out[k] = f.read(saved[k])', 'out[k] = f.read(undefined)'),
+ ('a save never writes',       'src/save.js',    'out[k] = state[k]',         'out[k] = undefined'),
+ ('records never improve',     'src/records.js', 'if (better) records[key] = value', 'if (false) records[key] = value'),
+ ('a record is beaten by a worse run', 'src/records.js', 'spec.lower ? value < old : value > old', 'spec.lower ? value > old : value < old'),
+ ('upgrades are free',         'src/garage.js',  'return level >= MAX_LEVEL ? null : u.cost[level]', 'return level >= MAX_LEVEL ? null : 0'),
+ ('upgrades never cap',        'src/garage.js',  'Math.min(MAX_LEVEL,',       'Math.min(99,'),
+ ('the sprint never ends',     'src/sprint.js',  'export function stepSprint(g, who, gateMesh, t) {',
+                                                  'export function stepSprint(g, who, gateMesh, t) {\n  if (g.sprint) g.sprint.until = t + 1e9'),
+ ('the coach never speaks',    'src/coach.js',   'export function stepCoach(c, g, t) {',
+                                                  'export function stepCoach(c, g, t) {\n  return null'),
+ ('police never spawn',        'src/crime.js',   'export function makePolice(scene, n = 6) {',
+                                                  'export function makePolice(scene, n = 6) {\n  n = 0'),
+ ('the minimap shows sea as grass', 'src/hud.js', 'MAP_COL[surfaceAt(wx, wz)] || MAP_COL.grass', 'MAP_COL.grass'),
+ ('a car drives through buildings', 'src/car.js', 'export const wallRadius =', 'export const wallRadius = () => 0 ||'),
 ]
 def go(label, path, old, new):
     s = open(path).read()
-    if old not in s: return print(f'  {"?":9} {label:34} pattern not present')
+    if old not in s:
+        print(f'  {"?":9} {label:38} pattern not present - the code moved'); return 1
     open(path,'w').write(s.replace(old, new, 1))
     p = subprocess.run(['npm','run','check'], capture_output=True, text=True)
     subprocess.run(['git','checkout','--',path])
-    if p.returncode == 0: print(f'  {"SURVIVED":9} {label:34}')
-    else:
-        f = [l for l in p.stdout.split('\n') if l.startswith('FAIL')]
-        print(f'  {"caught":9} {label:34} {f[0][4:].strip()[:52] if f else ""}')
-for m in MUT: go(*m)
+    if p.returncode == 0:
+        print(f'  {"SURVIVED":9} {label:38} <- A HOLE IN THE SUITE'); return 1
+    f=[l for l in p.stdout.split('\n') if l.startswith('FAIL')]
+    print(f'  {"caught":9} {label:38} {f[0][4:].strip()[:46] if f else ""}'); return 0
+bad = sum(go(*m) or 0 for m in MUT)
+print(f'\n{len(MUT) - bad} of {len(MUT)} regressions caught')
+raise SystemExit(1 if bad else 0)

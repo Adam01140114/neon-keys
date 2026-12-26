@@ -44,6 +44,16 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**Run `python3 tools/sweep.py` before you trust a green suite.** It breaks the
+game sixteen ways on purpose - no steering, no throttle, no police, free
+upgrades, a sprint that never ends, a minimap that paints the sea green - and
+every line must say "caught". A SURVIVED line is a hole in the suite, not a bug
+in the game. It found nine holes the day it was written, including the fact
+that forty-seven checks were green while the car could not steer: the suite was
+thorough about the SHAPE of the world and silent about whether it could be
+PLAYED. Add a mutation whenever you add a system, and write the check by
+breaking the thing FIRST.
+
 **Forty-seven checks and the car did not have to steer.** A mutation sweep put
 five real regressions in - no steering, no throttle, chases that pay nothing,
 upgrades that do nothing, every job dropping in one place - and only the last

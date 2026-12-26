@@ -76,7 +76,22 @@ export const THREE = {
 }
 
 // the few DOM calls these modules make, all of them inside functions rather than at import
-const ctx2d = new Proxy({}, { get: (_, k) => (k === 'canvas' ? fakeCanvas : () => ({ data: [] })) })
+// A CANVAS THAT REMEMBERS WHAT IT WAS TOLD TO DRAW. It used to be a Proxy that swallowed every
+// call, so nothing drawn in 2d could be checked at all - the minimap could paint the whole sea
+// green and the suite had no way to know. fillStyle is now a real property and the fills are
+// kept, so a check can ask what colour went where. Everything else is still swallowed.
+const ctx2dState = { fillStyle: '#000', _fills: [], _reset() { this._fills.length = 0 } }
+const ctx2d = new Proxy(ctx2dState, {
+  get: (t, k) => {
+    if (k === 'canvas') return fakeCanvas
+    if (k in t) return typeof t[k] === 'function' ? t[k].bind(t) : t[k]
+    if (k === 'fillRect') return (x, y, w, h) => t._fills.push({ x, y, w, h, c: t.fillStyle })
+    return () => ({ data: [] })
+  },
+  set: (t, k, v) => { t[k] = v; return true },
+})
+export const drawnFills = () => ctx2dState._fills
+export const forgetFills = () => ctx2dState._reset()
 const fakeCanvas = { width: 1, height: 1, getContext: () => ctx2d, style: {} }
 
 export function installBrowser() {
