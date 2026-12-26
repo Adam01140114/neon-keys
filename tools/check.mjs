@@ -617,6 +617,34 @@ check('nothing reimplements the road test', () => {
   return 'only world.js decides where a road is'
 })
 
+check('every banner the game can print fits across the frame', () => {
+  // Text that runs off a 426-pixel frame does not wrap, throw or warn - it is simply cut off at
+  // both ends, and the one time anybody notices is the one time it matters. These are the longest
+  // form of every line the game builds, with the biggest numbers each can carry.
+  const longest = [
+    ['DELIVERED  +$1,000,000  HOT x5  BEST', 2],
+    ['SPRINT DONE  +$1,320  BEST  999S', 2],
+    ['ORDER MATCHED  DELIVER IT', 2],
+    ['BUSTED  -$1,000,000', 2],
+    ['ESCAPED  +$3,750  BEST  999S', 2],
+    ['IN THE DRINK', 2],
+    ['WANTED  ORANGE CAR', 1],
+    ['DELIVER  1349M', 1],
+    ['A THUMB ON EACH SIDE STEERS', 1],
+    ['MENU  TO GO BACK', 1],
+    ['R  FOR A SPRINT    TAB  FOR THE MAP', 1],
+  ]
+  const over = []
+  for (const [text, scale] of longest) {
+    const w = hud.textWidth(text, scale)
+    if (w > 426 - 12) over.push(`${text} is ${w}px at scale ${scale}`)
+    eq(hud.missingGlyphs(text).length, 0, `undrawable: ${text}`)
+  }
+  eq(over.length, 0, 'too wide for the frame:\n    ' + over.join('\n    '))
+  const widest = Math.max(...longest.map(([t, sc]) => hud.textWidth(t, sc)))
+  return `${longest.length} banners, widest ${widest}px of 426`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

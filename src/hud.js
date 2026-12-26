@@ -271,17 +271,21 @@ export function drawMap(hud, g) {
   x.fillRect(0, 0, 426, 240)
 
   // the island, fitted into the frame with room for the title and the legend
+  // THE LAND, NOT THE BLOCK GRID. The island is drawn overX past its last street east and west,
+  // and overZ north and south, so a map of width x depth is a map of slightly less than the place
+  // you can drive on - and a drop clamped to the real edge would sit outside the rectangle.
+  const landW = TOWN.width + TOWN.overX * 2, landD = TOWN.depth + TOWN.overZ * 2
   const pad = 26
-  const sc = Math.min((426 - pad * 2) / TOWN.width, (240 - pad * 2 - 14) / TOWN.depth)
-  const w = TOWN.width * sc, h = TOWN.depth * sc
+  const sc = Math.min((426 - pad * 2) / landW, (240 - pad * 2 - 14) / landD)
+  const w = landW * sc, h = landD * sc
   const ox = Math.round((426 - w) / 2), oy = Math.round((240 - h) / 2) + 6
   // MARKERS ARE CLAMPED INTO THE ISLAND. Not everything in this game is on it - you can drive
   // into the sea, and the police spawn around where you were last seen, which near a shore puts
   // them over water. Drawn honestly they land outside the rectangle, on the black, where they
   // read as glitches rather than as cars. Clamped to the kerb they still answer the only question
   // the map is asked: which way.
-  const toX = wx => Math.max(ox, Math.min(ox + w, Math.round(ox + (wx + TOWN.width / 2) * sc)))
-  const toZ = wz => Math.max(oy, Math.min(oy + h, Math.round(oy + (wz + TOWN.depth / 2) * sc)))
+  const toX = wx => Math.max(ox, Math.min(ox + w, Math.round(ox + (wx + landW / 2) * sc)))
+  const toZ = wz => Math.max(oy, Math.min(oy + h, Math.round(oy + (wz + landD / 2) * sc)))
 
   x.fillStyle = '#12314a'                                   // the sea around it
   x.fillRect(ox - 10, oy - 8, w + 20, h + 16)
