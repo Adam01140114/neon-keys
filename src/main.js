@@ -196,7 +196,17 @@ if (isTouch) {
     }
     h.onpointerup = h.onpointercancel = h.onlostpointercapture = off
   }
-  for (const b of document.querySelectorAll('.pad')) {
+}
+
+// THE PADS ARE WIRED WHETHER OR NOT THIS IS A PHONE, and that is deliberate. They used to be set
+// up inside the isTouch branch above, which tied "does this device look like a phone" to "do the
+// buttons on screen do anything" - two questions that should never share an answer. Get the
+// detection wrong, or show the touch layout any other way, and you have buttons that are visible
+// and dead, which is worse than no buttons at all.
+//
+// It is also what made them impossible to test: forcing the touch layout by hand attached no
+// handlers, so a tap on a pad did nothing and the honest status was "never exercised".
+for (const b of document.querySelectorAll('.pad')) {
     b.onpointerdown = e => {
       e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {}
       TC.pads.add(b.dataset.key); TC.taps.add(b.dataset.key); b.classList.add('on')
@@ -206,7 +216,6 @@ if (isTouch) {
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
       TC.pads.delete(b.dataset.key); b.classList.remove('on')
     }
-  }
 }
 function readInput() {
   const i = {
