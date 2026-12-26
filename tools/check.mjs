@@ -971,6 +971,22 @@ check('the streets are furnished, not just lit', () => {
   return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')
 })
 
+check('every chop shop order is one the town can actually fill', () => {
+  // AN ORDER NAMES ANY BODY OR ANY COLOUR, and offerCar only accepts an exact match - so a colour
+  // that no car in the pool wears is an order the player chases and can never fill. It holds
+  // today, with 22 cars covering all four shapes and all ten colours. It holds by arithmetic
+  // though, not by design: the pool assigns colour by i % PAINT.length, so a pool smaller than
+  // ten colours silently stops covering them and the game starts handing out impossible work.
+  const pool = []
+  for (let i = 0; i < lifeMod.TRAFFIC.count; i++)
+    pool.push({ body: car.BODIES[(i * 3 + (i >> 2)) % car.BODIES.length].key, paint: i % car.PAINT.length })
+  const missingBody = car.BODIES.map(b => b.key).filter(k => !pool.some(c => c.body === k))
+  const missingPaint = car.PAINT.map((_, i) => i).filter(i => !pool.some(c => c.paint === i))
+  eq(missingBody.length, 0, `no car in the pool is a ${missingBody.join(' or a ')} - that order cannot be filled`)
+  eq(missingPaint.length, 0, `no car in the pool is paint ${missingPaint.join(' or ')} - that order cannot be filled`)
+  return `${lifeMod.TRAFFIC.count} cars cover all ${car.BODIES.length} shapes and all ${car.PAINT.length} colours`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
