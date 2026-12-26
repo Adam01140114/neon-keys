@@ -1815,10 +1815,9 @@ check('traffic is born close enough to drive into shot', () => {
 })
 
 check('a chase can be lost by driving away', () => {
-  // crime.js records it: replacements used to spawn 95 m from the PLAYER, so they re-found you
-  // the instant they arrived and the heat could never cool. They aim at seenAt - where you were
-  // last seen - instead. Put g.player back in its place and the wanted level never falls, which
-  // is a game with no escape in it, and nothing in the suite had an opinion.
+  // A chase has to be losable at all - without this there is no escape in the game and no reason
+  // for the payout. It does NOT catch the seenAt bug, which took three tries to pin down and has
+  // a check of its own below; this one is about the outcome, that one about the mechanism.
   // AROUND THE TOWN, NOT OUT OF IT. The first draft drove the player in a straight line at 30
   // m/s and the heat fell off in 28 s - with the fix AND without it, because a straight line out
   // of town escapes anything. Measured on a circuit instead: 23 s as shipped, and NEVER in 120
@@ -1889,6 +1888,48 @@ check('you cannot walk into the sea, and a car cannot stand on you', () => {
   person.x = 40; person.z = 40
   eq(lifeMod.shoveClearOfCars(person, [[hatch, { ...van, live: false }]]), 0, 'a distant or dead car still shoved the player')
   return `${refused} steps into the sea refused, ${allowed} allowed; a hatch moves you ${fromHatch.toFixed(1)} m and a van ${fromVan.toFixed(1)}`
+})
+
+check('the police look for you where they last saw you, not where you are', () => {
+  // THE BUG crime.js DESCRIBES, pinned down at last. Replacements used to be aimed at the PLAYER,
+  // so they arrived on top of him the moment they spawned and the heat could never cool.
+  //
+  // It took three scenarios to catch, and the two that failed are the lesson. Driving away in a
+  // straight line escapes with the bug and without it, because leaving town loses anybody.
+  // Driving a lap of the same four streets escapes neither way, because circling keeps you in
+  // sight - which is correct. Both "passed" and neither was testing anything.
+  //
+  // The mechanism is the thing to watch: while the player is UNSEEN and far from where he was
+  // last seen, no replacement should turn up near him. Shipped: no spawn comes near. Aimed at the
+  // player: three, at a median of 95 m, which is squarely inside the 42 m they need to re-find
+  // him a second later.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  car.setWalls(world.pushOut)
+  const cops = crime.makePolice({ add() {} }, 6)
+  const player = { x: 34, z: 0, v: 0 }
+  // he was last seen a long way off, which is what getting away looks like
+  const g = { wanted: 3, peak: 3, cool: 0, police: cops, player, seenAt: { x: 34, z: -400 }, money: 0, t: 0 }
+  const near = []
+  const wasLive = new Map()
+  for (let t = 0; t < 60 * 40; t++) {
+    const s = t / 60
+    g.t = s
+    crime.stepWanted(g, 1 / 60)
+    crime.stepPolice(g, 1 / 60, s)
+    for (const p of cops) {
+      const before = wasLive.get(p) || false
+      if (p.live && !before) {
+        const d = Math.hypot(p.x - player.x, p.z - player.z)
+        if (d < 200) near.push(d.toFixed(0))
+      }
+      wasLive.set(p, p.live)
+    }
+    if (cops.some(p => p.live && Math.hypot(p.x - player.x, p.z - player.z) < crime.WANTED.seen)) break
+  }
+  eq(near.length, 0,
+     `${near.length} replacements appeared within 200 m of a player they had lost (${near.join(', ')} m) - they are hunting him, not his last known position`)
+  return 'no replacement comes near a player the police have lost'
 })
 
 // ------------------------------------------------------------------------------------- report
