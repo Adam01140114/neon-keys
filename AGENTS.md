@@ -94,6 +94,16 @@ of the screen, found every mismatch in one pass. Separate his gameplay from the
 real GTA 6 footage and the talking head by fingerprinting his own road and
 grass colours - most frames of that video are not his game.
 
+**His colours survive YouTube; his resolution does not.** Colour averages are
+robust to compression - a block's mean barely moves - so the palette measured
+off the stream is real, and the 480p and 1080p readings agreed to a unit. The
+pixel GRID does not survive: scoring where horizontal colour changes fall,
+against every plausible upscale factor from 2 to 8, gave a dead flat result -
+every candidate scored two thirds of what randomly placed edges would score,
+with no peak anywhere. His native render resolution is not recoverable from the
+video, and a number invented for it would be decoration. Matched his colours;
+left the resolution alone and said so.
+
 **If the number does not move when you change the thing you think it measures,
 you are measuring something else.** I was sure the cold colour was the building
 walls, warmed every district's stucco, watched the buildings visibly change -
