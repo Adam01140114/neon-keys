@@ -136,10 +136,12 @@ those flags then do is `thumbDrive` in `car.js`, checked headlessly: left -1,
 right +1, both brake, and the throttle holds itself.
 
 Every screen has been opened and used, not just looked at: the title, the
-street, the map, the garage (by spending in it), the pause menu (by toggling
-music through it and watching the save follow), and the phone's portrait and
-landscape layouts. The pause menu offers MAP and GARAGE as buttons, so neither
-needs a key to reach.
+street, the map, the garage (by spending in it), and the phone's portrait and
+landscape layouts. Every control has been used: each key, each touch pad, and
+all five pause-menu buttons - MAP and GARAGE open their screens, MUSIC and
+SOUND toggle and the save follows each one, BACK TO THE STREET closes the menu
+and the clock starts again. The menu reaches the map and the garage without
+knowing a key at all.
 
 ## Checking it
 
