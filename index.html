@@ -17,6 +17,17 @@
 <canvas id="screen" aria-label="Neon Keys. A retro top-down driving game."></canvas>
 <div id="boot">LOADING</div>
 
+<!-- THE TITLE. It also solves a real problem rather than only decorating one: a browser will not
+     make a sound until the player has touched the page, so the tap that starts the game IS the
+     gesture that starts the audio. A game that opens straight into play has to catch that gesture
+     somewhere less honest. -->
+<div id="title" hidden>
+  <h1>NEON<em>KEYS</em></h1>
+  <p id="titleSub">a retro top-down crime driver</p>
+  <button id="play">PRESS TO DRIVE</button>
+  <p id="keys">W A S D drive &middot; SPACE slide &middot; E in / out</p>
+</div>
+
 <!-- PHONE CONTROLS. Two invisible halves of the screen steer, the throttle holds itself, and two
      buttons do the rest. The buttons sit ABOVE the steering halves in the stacking order, which is
      not an implementation detail: the exact opposite of that shipped in another game of Robert's

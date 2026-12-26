@@ -200,7 +200,7 @@ function frame(now) {
   acc += Math.min(.25, now - last)
   last = now
 
-  const input = readInput()
+  const input = playing ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   if (input.act && !actWas) act()
   actWas = input.act
   while (acc >= STEP) {
@@ -281,6 +281,24 @@ function frame(now) {
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
+
+// ------------------------------------------------------------------------------------ the title
+// The world is built and the loop is already running behind it - the title is a layer over a live
+// game, not a screen the game loads after. That way "PRESS TO DRIVE" is instant, and whatever the
+// player sees behind the panel is the real town at the real hour rather than a picture of one.
+let playing = false
+const titleEl = $('title')
+titleEl.hidden = false
+titleEl.classList.add('on')
+function begin() {
+  if (playing) return
+  playing = true
+  audio.start()
+  titleEl.classList.remove('on')
+}
+$('play').addEventListener('click', begin)
+$('play').addEventListener('pointerdown', e => { e.preventDefault(); begin() })
+addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].includes(e.code)) begin() })
 
 window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,

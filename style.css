@@ -54,3 +54,19 @@ body.touch #touch{display:block}
     background:#0b0f1aee;color:#f5d76e;font:700 14px ui-monospace,monospace;letter-spacing:.28em}
   body.touch #touch{display:none}
 }
+
+/* ------------------------------------------------------------------- the title */
+#title{position:absolute;inset:0;z-index:8;display:none;place-content:center;justify-items:center;
+  gap:.1rem;background:radial-gradient(ellipse at 50% 60%,#1c2b4a 0%,#0b0f1a 70%);text-align:center;
+  font-family:ui-monospace,monospace}
+#title.on{display:grid}
+#title h1{margin:0;font-size:clamp(34px,9vw,74px);letter-spacing:.14em;color:#f5d76e;
+  text-shadow:0 0 1px #f5d76e,0 3px 0 #a8761f}
+#title h1 em{font-style:normal;color:#45f2e6;text-shadow:0 0 1px #45f2e6,0 3px 0 #1b7f78}
+#titleSub{margin:.2rem 0 1.6rem;color:#8fa3c4;font-size:clamp(10px,2.6vw,13px);letter-spacing:.22em}
+#play{padding:.9rem 1.8rem;border-radius:14px;border:2px solid #f5d76e66;background:#101a2c;
+  color:#f5d76e;font:700 clamp(12px,3.2vw,15px) ui-monospace,monospace;letter-spacing:.16em;
+  cursor:pointer}
+#play:active{background:#f5d76e;color:#101a2c}
+#keys{margin:1.5rem 0 0;color:#5f708d;font-size:clamp(9px,2.3vw,11px);letter-spacing:.1em}
+body.touch #keys{display:none}
