@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, SINK, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
@@ -519,7 +519,7 @@ function frame(raw) {
   G.inCar = inCar
   stepPolice(G, dt, now)
   // the sea takes a car that drives into it, and puts you back on dry land
-  if (inCar && me.sinking > 2) {
+  if (inCar && me.sinking > SINK.after) {
     me.mesh.position.y = 0
     G.say = { text: 'IN THE DRINK  TAKE ANOTHER CAR', until: now + 3 }
     audio.crunch(.4)
@@ -536,7 +536,7 @@ function frame(raw) {
     me.x = ashore.x; me.z = ashore.z
     act()
   } else if (inCar) {
-    me.mesh.position.y = -Math.min(1.4, (me.sinking || 0) * .7)
+    me.mesh.position.y = -Math.min(SINK.depth, (me.sinking || 0) * SINK.rate)
   }
 
   const ev = stepSprint(G, who, gateMesh, now)

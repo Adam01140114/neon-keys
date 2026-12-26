@@ -197,6 +197,8 @@ MUT = [
  ('the siren ignores how close they are', 'src/audio.js', 'const close = nearest == null ? 0 : Math.max(0, 1 - nearest / 70)', 'const close = nearest == null ? 0 : 0.5'),
  ('the shunt threshold is typed out again', 'src/main.js', 'if (worst > DAMAGE.shunt) {', 'if (worst > .08) {'),
  ('ROUGH goes back to a bare number', 'src/main.js', "(del.dmg > ORDER.rough ? '  ROUGH' : '  CLEAN')", "(del.dmg > .25 ? '  ROUGH' : '  CLEAN')"),
+ ('the sink depth is pinned to a literal again', 'src/car.js', 'get depth() { return this.after * this.rate } }', 'depth: 1.4 }'),
+ ('the sea takes the car on a bare number', 'src/main.js', 'if (inCar && me.sinking > SINK.after) {', 'if (inCar && me.sinking > 2) {'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

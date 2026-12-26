@@ -162,6 +162,13 @@ export function newCar(x, z, heading = 0, paint = PAINT[0], body = 'hatch') {
 // a threshold are two thresholds, and they drift.
 export const DAMAGE = { from: 7, scale: .055, wreck: 0, shunt: .08 }
 
+// THE SEA, as three numbers that were three separate literals in two files and are related to
+// each other. `after` is how long you have to get out; `rate` is how fast the car goes under; and
+// the depth it reaches is the two multiplied - the car touches bottom exactly as the sea takes
+// it. Written out by hand that coupling is invisible, so changing `after` from 2 to 4 left a car
+// sitting at full depth for two seconds looking like it had stopped sinking. Derived now.
+export const SINK = { after: 2, rate: .7, get depth() { return this.after * this.rate } }
+
 export function hurt(c, closing) {
   if (closing < DAMAGE.from) return 0
   const d = (closing - DAMAGE.from) * (closing - DAMAGE.from) * DAMAGE.scale

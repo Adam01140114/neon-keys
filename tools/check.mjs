@@ -3128,7 +3128,22 @@ check('the thresholds the player feels are named, not typed out', () => {
   // surviving is how two thresholds drift apart in the first place.
   eq((main.match(/DAMAGE\.shunt/g) || []).length, 2,
      'the shunt threshold is read in only one of the two places that need it')
-  return `shunt ${car.DAMAGE.shunt} read twice, rough ${jobs.ORDER.rough} read once`
+  // AND THE SEA'S THREE NUMBERS, which are not three numbers. How long you have before the car is
+  // taken, how fast it goes under, and how deep it gets are related: the car touches bottom
+  // exactly as the sea takes it. As literals - 2, .7 and 1.4, in two files - that relationship is
+  // invisible, and raising the timeout to 4 would leave the car sitting at full depth for two
+  // seconds looking like it had stopped sinking. depth is derived, and this insists it stays so.
+  eq(car.SINK.depth, car.SINK.after * car.SINK.rate,
+     `the sink depth ${car.SINK.depth} is not ${car.SINK.after} x ${car.SINK.rate} - it has been pinned to a literal`)
+  for (const k of ['after', 'rate']) ok(car.SINK[k] > 0, `SINK.${k} is not a positive number`)
+  ok(/SINK\.after/.test(main) && /SINK\.rate/.test(main) && /SINK\.depth/.test(main),
+     'main.js stopped asking SINK for the sea rule and went back to literals')
+  // changing the timeout must move the depth with it, which is the whole point of deriving it
+  const was = car.SINK.after
+  car.SINK.after = was * 2
+  eq(car.SINK.depth, was * 2 * car.SINK.rate, 'the depth did not follow the timeout')
+  car.SINK.after = was
+  return `shunt ${car.DAMAGE.shunt} read twice, rough ${jobs.ORDER.rough}, sea ${car.SINK.after}s to ${car.SINK.depth}m`
 })
 
 const w = Math.max(...out.map(o => o[1].length))
