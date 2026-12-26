@@ -578,6 +578,26 @@ check('no building sticks out past the thing you collide with', () => {
   return `${buildings} buildings, worst crashable overhang ${worst.toFixed(2)}m`
 })
 
+check('traffic stays on the road and people stay off it', () => {
+  // The town is a function and the lanes are a function, and nothing forces them to agree. A car
+  // half on the verge or a pedestrian standing in the fast lane is the kind of thing you see once
+  // in a screenshot, decide you imagined, and never look for again.
+  const cars = lifeMod.makeTraffic({ add() {} })
+  const people = lifeMod.makeWalkers({ add() {} })
+  let carsOnRoad = 0, carsOff = 0, peopleOff = 0, peopleInRoad = 0
+  for (const [x, z] of [[0, 0], [-300, 100], [200, -150], [400, 0], [-450, -200]]) {
+    for (let t = 0; t < 300; t++) {
+      lifeMod.stepTraffic(cars, { x, z, v: 0 }, 1 / 60, t * 0.017)
+      lifeMod.stepWalkers(people, { x, z, v: 0 }, 1 / 60, t * 0.017)
+    }
+    for (const c of cars) if (c.live) (world.onRoad(c.x, c.z) ? carsOnRoad++ : carsOff++)
+    for (const p of people) if (p.live) (world.onRoad(p.x, p.z) ? peopleInRoad++ : peopleOff++)
+  }
+  eq(carsOff, 0, `${carsOff} of ${carsOnRoad + carsOff} traffic cars were off the road`)
+  eq(peopleInRoad, 0, `${peopleInRoad} of ${peopleOff + peopleInRoad} pedestrians were standing in the road`)
+  return `${carsOnRoad} cars all on roads, ${peopleOff} people all off them`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

@@ -34,63 +34,47 @@ two screenshots differ only by what changed between them, which is the only way
 an art direction can be judged.
 
 ---
-
 ## Traps, every one of which has already happened here
 
-### A silent no-op looks exactly like a feature that does not work
+They are grouped rather than listed, because there are enough of them now that a
+flat list is a list nobody finishes. Every one cost real time here at least once.
+
+### Verifying things — where a green result means nothing
+
+#### A silent no-op looks exactly like a feature that does not work
 A `str.replace` whose anchor no longer matches changes nothing, leaves the file
 parsing perfectly, and produces a feature that simply is not there. **Assert
 every anchor matches exactly once before writing.**
 
-### `let` at module scope is a trap for patches
-Four separate "cannot access X before initialization" crashes in `src/main.js`
-— `me`, `$`, `gateMesh`, and one more — every time because a patch added a
-*use* above the `let`. The file parses and dies on load with a blank screen.
-**Forward declarations now live in one block at the top of `main.js`.** Put new
-ones there.
-
-### The frame loop overwrites anything you set by hand
-Setting the clock, the audio, or the camera from a dev handle changes the value
-and nothing on screen, because the loop recomputes it next frame. It looks
-exactly like a feature that was never wired up. `__nk.setHour` *pins* for this
-reason. **If a probe reads back "no effect", suspect the loop before the code.**
-
-### Measuring at the wrong moment reads as a bug
+#### Measuring at the wrong moment reads as a bug
 "Zero traffic within 50 m" was taken 2.5 s after a cold start; twelve seconds
 later the nearest two cars were 8 and 9 m away. A pedestrian flee test reported
 failure because it looked eleven seconds after a 2.2-second state had expired.
 **A test for something with a lifetime has to look during it.**
 
-### The browser serves you a stale file and your verification is honest about
+#### The browser serves you a stale file and your verification is honest about
 the wrong build
 The HUD came back unstyled; the file on disk was correct and `fetch` returned
 the right bytes. The browser had the old stylesheet cached. **`tools/serve.mjs`
 sends `no-store` — use it, not `python -m http.server`.**
 
-### A screenshot from one vantage point can show only the correct half
+#### A screenshot from one vantage point can show only the correct half
 The shopfronts faced the wrong way on two sides of every block for several
 steps. Every street-level shot showed the correct half; the bug only appeared
 from *inside* a block. **Look from more than one place before believing a
 picture.**
 
-### Numbers catch what the eye cannot
+#### Numbers catch what the eye cannot
 Sprint gates came back with spacings `[0, 136, 0, 0, 68]` — three gates in one
 spot, a route you could finish standing still, and completely normal-looking in
 a screenshot. **Generated content needs its output measured, not admired.**
 
-### Better odds are not a guarantee
+#### Better odds are not a guarantee
 Fixing that took duplicates from 1 route in 3 to 1 in 30, which is not zero. A
 filter that cannot fail replaced it. **If a rule matters, enforce it rather
 than making it likely.**
 
-### A key tap can happen entirely between two frames
-The held-keys set answers "is this down right now", which is right for the
-throttle and wrong for E, R and M: press and release inside one 16 ms frame and
-the loop polls false, false, and the press is gone. Intermittent, worse on a
-faster machine, and it reads to a player as a button that sometimes does not
-work. One-shot actions read a `taps` set that the loop **drains** instead.
-
-### A full console buffer makes "no errors" meaningless
+#### A full console buffer makes "no errors" meaningless
 `muted` was declared in the wrong scope and the frame loop threw
 `muted is not defined` sixty times a second — and `read_console_messages` with
 `onlyErrors` came back **clean**, because the buffer had already dropped them
@@ -98,53 +82,19 @@ work. One-shot actions read a `taps` set that the loop **drains** instead.
 also says messages were dropped, the check proved nothing.** Reload, act, then
 read immediately.
 
-### Calling the function is not pressing the button
+#### Calling the function is not pressing the button
 Two bugs hid behind this for twenty commits: the one-shot keys could drop a tap
 entirely, and you could not get back into the car you had just stepped out of.
 Both were invisible because every test called `act()` directly instead of
 tapping E twice. **Drive the real control, with a real press, at least once.**
 
-### Sound cannot be checked by looking
+#### Sound cannot be checked by looking
 `audio.state()` exists because the only other available verification is "no
 errors in the console", which is equally true of an engine that is silent.
 
 ---
 
-## How to check a change
-
-1. `node tools/serve.mjs` then load `http://127.0.0.1:5599`.
-2. `node --check` every file you touched — it catches the syntax half.
-3. **Look at it**, from more than one place, and read the console for errors.
-4. For anything generated, **measure it over many seeds** rather than looking
-   at one.
-5. `window.__nk` is the handle: `put(x,z,a)`, `drive(secs,input)`,
-   `setHour(h)`/`unpin()`, `audio.state()`, `pushOut`, `solidCount`.
-
-## Never
-
-- Never use `Math.random()` in anything that builds the world.
-- Never put the HUD in HTML. It is a second canvas at the game's own
-  resolution; a web font over a 426×240 frame makes the game look like a
-  mock-up of itself.
-- Never give a sprite an absolute path — this deploys to a subfolder.
-- Never claim a check you did not run, or a number you did not measure.
-
-### Stealing a car gives you THAT car
-`act()` used to change only where you were: you got out of a blue hatchback,
-got into a red one, and drove off in the blue one. Every car in the game looked
-like your car. Body parts are tagged `userData.paint` and `repaint()` resprays
-them, which is also the only way bodywork damage is ever undone - a stolen car
-is a fresh car, so a wreck is a setback rather than the end of the save.
-
-### Pausing means stopping the CLOCK, not just the physics
-The garage froze the simulation and left `now` running, so every deadline in
-the game - the sprint timer, the order, the banner, the hour - kept expiring
-behind the menu. Opening the garage mid-sprint quietly ran the sprint out while
-you read the prices. Paused time is subtracted from the game clock
-(`pauseOffset` in `main.js`). Anything added later that holds the world still
-has to do the same.
-
-### Shapes have to be exaggerated, and you have to test yourself blind
+#### Shapes have to be exaggerated, and you have to test yourself blind
 Four car bodies were first built at realistic proportions. Shown four of them
 side by side, ZOOMED IN, I misread four out of six - called the van a pickup
 and the pickup a sports car. At 52 degrees and five pixels per metre you see a
@@ -156,74 +106,12 @@ nothing.
 Known and left alone: `CAR_R` is a single 1.6 m radius for every body, so a
 5.2 m van overlaps another car by about a metre - five pixels on screen.
 
-### One tuning object drove every car in the game
-`stepCar` read the module-level `DRIVE` for every vehicle, so the police drove
-on the PLAYER's numbers: buying an engine at the garage gave the same engine to
-everyone chasing you, and stealing a van made every police car handle like a
-van. The garage's whole promise was void and nothing showed on screen.
-`BASE_DRIVE` is now a frozen copy of the shipped tuning; `DRIVE` is the
-player's live one; `stepCar(c, input, dt, tune)` takes whichever applies.
-**Anything new that drives must be given its own tune, or it silently inherits
-the player's upgrades.**
-
-### There are checks now: `npm run check`
-`tools/check.mjs`, with a deliberately dumb three.js/DOM stub in
-`tools/stub-three.mjs` so the pure parts import without a browser. Written the
-day a bug got through that playing could not have caught (one tuning object for
-every car). **Run it before you commit, and add a check whenever you fix
-something that had no symptom.** Keep the stub dumb - a stub that imitates
-three.js is a second renderer to keep in step, and the checks it passes stop
-meaning anything.
-
-### Three pads is the limit on a phone
-Every feature wants a button and the phone row is where they land. Five pads -
-in/out, slide, sound, map, garage - took HALF the width of an 844 px screen,
-covered the right steering half, and hid the speedometer behind SLIDE. Only
-what you press WHILE DRIVING belongs there (in/out, slide); everything you
-press between drives goes behind MENU. **Check the phone layout whenever you
-add a control**, at 844x390 with `body.touch` forced - it is the only way these
-show up.
-
-### The road grid does not know where the island ends
-`roadAtX`/`roadAtZ`/`nearestX`/`nearestZ` are pure functions of position with no
-bounds, so they answer just as confidently 200 m out over the water. Anything
-that PLACES something has to ask `surfaceAt` itself - and has to ask it about
-the FINAL position, not the sample point: a car's lane snap moves it up to 34 m
-and a walker goes to its block's pavement ring, either of which can cross the
-waterline. Checking only before the snap left 1.2% of placements in the sea.
-
-### Music is scheduled on the audio clock, never on the frame loop
-Every note gets an exact `AudioContext` time a second ahead.
-`requestAnimationFrame` is not a clock - it drifts, it stops in a background
-tab, and a sixteenth placed by it lands wherever the frame happened to be. The
-proof that it is working is the gaps between scheduled note times: 0.288 s and
-0.577 s, exactly an eighth and a quarter at 104 BPM, with no drift. **I cannot
-hear it** - that measurement says the music is structured and in time, not that
-it sounds good. Somebody with speakers should say.
-
-### The game keeps its own clock
-`gameTime` advances by `Math.min(.25, raw - lastRaw)` and not at all while
-paused, so nothing scheduled "until this moment" - sprint timers, orders,
-banners, the hour - can be jumped forward by a browser clock that does jump.
-A backgrounded tab is throttled, not stopped: 40 s away advanced the game by
-9.6 s rather than 40. `document.hidden` is also in the pause condition and is
-the right answer in a real browser, but **it never becomes true in the Claude
-browser pane** - zero `visibilitychange` events - so it cannot be tested here.
-
-### `mix()` is unsigned; `>>` is not
-`mix()` returns a full unsigned 32-bit value, so `n >> 3` makes it NEGATIVE half
-the time and `% k` of a negative is negative. Live for the whole project across
-38 sites: a third of buildings were generated with fewer than one floor and
-half of every spawn angle was negative. **No symptom** - the town still built,
-the cars still drove. Always `>>>`. A check scans the source for it, because
-there is no runtime moment where it is observable.
-
-### Run `npm run check` so you can SEE it fail
+#### Run `npm run check` so you can SEE it fail
 Piping it through `tail` inside an `&&` chain hides the exit code, and a commit
 went out on a red suite because of exactly that. The last commit's message said
 the checks passed. They did not.
 
-### Measuring the screen needs exact points, not a pixel classifier
+#### Measuring the screen needs exact points, not a pixel classifier
 Two attempts to measure night readability both reported "no change" from a fix
 that is plainly visible in a screenshot. The first classified pixels by colour
 and labelled **81% of the frame** as road. The second A/B'd by setting
@@ -233,7 +121,76 @@ road, `project()` them through the camera, and read those exact pixels
 (`readPixels` is bottom-up - flip y). To disable an additive material the loop
 keeps writing, set its COLOUR to black instead of its opacity.
 
-### There is one definition of dusk, in `sky.js`
+### The frame loop, the clock and timing
+
+#### The frame loop overwrites anything you set by hand
+Setting the clock, the audio, or the camera from a dev handle changes the value
+and nothing on screen, because the loop recomputes it next frame. It looks
+exactly like a feature that was never wired up. `__nk.setHour` *pins* for this
+reason. **If a probe reads back "no effect", suspect the loop before the code.**
+
+#### A key tap can happen entirely between two frames
+The held-keys set answers "is this down right now", which is right for the
+throttle and wrong for E, R and M: press and release inside one 16 ms frame and
+the loop polls false, false, and the press is gone. Intermittent, worse on a
+faster machine, and it reads to a player as a button that sometimes does not
+work. One-shot actions read a `taps` set that the loop **drains** instead.
+
+#### Pausing means stopping the CLOCK, not just the physics
+The garage froze the simulation and left `now` running, so every deadline in
+the game - the sprint timer, the order, the banner, the hour - kept expiring
+behind the menu. Opening the garage mid-sprint quietly ran the sprint out while
+you read the prices. Paused time is subtracted from the game clock
+(`pauseOffset` in `main.js`). Anything added later that holds the world still
+has to do the same.
+
+#### Music is scheduled on the audio clock, never on the frame loop
+Every note gets an exact `AudioContext` time a second ahead.
+`requestAnimationFrame` is not a clock - it drifts, it stops in a background
+tab, and a sixteenth placed by it lands wherever the frame happened to be. The
+proof that it is working is the gaps between scheduled note times: 0.288 s and
+0.577 s, exactly an eighth and a quarter at 104 BPM, with no drift. **I cannot
+hear it** - that measurement says the music is structured and in time, not that
+it sounds good. Somebody with speakers should say.
+
+#### The game keeps its own clock
+`gameTime` advances by `Math.min(.25, raw - lastRaw)` and not at all while
+paused, so nothing scheduled "until this moment" - sprint timers, orders,
+banners, the hour - can be jumped forward by a browser clock that does jump.
+A backgrounded tab is throttled, not stopped: 40 s away advanced the game by
+9.6 s rather than 40. `document.hidden` is also in the pause condition and is
+the right answer in a real browser, but **it never becomes true in the Claude
+browser pane** - zero `visibilitychange` events - so it cannot be tested here.
+
+### The world, and two descriptions of one thing
+
+#### One tuning object drove every car in the game
+`stepCar` read the module-level `DRIVE` for every vehicle, so the police drove
+on the PLAYER's numbers: buying an engine at the garage gave the same engine to
+everyone chasing you, and stealing a van made every police car handle like a
+van. The garage's whole promise was void and nothing showed on screen.
+`BASE_DRIVE` is now a frozen copy of the shipped tuning; `DRIVE` is the
+player's live one; `stepCar(c, input, dt, tune)` takes whichever applies.
+**Anything new that drives must be given its own tune, or it silently inherits
+the player's upgrades.**
+
+#### The road grid does not know where the island ends
+`roadAtX`/`roadAtZ`/`nearestX`/`nearestZ` are pure functions of position with no
+bounds, so they answer just as confidently 200 m out over the water. Anything
+that PLACES something has to ask `surfaceAt` itself - and has to ask it about
+the FINAL position, not the sample point: a car's lane snap moves it up to 34 m
+and a walker goes to its block's pavement ring, either of which can cross the
+waterline. Checking only before the snap left 1.2% of placements in the sea.
+
+#### `mix()` is unsigned; `>>` is not
+`mix()` returns a full unsigned 32-bit value, so `n >> 3` makes it NEGATIVE half
+the time and `% k` of a negative is negative. Live for the whole project across
+38 sites: a third of buildings were generated with fewer than one floor and
+half of every spawn angle was negative. **No symptom** - the town still built,
+the cars still drove. Always `>>>`. A check scans the source for it, because
+there is no runtime moment where it is observable.
+
+#### There is one definition of dusk, in `sky.js`
 `night` says how dark the WORLD is (0 until 19:00). `lit` says when the LIGHTS
 come on (from 17:00) - street lamps, headlights, the police light bar. They are
 different questions and both live in `skyAt`, next to each other, because a
@@ -241,7 +198,7 @@ threshold that lives with the thing using it becomes the second definition of
 dusk within a commit. That is not hypothetical: it happened here, and sky.js
 already carried a comment warning about it.
 
-### The ground query and the ground mesh read the same numbers
+#### The ground query and the ground mesh read the same numbers
 `TOWN.overX` / `TOWN.overZ` say how far the land is drawn past the block grid,
 and BOTH `buildWorld`'s `ground()` calls and `surfaceAt` use them. They were
 once separate literals that disagreed by 40 m down each side of the island: a
@@ -250,7 +207,7 @@ the water and pedestrians spawned because the no-spawning-in-the-sea check asks
 surfaceAt. **A query that disagrees with the picture is worse than either one
 being wrong**, because every check built on it passes.
 
-### A check can ask the island what it draws
+#### A check can ask the island what it draws
 `tools/check.mjs` builds the world into the stub scene, reads every ground slab
 with its real position and size (`userData.ground` + `PlaneGeometry.parameters`)
 and compares "what is on top here" against `surfaceAt` over 16,000 points. It
@@ -258,3 +215,63 @@ exists because two hand-written sets of numbers disagreed twice in a row and
 neither a screenshot nor a targeted check caught both. **When a query describes
 something that is also drawn, check the query against the drawing, not against
 another constant.**
+
+### The code itself
+
+#### `let` at module scope is a trap for patches
+Four separate "cannot access X before initialization" crashes in `src/main.js`
+— `me`, `$`, `gateMesh`, and one more — every time because a patch added a
+*use* above the `let`. The file parses and dies on load with a blank screen.
+**Forward declarations now live in one block at the top of `main.js`.** Put new
+ones there.
+
+#### Stealing a car gives you THAT car
+`act()` used to change only where you were: you got out of a blue hatchback,
+got into a red one, and drove off in the blue one. Every car in the game looked
+like your car. Body parts are tagged `userData.paint` and `repaint()` resprays
+them, which is also the only way bodywork damage is ever undone - a stolen car
+is a fresh car, so a wreck is a setback rather than the end of the save.
+
+#### There are checks now: `npm run check`
+`tools/check.mjs`, with a deliberately dumb three.js/DOM stub in
+`tools/stub-three.mjs` so the pure parts import without a browser. Written the
+day a bug got through that playing could not have caught (one tuning object for
+every car). **Run it before you commit, and add a check whenever you fix
+something that had no symptom.** Keep the stub dumb - a stub that imitates
+three.js is a second renderer to keep in step, and the checks it passes stop
+meaning anything.
+
+#### Three pads is the limit on a phone
+Every feature wants a button and the phone row is where they land. Five pads -
+in/out, slide, sound, map, garage - took HALF the width of an 844 px screen,
+covered the right steering half, and hid the speedometer behind SLIDE. Only
+what you press WHILE DRIVING belongs there (in/out, slide); everything you
+press between drives goes behind MENU. **Check the phone layout whenever you
+add a control**, at 844x390 with `body.touch` forced - it is the only way these
+show up.
+
+## How to check a change
+
+1. `node tools/serve.mjs` then load `http://127.0.0.1:5599`.
+2. `node --check` every file you touched — it catches the syntax half.
+3. **Look at it**, from more than one place, and read the console for errors.
+4. For anything generated, **measure it over many seeds** rather than looking
+   at one.
+5. `window.__nk` is the handle, and every one of these is exercised by hand
+   whenever this list changes - a documented handle that no longer works is
+   worse than none: `put(x,z,a)`, `drive(secs, input)` — note the SECOND
+   argument is an input object, `{gas:1}`, not a number —
+   `setHour(h)`/`unpin()`/`getHour()`, `audio.state()`, `pushOut`,
+   `solidCount()`, `records`, `traffic`, `walkers`, `police`, `inCar()`,
+   `act()`, `G`, `me`, `foot`, `scene`, `cam`, `view`.
+6. `npm run check` before committing, and READ the last line rather than
+   piping it somewhere.
+
+## Never
+
+- Never use `Math.random()` in anything that builds the world.
+- Never put the HUD in HTML. It is a second canvas at the game's own
+  resolution; a web font over a 426×240 frame makes the game look like a
+  mock-up of itself.
+- Never give a sprite an absolute path — this deploys to a subfolder.
+- Never claim a check you did not run, or a number you did not measure.
