@@ -16,6 +16,24 @@
      finer grid to land on. -->
 <canvas id="screen" aria-label="Neon Keys. A retro top-down driving game."></canvas>
 <div id="boot">LOADING</div>
+
+<!-- PHONE CONTROLS. Two invisible halves of the screen steer, the throttle holds itself, and two
+     buttons do the rest. The buttons sit ABOVE the steering halves in the stacking order, which is
+     not an implementation detail: the exact opposite of that shipped in another game of Robert's
+     and left its In/Out button dead on every phone, in every vehicle, because the invisible
+     steering layer painted over it and ate every tap. z-index on the buttons, not on the row. -->
+<div id="touch" hidden>
+  <div id="steer"><div class="half" data-side="l"></div><div class="half" data-side="r"></div></div>
+  <div id="pads">
+    <button class="pad" data-key="KeyE">IN/OUT</button>
+    <button class="pad" data-key="Space">SLIDE</button>
+  </div>
+  <div id="brakeHint">hold both sides to brake</div>
+</div>
+<!-- Held upright, a 16:9 game is a letterbox with a phone around it. Rather than squeeze the
+     frame into portrait and halve how much town you can see, ask for the phone the other way up -
+     which is what the reference is shot in and what the camera's 85 by 48 metres is sized for. -->
+<div id="rotate">TURN YOUR PHONE</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module" src="./src/main.js"></script>
 </body>

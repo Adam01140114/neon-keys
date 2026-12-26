@@ -106,14 +106,65 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code))
 const held = (...c) => c.some(k => keys.has(k))
 
+const $ = id => document.getElementById(id)
+
+// A TOUCH-FIRST DEVICE is one whose PRIMARY pointer is coarse AND where nothing can hover. A
+// finger cannot hover; a trackpad can. A laptop with a touchscreen reports fine+hover for its
+// primary pointer even though it has a digitiser, so `maxTouchPoints > 0` on its own is not the
+// test - as an OR it is enough to convince a game that a laptop is a phone and hold the throttle
+// down on a keyboard.
+const isTouch = matchMedia('(pointer:coarse) and (hover:none)').matches && navigator.maxTouchPoints > 0
+const TC = { l: false, r: false, pads: new Set() }
+if (isTouch) {
+  document.body.classList.add('touch')
+  $('touch').hidden = false
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend'])
+    document.addEventListener(t, e => e.preventDefault(), { passive: false })
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })
+  const zones = new Map()
+  const sync = () => { const v = [...zones.values()]; TC.l = v.includes('l'); TC.r = v.includes('r') }
+  let steered = 0
+  for (const h of document.querySelectorAll('#steer .half')) {
+    h.onpointerdown = e => {
+      e.preventDefault(); try { h.setPointerCapture(e.pointerId) } catch (_) {}
+      zones.set(e.pointerId, h.dataset.side); h.classList.add('on'); sync()
+      if (++steered >= 4) $('brakeHint').classList.add('gone')
+    }
+    const off = e => {
+      zones.delete(e.pointerId)
+      if (![...zones.values()].includes(h.dataset.side)) h.classList.remove('on')
+      sync()
+    }
+    h.onpointerup = h.onpointercancel = h.onlostpointercapture = off
+  }
+  for (const b of document.querySelectorAll('.pad')) {
+    b.onpointerdown = e => {
+      e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {}
+      TC.pads.add(b.dataset.key); b.classList.add('on')
+    }
+    // a button that vanishes or loses capture mid-press must RELEASE, or the handbrake stays on
+    // for the rest of the drive with nothing on screen to say why
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => {
+      TC.pads.delete(b.dataset.key); b.classList.remove('on')
+    }
+  }
+}
 function readInput() {
-  return {
+  const i = {
     gas:   held('KeyW', 'ArrowUp') ? 1 : 0,
     brake: held('KeyS', 'ArrowDown') ? 1 : 0,
     steer: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
-    hand:  held('Space'),
-    act:   held('KeyE'),
+    hand:  held('Space') || TC.pads.has('Space'),
+    act:   held('KeyE') || TC.pads.has('KeyE'),
   }
+  if (!isTouch) return i
+  // THE PHONE SCHEME: a thumb on one half steers that way, both halves together brake and then
+  // reverse, and the throttle holds itself - so two thumbs are the whole vehicle and there is no
+  // pedal to find. On foot the same two halves turn you, and the throttle still carries you
+  // forward, because a twin stick needs more screen than a phone in one hand has.
+  if (TC.l && TC.r) { i.brake = 1; i.gas = 0 }
+  else { i.steer += Number(TC.r) - Number(TC.l); i.gas = 1 }
+  return i
 }
 
 // ------------------------------------------------------------------------------------- the loop

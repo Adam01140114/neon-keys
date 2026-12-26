@@ -24,3 +24,33 @@ html,body{margin:0;height:100%;background:#0b0f1a;overflow:hidden;
 #boot{position:absolute;inset:0;display:grid;place-items:center;color:#f5d76e;
   font:700 14px ui-monospace,monospace;letter-spacing:.3em;pointer-events:none;transition:opacity .4s}
 #boot.gone{opacity:0}
+
+/* ------------------------------------------------------------------ the phone */
+#touch{position:absolute;inset:0;z-index:5}
+#steer{position:absolute;inset:0;z-index:1}
+#steer .half{position:absolute;top:18%;bottom:14%;width:50%;touch-action:none;
+  -webkit-tap-highlight-color:transparent}
+#steer .half[data-side=l]{left:0}
+#steer .half[data-side=r]{right:0}
+#steer .half.on{background:radial-gradient(circle at 50% 50%,#ffffff1f,#ffffff00 65%)}
+/* ABOVE the steering halves. The halves cover most of the screen and would otherwise swallow
+   every tap aimed at a button sitting under them. */
+#pads{position:absolute;right:max(14px,env(safe-area-inset-right));
+  bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;z-index:3}
+.pad{z-index:3;min-width:76px;height:52px;border-radius:14px;border:2px solid #ffffff2e;
+  background:#101a2cc4;color:#f5d76e;font:700 12px ui-monospace,monospace;letter-spacing:.08em;
+  touch-action:none;-webkit-tap-highlight-color:transparent}
+.pad:active,.pad.on{background:#f5d76e;color:#101a2c}
+#brakeHint{position:absolute;left:0;right:0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px);
+  text-align:center;color:#ffffff6b;font:600 11px ui-monospace,monospace;pointer-events:none;
+  transition:opacity .6s}
+#brakeHint.gone{opacity:0}
+body.touch #touch{display:block}
+/* Only on a touch device held upright. A narrow desktop window is not a phone and must not be
+   told to turn itself over. */
+#rotate{display:none}
+@media (orientation:portrait){
+  body.touch #rotate{position:absolute;inset:0;z-index:9;display:grid;place-items:center;
+    background:#0b0f1aee;color:#f5d76e;font:700 14px ui-monospace,monospace;letter-spacing:.28em}
+  body.touch #touch{display:none}
+}
