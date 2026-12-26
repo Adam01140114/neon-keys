@@ -79,6 +79,12 @@ MUT = [
  ('a chop shop drop is next door',  'src/jobs.js', 'const MIN_DRIVE = 95', 'const MIN_DRIVE = 5'),
  ('a person on a car centre is skipped', 'src/car.js', 'const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0', 'if (d < 1e-4) return 0\n  const ux = dx / d, uz = dz / d'),
  ('walkers never turn the corner', 'src/life.js', 'w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2', 'w.a += 0'),
+ # the older checks, written before mutation-testing each one became the habit here. Forty-four
+ # of eighty-eight had never been tripped by anything in this file; these are the first of them.
+ ('upgrades compound when re-applied', 'src/garage.js', 'DRIVE.power    = BASE.power    * eng.power', 'DRIVE.power    = DRIVE.power    * eng.power'),
+ ('every car body drives the same', 'src/car.js', 'drive: { power: .87,  topSpeed: .90, grip: 1.06 } },', 'drive: { power: 1,    topSpeed: 1,   grip: 1    } },'),
+ ('five stars sends the same car as one', 'src/crime.js', 'export const UNIT_AT = [0, 0, 0, 1, 1, 1]', 'export const UNIT_AT = [0, 0, 0, 0, 0, 0]'),
+ ('a building has one floor, always', 'src/world.js', 'const floors = 1 + (n >>> 3) % 3', 'const floors = 1'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

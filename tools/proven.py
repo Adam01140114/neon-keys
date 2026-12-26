@@ -1,0 +1,27 @@
+# WHICH CHECKS HAVE EVER BEEN SEEN TO FAIL? A check nobody has watched fail is a check that might
+# assert nothing. The sweep runs 47 deliberate regressions; this records every check each one
+# trips, and lists the ones no mutation has ever reached.
+import subprocess, re, os, sys
+
+# Usage: python3 tools/proven.py
+# Takes a few minutes: it runs the whole suite once per mutation.
+os.chdir('/Users/platnm/Documents/NeonKeys')
+src = open('tools/sweep.py').read()
+MUT = eval('[' + re.search(r'MUT = \[(.*?)\n\]', src, re.S).group(1) + ']')
+names = re.findall(r"check\('([^']+)'", open('tools/check.mjs').read())
+tripped = {n: [] for n in names}
+for label, path, old, new in MUT:
+    s = open(path).read()
+    if old not in s: print('  ?  pattern gone:', label); continue
+    open(path, 'w').write(s.replace(old, new, 1))
+    p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True)
+    subprocess.run(['git', 'checkout', '--', path])
+    for line in p.stdout.split('\n'):
+        if not line.startswith('FAIL'): continue
+        for n in names:
+            if line[4:].strip().startswith(n): tripped[n].append(label)
+never = [n for n in names if not tripped[n]]
+print('checks:', len(names), ' ever seen to fail:', len(names) - len(never))
+print()
+print('NEVER tripped by any of the %d mutations:' % len(MUT))
+for n in never: print('  -', n)

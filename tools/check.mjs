@@ -399,18 +399,32 @@ check('no mix() value is ever shifted with a signed >>', () => {
 })
 
 check('a building gets the number of floors the code says', () => {
+  // THIS CHECK USED TO RE-IMPLEMENT THE FORMULA AND TEST ITS OWN COPY. It worked out
+  // `1 + (n >>> 3) % 3` for sixty thousand hashes and asserted the spread was even - which is
+  // arithmetic about arithmetic, and says nothing about the town. Pin every building in world.js
+  // to one floor and this check sat green, because it never looked at a building.
+  //
+  // It reads the buildings now. A floor is 1.9 m on a 2.9 m base, so the height of the tallest
+  // box in each group gives the floor count back.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
   const counts = {}
-  for (let i = 0; i < 60000; i++) {
-    const n = pixels.mix(i, i * 7, i * 13)
-    const floors = 1 + (n >>> 3) % 3
+  let seen = 0
+  scene.traverse(o => {
+    if (!o.userData || !o.userData.building) return
+    let tall = 0
+    o.traverse(c => { const p = c.geometry && c.geometry.parameters; if (p && p.height) tall = Math.max(tall, p.height) })
+    const floors = Math.round((tall - 2.9) / 1.9)
     counts[floors] = (counts[floors] || 0) + 1
-  }
-  ok(!counts[0] && !counts[-1], 'buildings with no floors are still being generated')
+    seen++
+  })
+  ok(seen > 1000, `only ${seen} buildings in the town`)
+  ok(!counts[0] && !counts[-1], `${(counts[0] || 0) + (counts[-1] || 0)} buildings have no floors at all`)
   for (const f of [1, 2, 3]) {
-    const share = counts[f] / 60000
-    ok(share > .3 && share < .37, `${f}-floor buildings are ${(share * 100).toFixed(0)}% of the town`)
+    const share = (counts[f] || 0) / seen
+    ok(share > .25 && share < .42, `${f}-floor buildings are ${(share * 100).toFixed(0)}% of the town`)
   }
-  return `floors 1/2/3 at ${[1, 2, 3].map(f => (100 * counts[f] / 60000).toFixed(0) + '%').join(' ')}`
+  return `${seen} buildings, floors 1/2/3 at ${[1, 2, 3].map(f => (100 * (counts[f] || 0) / seen).toFixed(0) + '%').join(' ')}`
 })
 
 check('nothing the generators produce is NaN, undefined or out of range', () => {
