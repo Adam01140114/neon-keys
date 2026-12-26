@@ -253,8 +253,16 @@ export function stepPolice(g, dt, t) {
 // arrest. Those are different events and a radius check alone cannot tell them apart.
 export const BUST = { reach: 7.5, slow: 5.5, hold: 1.5 }
 
+// ON FOOT COUNTS, and leaving it out was a hole you could drive a chase through. The check used
+// to begin `if (!g.inCar) return null`, so stepping out of the car at five stars made you
+// untouchable: measured by parking four police cars three metres away and standing still among
+// them for ten seconds, which cost nothing at all. Every chase in the game had a free exit.
+//
+// A person on foot is always under the slow threshold, so near a police car is caught - which is
+// right, because you cannot outrun a car on open ground. What you CAN do is put a building
+// between you and them, and that is now the escape rather than the ignition key.
 export function stepBust(g, dt) {
-  if (g.wanted <= 0 || !g.inCar) { g.pinned = 0; return null }
+  if (g.wanted <= 0) { g.pinned = 0; return null }
   let grabbed = false
   for (const p of g.police) {
     if (!p.live) continue

@@ -645,6 +645,28 @@ check('every banner the game can print fits across the frame', () => {
   return `${longest.length} banners, widest ${widest}px of 426`
 })
 
+check('you can be arrested on foot, not just in a car', () => {
+  // The bust check used to start with "if you are not in a car, return" - so stepping out at five
+  // stars made you untouchable and every chase had a free exit. Four police cars three metres
+  // away, standing still among them for ten seconds, cost nothing.
+  // the real despawn hides each car's mesh, so the stand-ins need one
+  const police = [{ live: true, x: 2, z: 0, g: { visible: true } }]
+  const onFoot = { x: 0, z: 0, v: 1.4 }            // walking pace
+  const g = { wanted: 3, police, player: onFoot, money: 8000, peak: 3, inCar: false, t: 0 }
+  let fine = null
+  for (let i = 0; i < 200 && fine === null; i++) fine = crime.stepBust(g, 1 / 60)
+  ok(fine !== null, 'standing next to a police car on foot was never an arrest')
+  eq(fine, 4000, `the fine was ${fine}, not half of 8,000`)
+
+  // and walking away from them still works
+  const away = { x: 100, z: 100, v: 1.4 }
+  const g2 = { wanted: 3, police, player: away, money: 8000, peak: 3, inCar: false, t: 0 }
+  let fine2 = null
+  for (let i = 0; i < 200 && fine2 === null; i++) fine2 = crime.stepBust(g2, 1 / 60)
+  eq(fine2, null, 'being arrested from a hundred metres away')
+  return 'caught on foot beside them, free a hundred metres off'
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
