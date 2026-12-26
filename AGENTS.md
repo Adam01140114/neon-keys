@@ -626,6 +626,60 @@ on the old code.**
 
 ---
 
+## Finding a lesson in here
+
+Seventy-odd of them, newest first, each one paid for. They are not sorted, so
+this is where to look. Search the **bold phrase** - every lesson starts with one.
+
+**Measuring, and instruments that lie**
+
+- Read a console in a tab you have just opened, and count what is there.
+- A silent engine is usually a muted save.
+- A measurement you have never seen MOVE is not a measurement.
+- To find the headroom, load the frame until it breaks - IN the frame.
+- Frames per second is a ceiling, not a measurement.
+- `gl.readPixels` after the frame returns zeros.
+
+**The checks, and checking the checks**
+
+- A tolerance set once goes slack when the code moves.
+- One check is listed as never tripped, on purpose.
+- A check that reads the sweep's own anchors must stand down during a sweep.
+- The signature of a slack budget is an actual value of ZERO.
+- A substring is not a mention, a binding or a read.
+- Run the suite AFTER adding the sweep entry, not before.
+- Read how MANY checks a mutation reddens, not just the first one.
+- A non-zero exit is not proof that a check caught anything.
+- A sweep that says "116 of 117" may have no hole in it at all.
+
+**Driving the game from a browser**
+
+- Testing touch needs a viewport under 768 px wide, and a control that moves.
+- The steering halves listen on `#steer .half`, not on `#touch`.
+- Start every browser experiment with this, not with `put`.
+- Being arrested works, and takes about fifteen seconds to see.
+- `__nk.put()` alone cannot stage a crash - place with it, then DRIVE.
+- Check `__nk.inCar()` before anything that needs a car.
+
+**Prose that stopped being true**
+
+- The title screen lists every control, and I claimed otherwise.
+- Do not try to find stale comments by regex. It has been tried.
+- Counting pieces is not looking at the mix.
+
+**Tools, and not destroying your own work**
+
+- `tools/sweep.py` used to destroy uncommitted work in `src/`
+- Never put `&` inside a command you are already running in the background.
+- You cannot reset the save by clearing it and reloading.
+- Never mutate the thing the suite shells out to.
+- Run `python3 tools/sweep.py` before you trust a green suite.
+
+The remaining 30 cover the game itself - the chase, the economy, the
+phone, the sea, what the town is made of. Read them when you touch that part.
+
+---
+
 ## The four decisions everything else rests on
 
 **1. The frame is 426×240 and the browser blows it up.** Not a post-process.
