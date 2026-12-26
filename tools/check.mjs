@@ -957,4 +957,9 @@ const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
 console.log(`\n${pass} passed, ${fail} failed`)
+// THESE CHECK THE PIECES. Most of the real bugs here were two systems meeting - a car shoving
+// somebody into the one state that ignored walls, a car in the sea you got out of before it sank
+// - and no check in this file reproduces that. The watchdog does, and it is easy to forget
+// because it needs a browser and these do not.
+if (!fail) console.log('green here checks the pieces. For the combination, play it at ?watch and read window.__watchdog.report()')
 process.exit(fail ? 1 : 0)
