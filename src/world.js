@@ -97,6 +97,12 @@ export const districtAt = x => {
 export { DISTRICTS }
 const TRIM = '#f4efe2'
 
+// ONE MATERIAL FOR EVERY LIT WINDOW IN THE TOWN, the same arrangement the street lamps use: dusk
+// is then two writes rather than seven hundred. Unlit by design - a window with a light on behind
+// it does not care what the sun is doing - and its colour is lerped from glass to lamplight as
+// the sun goes down, so by day it reads as ordinary dark glass.
+export const WINDOW = { lit: new T.MeshBasicMaterial({ color: 0x3c5878 }) }
+
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
 // row through the middle, widened. Asking "is this a road" as a function rather than storing a
 // grid means the town can be any size without a map in memory.
@@ -183,9 +189,21 @@ function building(n, w, d, dist) {
 
   g.add(at(box(w + .1, .25, d + .1, TRIM), 0, 2.55, 0))
 
+  // THE WINDOWS, AND SOME OF THEM ARE ON AFTER DARK. sky.js has named "the lit windows" as a
+  // consumer of its night value since the day it was written, and there were none: every window
+  // in the town was a Lambert band that went black with the walls, so the only lit things at
+  // night were the neon and the street lamps. A town where nobody is in is a town nobody lives in.
+  //
+  // About half the buildings, chosen from the same hash as everything else, so a street has lit
+  // and dark windows rather than a uniform glow - and the SAME building is lit every night, which
+  // is what makes it a place rather than a flicker.
+  const litWindows = (n >>> 23) % 100 < 46
   for (let f = 0; f < floors; f++) {
     const y = 3.1 + f * 1.9
-    g.add(at(box(w * .78, .9, d + .2, '#3c5878'), 0, y, 0))
+    const band = litWindows
+      ? new T.Mesh(new T.BoxGeometry(w * .78, .9, d + .2), WINDOW.lit)
+      : box(w * .78, .9, d + .2, '#3c5878')
+    g.add(at(band, 0, y, 0))
   }
 
   // THE GROUND FLOOR IS WHERE A BUILDING SAYS WHAT IT IS, and it is the part nearest the camera.

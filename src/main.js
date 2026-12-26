@@ -8,7 +8,7 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
@@ -607,6 +607,10 @@ function frame(raw) {
   // A street light comes on because it is getting dark, which is what sunPow says and what `night`
   // only gets round to saying later.
   const dusk = sky.lit          // one definition of dusk, in sky.js, shared with the headlights
+  // the lit windows, from glass to lamplight on the same signal as the lamps
+  const glass = [0x3c, 0x58, 0x78], warm = [0xff, 0xd2, 0x8a]
+  const mixc = (a, b) => Math.round(a + (b - a) * dusk)
+  WINDOW.lit.color.setRGB(mixc(glass[0], warm[0]) / 255, mixc(glass[1], warm[1]) / 255, mixc(glass[2], warm[2]) / 255)
   LAMP.pool.opacity = dusk * .55
   LAMP.head.color.setHex(dusk > .4 ? 0xfff0c0 : 0xf3e2a8)
   // HEADLIGHTS ON THE SAME SIGNAL AS THE STREET LAMPS. These were one line below the lamps and

@@ -773,6 +773,26 @@ check('a pedestrian is never standing inside a building', () => {
   return `${samples} pedestrian-frames across five parts of town, none in a wall`
 })
 
+check('about half the buildings have windows that light up', () => {
+  // sky.js has named "the lit windows" as a consumer of its night value since it was written, and
+  // for most of this project there were none - every window was a Lambert band that went black
+  // with the walls. A town where nobody is in is a town nobody lives in.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let buildings = 0, withLit = 0
+  scene.traverse(o => {
+    if (!o.userData || !o.userData.building) return
+    buildings++
+    let lit = false
+    o.traverse(c => { if (c.material === world.WINDOW.lit) lit = true })
+    if (lit) withLit++
+  })
+  const share = withLit / buildings
+  // not all of them and not none: a street wants both, or it is a uniform glow
+  ok(share > .3 && share < .6, `${(share * 100).toFixed(0)}% of buildings have lit windows`)
+  return `${withLit} of ${buildings} buildings light up, ${(share * 100).toFixed(0)}%`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
