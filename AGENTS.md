@@ -82,6 +82,16 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**There is no way to hand somebody a playable link from this machine.** The
+game runs on 127.0.0.1 only. The tailnet that serves the other project on this
+Mac is down - `tailscale serve status` cannot reach its daemon - and the
+project rules forbid changing those settings, so routing 5599 through it is not
+an option even when it is up. The only route to a link somebody else can open
+is GitHub Pages, which means creating a public repository under their account.
+That is theirs to decide, which is why the two commands sit in the README
+unrun. Checked that the Pages path itself works: served from a subfolder, every
+asset resolved, the game played.
+
 **Read a console in a tab you have just opened, and count what is there.** The
 pane keeps one buffer per tab and drops the oldest when it fills; a long-lived
 tab will answer "no errors" while having thrown away thirty thousand messages.
