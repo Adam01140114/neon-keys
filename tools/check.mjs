@@ -370,6 +370,51 @@ check('a building gets the number of floors the code says', () => {
   return `floors 1/2/3 at ${[1, 2, 3].map(f => (100 * counts[f] / 60000).toFixed(0) + '%').join(' ')}`
 })
 
+check('nothing the generators produce is NaN, undefined or out of range', () => {
+  // A WIDE NET, after two bugs in a row that had no symptom. None of these assert that the game
+  // is good; they assert that it is answering at all. A generator that returns undefined for one
+  // input in a thousand produces a town with a hole in it that nobody sees until they drive into
+  // that square, and a NaN in the physics is a car that vanishes.
+  const T = world.TOWN
+  let checked = 0
+  for (let x = -T.width / 2 - 80; x <= T.width / 2 + 80; x += 17) {
+    for (let z = -T.depth / 2 - 80; z <= T.depth / 2 + 80; z += 13) {
+      const surf = world.surfaceAt(x, z)
+      ok(['road', 'grass', 'sand', 'water'].includes(surf), `surfaceAt(${x},${z}) said ${surf}`)
+      const d = world.districtAt(x)
+      ok(d && d.name && d.wall && d.roof && d.map, `districtAt(${x}) returned ${JSON.stringify(d)}`)
+      ok(typeof world.onRoad(x, z) === 'boolean', `onRoad(${x},${z}) was not a boolean`)
+      checked++
+    }
+  }
+  return `${checked} points across the island and its sea, every answer well formed`
+})
+
+check('the car cannot be driven into a NaN', () => {
+  // Random inputs for long enough to find a division by a zero speed, a heading that wraps wrong,
+  // or a surface query that returns nothing. The handling model divides and normalises in several
+  // places and any one of them going NaN leaves a car that is simply gone, with no error.
+  garage.applyUpgrades({}, 'hatch')
+  const c = car.newCar(0, 0, 0, car.PAINT[0])
+  let n = 0
+  for (let i = 0; i < 20000; i++) {
+    const m = pixels.mix(i, 7, 3)
+    car.stepCar(c, {
+      gas: (m >>> 2) % 3 === 0 ? 1 : 0,
+      brake: (m >>> 5) % 7 === 0 ? 1 : 0,
+      steer: ((m >>> 8) % 3) - 1,
+      hand: (m >>> 11) % 9 === 0,
+    }, 1 / 120)
+    for (const k of ['x', 'z', 'v', 'a', 'vx', 'vz']) {
+      if (!Number.isFinite(c[k])) throw new Error(`car.${k} became ${c[k]} after ${i} steps`)
+    }
+    n++
+  }
+  const speed = Math.hypot(c.vx, c.vz)
+  ok(speed < 200, `the car reached ${speed.toFixed(0)} m/s - something is integrating without a limit`)
+  return `${n} steps of random input, everything finite, ended at ${speed.toFixed(1)} m/s`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
