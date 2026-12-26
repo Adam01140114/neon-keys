@@ -2933,8 +2933,19 @@ check('no document claims a count that will go stale', () => {
     // after it went green. Third time the judge found itself in the evidence here.
     const text = readFileSync(new URL('../' + d, import.meta.url), 'utf8')
       .split('\n').filter(l => !l.startsWith(" ('")).join('\n')
-    for (const m of text.matchAll(/\b\d+ (?:checks?|mutations?|regressions?)\b/g))
+    // ONE DESCRIBING WORD MAY SIT BETWEEN, and no more. Wanting the number next to the noun
+    // missed three phrasings of five - forty-three HEADLESS checks, thirty-eight SWEEP
+    // mutations, twelve DELIBERATE regressions - and the first of those sat in the opening
+    // paragraph of AGENTS.md all day, claiming a count four times out of date, while this check
+    // was supposed to be guarding against exactly that.
+    //
+    // Allowing TWO words instead caught ordinary prose: "0.05 s check", "0 and this check". The
+    // middle word has to be a describing one, so the connectives are named and excluded.
+    const JOIN = /^(and|this|that|the|a|an|or|to|in|of|for|is|was|s|per|with|by)$/i
+    for (const m of text.matchAll(/\b\d+(?: (\w+))? (?:checks?|mutations?|regressions?)\b/g)) {
+      if (m[1] && JOIN.test(m[1])) continue
       if (!HISTORY.includes(m[0])) found.push(`${d}: "${m[0]}"`)
+    }
   }
   eq(found.length, 0, `a live count in prose, which goes false the next time the suite grows - ` +
      `say how to run it instead, or add it to HISTORY if it dates an event: ${found.join(', ')}`)

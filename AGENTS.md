@@ -16,7 +16,7 @@ The game is finished and plays end to end: drive, steal, two jobs, a wanted
 level that escalates in kind as well as number, a garage, a lock-up, a map,
 records, phone controls, music, and a first minute that teaches itself.
 
-- `npm run check` - 43 headless checks. Run it and READ the last line.
+- `npm run check` - the headless checks. Run it and READ the last line.
 - `?watch` - the same invariants asserted ten times a second during real play
   (`window.__watchdog.report()`). The checks test the pieces; the watchdog
   tests the combination, and that is where most of the real bugs were.

@@ -181,6 +181,7 @@ MUT = [
  ('a losing sprint can be rerolled with R', 'src/sprint.js', '  if (g.sprint) return false', '  if (false) return false'),
  ('you only ever get one sprint', 'src/sprint.js', 'export function startSprint(', 'export function startSprintDISABLED('),
  ('a live count creeps back into the README', 'README.md', '## Checking it', 'The suite has 104 checks.\n\n## Checking it'),
+ ('a count with an adjective creeps in', 'README.md', '## Checking it', 'The suite has 113 headless checks.\n\n## Checking it'),
  ('the dated accounts are forgotten', 'AGENTS.md', 'I shipped one and 81 checks passed', 'I shipped one and the suite passed'),
  ('the place name goes back off the bottom', 'src/hud.js', "cy + R + 4, '#cdd6e6', 1)", "cy + R + 11, '#cdd6e6', 1)"),
  ('the minimap is pushed off the left edge', 'src/hud.js', 'const R = 31, cx = R + 8', 'const R = 31, cx = R - 20'),
