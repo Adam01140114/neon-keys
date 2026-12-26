@@ -51,5 +51,5 @@ pedestrians, the HUD, on-foot, car theft, the wanted level, police pursuit, and
 the day–night cycle.
 
 Not done, and not pretended otherwise: missions, any way to earn the money the
-HUD displays, combat, boats and aircraft, collisions between the player and the
-world (you currently drive through buildings), sound, and saving.
+HUD displays, combat, boats and aircraft, sound, and saving. Buildings are solid now;
+kerbs, palms and other cars are not.

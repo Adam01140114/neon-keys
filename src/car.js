@@ -92,6 +92,11 @@ export function newCar(x, z, heading = 0, paint = PAINT[0]) {
   return { x, z, a: heading, v: 0, vx: 0, vz: 0, paint, mesh: null }
 }
 
+// `hitWall` is injected rather than imported so city/car.js stays a pure handling model that a
+// check can drive with no world at all - which is how the slide numbers were measured.
+let hitWall = null
+export const setWalls = fn => { hitWall = fn }
+
 export function stepCar(c, input, dt) {
   const { gas, brake, steer, hand } = input
 
@@ -116,6 +121,30 @@ export function stepCar(c, input, dt) {
 
   c.x += c.vx * dt
   c.z += c.vz * dt
+
+  // HITTING SOMETHING. The push-out frees the car, and then the velocity INTO the wall is
+  // removed while the velocity ALONG it is kept - which is what makes a glancing blow scrape past
+  // a shopfront instead of stopping dead, and a head-on one actually stop. Killing the whole
+  // velocity vector on any contact is the thing that makes a driving game feel like it is made of
+  // glue.
+  if (hitWall) {
+    const push = hitWall(c.x, c.z, 1.5)
+    if (push) {
+      const [bx, bz] = push
+      c.x += bx; c.z += bz
+      const n = Math.hypot(bx, bz) || 1
+      const nx = bx / n, nz = bz / n
+      const into = c.vx * nx + c.vz * nz
+      if (into < 0) {
+        c.vx -= into * nx * 1.35          // a little bounce, not a stop
+        c.vz -= into * nz * 1.35
+      }
+      // speed along the heading has to come down too, or the engine simply pushes it back in
+      const lost = Math.min(1, Math.abs(into) / 14)
+      c.v *= 1 - .55 * lost
+      c.bump = Math.min(1, Math.abs(into) / 12)
+    } else if (c.bump) c.bump *= Math.max(0, 1 - dt * 4)
+  }
 
   // how far sideways the car is actually travelling - the number the tyre smoke and the sound
   // will both want later, and the honest definition of "sliding"

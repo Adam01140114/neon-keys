@@ -77,6 +77,8 @@ export function buildPlayerWalker() {
 }
 
 export const FOOT = { speed: 4.2, turn: 7 }
+let wallFn = null
+export const setFootWalls = fn => { wallFn = fn }
 
 export function stepFoot(p, input, dt) {
   const want = Math.hypot(input.steer, input.gas - input.brake)
@@ -92,6 +94,12 @@ export function stepFoot(p, input, dt) {
   } else p.v *= Math.max(0, 1 - dt * 12)
   p.x += Math.sin(p.a) * p.v * dt
   p.z += Math.cos(p.a) * p.v * dt
+  // a person is pushed out of a wall too, with a smaller radius and no bounce - walking into a
+  // building should stop you, not throw you across the pavement
+  if (wallFn) {
+    const push = wallFn(p.x, p.z, .45)
+    if (push) { p.x += push[0]; p.z += push[1]; p.v *= .3 }
+  }
   return p
 }
 

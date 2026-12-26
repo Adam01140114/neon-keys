@@ -8,13 +8,13 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
-import { makePolice, buildPlayerWalker, stepFoot, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
+import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { shadowMat } from './props.js'
-import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
+import { buildCar, newCar, stepCar, setWalls, PAINT, CAR } from './car.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -25,6 +25,8 @@ const { scene, cam, gl } = view
 // anywhere, so driving away and coming back gives the same town, and two screenshots differ only
 // by whatever was changed between them.
 buildWorld(scene)
+setWalls(pushOut)      // the car can hit things now; world.js owns what is solid
+setFootWalls(pushOut)
 
 // ----------------------------------------------------------------------------------- the living
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
@@ -176,7 +178,7 @@ requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G,
+window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
   act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },

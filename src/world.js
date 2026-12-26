@@ -102,6 +102,54 @@ function building(n, w, d) {
 }
 
 // -------------------------------------------------------------------------------------- the town
+// WHAT IS SOLID, AND HOW A CAR FINDS IT.
+//
+// Every building's footprint goes into a grid of buckets as it is placed. A car asks only the
+// bucket it is in and its eight neighbours, so the cost of a collision test does not depend on how
+// big the town is - which matters, because the town is 600 by 300 metres and a per-frame scan of
+// every building would be most of the frame.
+//
+// 24 m cells: comfortably wider than the widest building, so a footprint never spans more than the
+// four cells its corners fall in.
+const CELL = 24
+const SOLID = new Map()
+const key = (i, j) => i * 100000 + j
+function addSolid(x, z, w, d) {
+  const b = { x, z, w: w / 2, d: d / 2 }
+  const i0 = Math.floor((x - w / 2) / CELL), i1 = Math.floor((x + w / 2) / CELL)
+  const j0 = Math.floor((z - d / 2) / CELL), j1 = Math.floor((z + d / 2) / CELL)
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const k = key(i, j)
+    if (!SOLID.has(k)) SOLID.set(k, [])
+    SOLID.get(k).push(b)
+  }
+}
+
+// PUSH A CIRCLE OUT OF WHATEVER IT IS INSIDE. Returns the shift that frees it, or null.
+// A circle rather than the car's own rectangle, and that is a judgement rather than laziness: at 5
+// pixels per metre the difference between a 4.2 by 1.9 box and a 1.5 m circle is under half a
+// pixel on screen, and a circle cannot wedge itself on a corner the way a rotating box can.
+export function pushOut(x, z, r) {
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL)
+  let bx = 0, bz = 0, hit = false
+  for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+    const list = SOLID.get(key(i + di, j + dj))
+    if (!list) continue
+    for (const b of list) {
+      const dx = x - b.x, dz = z - b.z
+      const ox = b.w + r - Math.abs(dx), oz = b.d + r - Math.abs(dz)
+      if (ox <= 0 || oz <= 0) continue
+      // out along the SHALLOWEST axis - the one that needs the least movement is the face the
+      // circle actually came through
+      if (ox < oz) bx += Math.sign(dx || 1) * ox
+      else bz += Math.sign(dz || 1) * oz
+      hit = true
+    }
+  }
+  return hit ? [bx, bz] : null
+}
+export const solidCount = () => { let n = 0; for (const l of SOLID.values()) n += l.length; return n }
+
 export function buildWorld(scene) {
   const parked = []
   const addParked = (x, z, rot, n) => {
@@ -170,6 +218,7 @@ export function buildWorld(scene) {
         const g = building(n, rot ? d : w, rot ? w : d)
         g.position.set(x, 0, z)
         scene.add(g)
+        addSolid(x, z, rot ? d : w, rot ? w : d)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
         // every shop is lit is a strip; a town where none is, is a housing estate.
         if (n % 4 === 1) {
