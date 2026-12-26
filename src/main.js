@@ -15,7 +15,7 @@ import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWan
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
-import { shadowMat } from './props.js'
+import { shadowMat, LAMP } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
@@ -502,6 +502,12 @@ function frame(raw) {
   // written on a timer as well as on the way out, because a phone browser is killed rather than
   // closed and pagehide is not guaranteed to run
   if (now - saveAt > 10) { saveAt = now; save() }
+  // THE TOWN'S LIGHTS, in two writes. Every lamp in the world shares these materials, so dusk
+  // costs the same as one object however many lamps are standing. The pool is the half that
+  // matters: the measurement that prompted all this was road 22.9 against grass 19.6 at one in
+  // the morning, which is not a road you can see.
+  LAMP.pool.opacity = sky.night * .55
+  LAMP.head.color.setHex(sky.night > .5 ? 0xfff0c0 : 0xf3e2a8)
   beam.material.opacity = inCar ? sky.night * .3 : 0
   for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
 

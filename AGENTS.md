@@ -222,3 +222,13 @@ there is no runtime moment where it is observable.
 Piping it through `tail` inside an `&&` chain hides the exit code, and a commit
 went out on a red suite because of exactly that. The last commit's message said
 the checks passed. They did not.
+
+### Measuring the screen needs exact points, not a pixel classifier
+Two attempts to measure night readability both reported "no change" from a fix
+that is plainly visible in a screenshot. The first classified pixels by colour
+and labelled **81% of the frame** as road. The second A/B'd by setting
+`LAMP.pool.opacity = 0` - which the frame loop rewrites every frame, so both
+samples had the lamps on. What works: take world points `surfaceAt` says are
+road, `project()` them through the camera, and read those exact pixels
+(`readPixels` is bottom-up - flip y). To disable an additive material the loop
+keeps writing, set its COLOUR to black instead of its opacity.

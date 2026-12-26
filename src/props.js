@@ -76,11 +76,39 @@ export function palm(n) {
 }
 
 // ------------------------------------------------------------------------------- street furniture
+// STREET LIGHTING, MEASURED BEFORE IT WAS CHANGED. At one in the morning the road averaged 22.9
+// in luminance and the grass beside it 19.6 - three levels out of 255 - and not one pixel in the
+// whole frame was above 150. A driving game whose road vanishes for a third of its day.
+//
+// The lamp already existed; it just did not light anything. Its head was a Lambert material, so
+// it went dark with everything else, and lamps were one of eight random pieces of street
+// furniture rather than something a street has.
+//
+// ONE MATERIAL EACH, SHARED BY EVERY LAMP IN THE TOWN. Five hundred lamps each owning their
+// materials is five hundred objects to update at dusk; three shared ones is three. main.js writes
+// the night value to these once a frame and the whole town follows.
+export const LAMP = {
+  // unlit, so it stays the same brightness whatever the sun is doing - this is the bulb
+  head: new T.MeshBasicMaterial({ color: 0xf3e2a8 }),
+  // the pool on the road: additive, so it BRIGHTENS what is under it. A solid light-coloured
+  // patch reads as a stain on the tarmac rather than as light falling on it.
+  pool: new T.MeshBasicMaterial({
+    color: 0xffce85, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending,
+  }),
+}
+
 export function streetLamp(n) {
   const g = new T.Group()
   box(g, 0, 2.6, 0, .26, 5.2, .26, '#5b6372')
   box(g, .9, 5.1, 0, 2.0, .22, .22, '#5b6372')
-  box(g, 1.8, 4.9, 0, .8, .26, .5, '#f3e2a8')      // the lamp head: bright, so it reads by day too
+  const head = new T.Mesh(new T.BoxGeometry(.8, .26, .5), LAMP.head)
+  head.position.set(1.8, 4.9, 0)
+  g.add(head)
+  // the pool of light, laid flat on the road the arm reaches over
+  const pool = new T.Mesh(new T.CircleGeometry(7.4, 12), LAMP.pool)
+  pool.rotation.x = -Math.PI / 2
+  pool.position.set(3.4, .07, 0)
+  g.add(pool)
   shadow(g, .8, 5.2)
   return g
 }
@@ -164,8 +192,13 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
       else { x += off; z += along }
       if (onRoad(x, z)) continue
 
+      // A LAMP AT EACH END OF EVERY FRONTAGE, before anything else gets a say. Lighting is not
+      // decoration you roll for - a street either has lights down it or it does not, and this one
+      // did not, because a lamp was one of eight things that might turn up in a given spot.
+      const ends = i === 0 || i === count - 1
       const what = n % 10
-      const g = what < 5 ? palm(n)
+      const g = ends ? streetLamp(n)
+              : what < 5 ? palm(n)
               : what < 7 ? streetLamp(n)
               : what < 8 ? bin(n)
               : what < 9 ? bench(n)
