@@ -51,8 +51,15 @@ TOWN.pitchZ = TOWN.block + TOWN.road + TOWN.pave * 2
 // Both now read these. A query that disagrees with the picture is worse than either being wrong.
 TOWN.overX = 20            // grass past the last street, east and west
 TOWN.overZ = 9             // and north and south, before the sand starts
+// AND THE BEACHES, as the exact z range each one occupies. Written once here, drawn from here,
+// and queried from here. They used to be a slab position and height in one place and a different
+// pair of literals inside surfaceAt, which left nine metres of beach at the southern shore that
+// surfaceAt called sand and nothing drew - visible water you could park on, and the reverse at
+// the corners. The check that compares the query to the slabs is what pinned the numbers down.
 TOWN.width  = TOWN.cols * TOWN.pitchX
 TOWN.depth  = TOWN.rows * TOWN.pitchZ
+TOWN.sandS = [TOWN.depth / 2 - 11, TOWN.depth / 2 + 31]     // the southern beach, z from and to
+TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern one
 
 // Walls a Florida town is actually painted in - stucco pastels, not grey.
 // DISTRICTS, AS PALETTES. The HUD has named five of them since step 7 and they all looked
@@ -114,8 +121,9 @@ export function surfaceAt(x, z) {
   const shore = TOWN.shore
   // the grass is the widest thing drawn down the sides of the island - see TOWN.overX
   if (Math.abs(x) > halfW + TOWN.overX) return 'water'
-  if (z > halfD + shore + 24 || z < -halfD - 26) return 'water'
-  if (z > halfD + 2 || z < -halfD - 2) return 'sand'
+  // the beaches, from the same two ranges the slabs are drawn from
+  if (z > TOWN.sandS[1] || z < TOWN.sandN[0]) return 'water'
+  if (z > TOWN.sandS[0] || z < TOWN.sandN[1]) return 'sand'
   if (onRoad(x, z)) return 'road'
   return 'grass'
 }
@@ -276,14 +284,22 @@ export function buildWorld(scene) {
   const ground = (kind, x, z, w, d, y) => {
     const t = groundTex(kind); t.repeat.set(w / 4, d / 4)
     const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: t }))
-    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z)
+    // what this slab IS, so a check can ask the island what it draws and compare that with what
+    // surfaceAt says is there. The two disagreed by 40 m once and nothing could see it.
+    m.userData.ground = kind
+    scene.add(m)
+    return m
   }
 
   // sea all the way out, then the island on top of it
   ground('sea',   0, 0, 2400, 2400, -0.10)
-  ground('sand',  0, (southEdge + halfD) / 2 + 2, TOWN.width + 120, TOWN.shore + 26, -0.04)
+  // THE SAME WIDTH AS EVERYTHING ELSE. These were width + 120, which put 40 m of beach at each
+  // corner further out than surfaceAt calls land - visible sand you would sink on. The island is
+  // one width now, and the check that compares the query to the slabs is what found it.
+  ground('sand',  0, (TOWN.sandS[0] + TOWN.sandS[1]) / 2, TOWN.width + TOWN.overX * 2, TOWN.sandS[1] - TOWN.sandS[0], -0.04)
   ground('grass', 0, 0, TOWN.width + TOWN.overX * 2, TOWN.depth + TOWN.overZ * 2, 0.00)
-  ground('sand',  0, -halfD - 14, TOWN.width + 120, 26, -0.04)   // the northern shore too
+  ground('sand',  0, (TOWN.sandN[0] + TOWN.sandN[1]) / 2, TOWN.width + TOWN.overX * 2, TOWN.sandN[1] - TOWN.sandN[0], -0.04)
 
   // the roads, one long slab each, laid over the grass
   for (let c = 0; c <= TOWN.cols; c++) {

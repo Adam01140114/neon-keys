@@ -38,6 +38,7 @@ const pixels = await import('../src/pixels.js')
 const propsMod = await import('../src/props.js')
 const skyMod = await import('../src/sky.js')
 const rec = await import('../src/records.js')
+const stub = await import('./stub-three.mjs')
 
 // a car that fills whatever the shop happens to be asking for
 const matching = order => order.body ? { body: order.body } : { paint: car.PAINT[order.paint] }
@@ -476,7 +477,54 @@ check('a best time goes DOWN and a best payout goes UP', () => {
   return 'fastest sprint wins, biggest job wins, total adds, survives a save'
 })
 
-check('what the ground query says matches what is drawn', () => {
+check('surfaceAt agrees with the slabs the island actually draws', () => {
+  // THE GENERAL VERSION of the bug below. Rather than asserting two hand-written numbers agree,
+  // this builds the island, reads every ground slab out of the scene with its real position and
+  // size, works out which one is on top at a given point, and compares that with surfaceAt.
+  //
+  // It is the check that would have caught the forty-metre strip on its own, without me having to
+  // drive off the edge to find it - and it keeps working if the island is redrawn.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const slabs = []
+  scene.traverse(o => {
+    if (o.userData && o.userData.ground && o.geometry && o.geometry.parameters)
+      slabs.push({
+        kind: o.userData.ground, y: o.position.y,
+        x0: o.position.x - o.geometry.parameters.width / 2,
+        x1: o.position.x + o.geometry.parameters.width / 2,
+        z0: o.position.z - o.geometry.parameters.height / 2,
+        z1: o.position.z + o.geometry.parameters.height / 2,
+      })
+  })
+  ok(slabs.length > 10, `only ${slabs.length} ground slabs found - the stub is not seeing them`)
+
+  const drawnAt = (x, z) => {
+    let best = null
+    for (const s of slabs)
+      if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && (!best || s.y > best.y)) best = s
+    return best ? best.kind : 'nothing'
+  }
+
+  const T = world.TOWN
+  let checked = 0
+  const wrong = []
+  for (let x = -T.width / 2 - 70; x <= T.width / 2 + 70; x += 7) {
+    for (let z = -T.depth / 2 - 70; z <= T.depth / 2 + 70; z += 7) {
+      const said = world.surfaceAt(x, z), drew = drawnAt(x, z)
+      checked++
+      // the query may call something road where a road slab is drawn over grass, and it may call
+      // the shore sand - what it must never do is call water land, or land water
+      const queryWet = said === 'water', drawnWet = drew === 'sea' || drew === 'nothing'
+      if (queryWet !== drawnWet && wrong.length < 6)
+        wrong.push(`${x.toFixed(0)},${z.toFixed(0)}: query says ${said}, the island draws ${drew}`)
+    }
+  }
+  eq(wrong.length, 0, 'query and picture disagree:\n    ' + wrong.join('\n    '))
+  return `${checked} points, every one wet or dry in both the query and the meshes`
+})
+
+check('the land reaches exactly as far as TOWN says', () => {
   // These were written twice with different numbers and disagreed by 40 m down each side of the
   // island: a strip that was sea to look at and road to drive on. The car floated on the water,
   // and pedestrians spawned there because the no-spawning-in-the-sea check asks surfaceAt. Both

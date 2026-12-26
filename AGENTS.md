@@ -249,3 +249,12 @@ strip that was sea to look at and road to drive on, where the car floated on
 the water and pedestrians spawned because the no-spawning-in-the-sea check asks
 surfaceAt. **A query that disagrees with the picture is worse than either one
 being wrong**, because every check built on it passes.
+
+### A check can ask the island what it draws
+`tools/check.mjs` builds the world into the stub scene, reads every ground slab
+with its real position and size (`userData.ground` + `PlaneGeometry.parameters`)
+and compares "what is on top here" against `surfaceAt` over 16,000 points. It
+exists because two hand-written sets of numbers disagreed twice in a row and
+neither a screenshot nor a targeted check caught both. **When a query describes
+something that is also drawn, check the query against the drawing, not against
+another constant.**

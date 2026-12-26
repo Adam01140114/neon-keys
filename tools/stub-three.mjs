@@ -34,6 +34,10 @@ class Mesh extends Obj3 {
 // CLASSES, NOT FACTORIES. The game writes `new T.BoxGeometry(...)`, and an arrow function is not
 // a constructor - the first run of these checks died on exactly that.
 class Geo { dispose() {} }
+// PlaneGeometry remembers its size, so a check can work out what each ground slab covers and
+// compare that with what surfaceAt claims. Without this the stub cannot answer "what is drawn
+// here", which is the one question the island's waterline bug turned on.
+class PlaneGeo extends Geo { constructor(w = 1, d = 1) { super(); this.parameters = { width: w, height: d } } }
 class Mat {
   constructor(o = {}) { Object.assign(this, o); this.color = new Col(o.color ?? 0xffffff) }
   dispose() {}
@@ -41,14 +45,16 @@ class Mat {
 
 export const THREE = {
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
-  BoxGeometry: Geo, PlaneGeometry: Geo, BufferGeometry: Geo, SphereGeometry: Geo,
+  BoxGeometry: Geo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
   CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
   MeshBasicMaterial: Mat, MeshLambertMaterial: Mat, MeshStandardMaterial: Mat,
   MeshPhongMaterial: Mat, LineBasicMaterial: Mat, SpriteMaterial: Mat,
   Sprite: Mesh, Line: Mesh, LineSegments: Mesh, Points: Mesh, PointsMaterial: Mat,
   Color: Col, Vector3: Vec, Vector2: Vec,
-  Texture: class { constructor() { this.needsUpdate = false } },
-  CanvasTexture: class { constructor() { this.needsUpdate = false; this.wrapS = this.wrapT = 0 } },
+  // textures need the handful of fields the game writes to them: repeat and offset are vectors
+  // it calls .set() on, and a stub without them throws on the first ground slab
+  Texture: class { constructor() { this.needsUpdate = false; this.repeat = new Vec(); this.offset = new Vec(); this.wrapS = this.wrapT = 0 } },
+  CanvasTexture: class { constructor() { this.needsUpdate = false; this.repeat = new Vec(); this.offset = new Vec(); this.wrapS = this.wrapT = 0 } },
   NearestFilter: 1003, RepeatWrapping: 1000, ClampToEdgeWrapping: 1001,
   DoubleSide: 2, FrontSide: 0, BackSide: 1,
   AmbientLight: Obj3, DirectionalLight: Obj3, HemisphereLight: Obj3, PointLight: Obj3,
