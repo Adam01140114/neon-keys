@@ -195,6 +195,25 @@ def go(label, path, old, new=None):
         print(f'  {"SURVIVED":9} {label:38} <- A HOLE IN THE SUITE'); return 1
     f=[l for l in p.stdout.split('\n') if l.startswith('FAIL')]
     print(f'  {"caught":9} {label:38} {f[0][4:].strip()[:46] if f else ""}'); return 0
+# --anchors: just check that every mutation still has something to grab, in a second rather than
+# the four minutes a full sweep costs. A mutation whose anchor has moved tests nothing, and the
+# summary line counts it among the failures, which reads like a hole in the suite. Checked here
+# rather than from check.mjs because the list lives here and parsing python tuples with a regex
+# from JavaScript missed 9 of 117 - the multi-line entries, the ones outside src/, and the one
+# with an escaped quote in its label.
+if '--anchors' in sys.argv:
+    gone = []
+    for m in MUT:
+        label, path, old = m[0], m[1], m[2]
+        new_ = m[3] if len(m) > 3 else None          # a two-part mutation is a list of pairs
+        pairs = old if new_ is None else [(old, new_)]
+        src = open(path).read()
+        for o, _ in pairs:
+            if o not in src: gone.append(f'{label} ({path}): {o[:50]}')
+    for g in gone: print('STALE  ' + g)
+    print(f'{len(MUT) - len(gone)} of {len(MUT)} anchors still present')
+    raise SystemExit(1 if gone else 0)
+
 bad = sum(go(*m) or 0 for m in MUT)
 print(f'\n{len(MUT) - bad} of {len(MUT)} regressions caught')
 raise SystemExit(1 if bad else 0)

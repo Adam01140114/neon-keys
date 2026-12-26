@@ -9,6 +9,7 @@
 //
 // Run: node tools/check.mjs
 import { readFileSync, readdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { installBrowser } from './stub-three.mjs'
 installBrowser()
 
@@ -2814,6 +2815,29 @@ check('a message that takes your car tells you what to do next', () => {
     .map(t => `${t} (${hud.textWidth(t, 1)}px)`)
   eq(wide.length, 0, `say messages with no room left for the number they append: ${wide.join(', ')}`)
   return `${says.length} messages, widest ${Math.max(...says.map(t => hud.textWidth(t, 1)))}px of ${426 - 8 - ROOM} allowed`
+})
+
+// A MUTATION IS A CHECK ON THE CHECKS, AND IT ROTS THE SAME WAY. One in tools/sweep.py spent
+// three commits testing nothing because I renamed the string it was anchored to; the sweep said
+// "116 of 117", which reads exactly like a hole in the suite, and finding out otherwise cost a
+// four-minute run. The anchors can be checked in 0.05 s, so they are checked on every run.
+//
+// It shells out to sweep.py rather than reading the list from here. The first version parsed the
+// python tuples with a regex and found 86 of 117 - it missed the column-aligned ones, the five
+// that wrap across lines, the three outside src/ and the one with an escaped quote in its label.
+// It only failed loudly instead of passing on a third of the list because it had been written to
+// refuse a suspiciously small parse, which is the one habit in this file worth copying.
+check('every mutation still has something to grab', () => {
+  const r = spawnSync('python3', ['tools/sweep.py', '--anchors'],
+                      { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' })
+  ok(!r.error, `could not run the anchor check: ${r.error && r.error.message}`)
+  const out = (r.stdout || '') + (r.stderr || '')
+  const tally = out.match(/(\d+) of (\d+) anchors still present/)
+  ok(tally, `the anchor check printed nothing countable:\n${out.trim().slice(0, 300)}`)
+  ok(+tally[2] >= 100, `only ${tally[2]} mutations in the sweep, so this is reading the wrong list`)
+  eq(r.status, 0, `mutations whose anchor text is gone, so they test nothing:\n${
+    out.split('\n').filter(l => l.startsWith('STALE')).join('\n')}`)
+  return `${tally[1]} of ${tally[2]} anchors still present`
 })
 
 const w = Math.max(...out.map(o => o[1].length))
