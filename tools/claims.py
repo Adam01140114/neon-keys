@@ -34,7 +34,13 @@ GAME = re.compile(r'\b(car|cars|traffic|police|player|town|street|road|pedestria
                   r'window|sea|water|shore|wreck|crash|shunt|star|wanted|money|save|game)\b', re.I)
 
 # "I wrote it down for the next person"
-WROTE = re.compile(r'\b(written into the docs|write(?:s|n)? down|recorded (?:in|for)|the lesson|a note|notes go in|'
+# "I wrote it down for the next person". NOT "the lesson", which produced every false positive
+# this rule has ever had - three in 217 commits, nil true. This file's own header predicted one:
+# "a commit where 'the lesson' meant the coach's in-game lesson and not a note to anybody". A
+# lesson can be encoded in a tool or taught by the game; only a phrase about WRITING implies a
+# document. The rule above was tightened this morning for crying wolf eleven times in forty-five;
+# this one was doing the same quietly enough that nobody had counted.
+WROTE = re.compile(r'\b(written into the docs|write(?:s|n)? down|recorded (?:in|for)|a note|notes go in|'
                    r'documented|for the next (?:person|agent))\b', re.I)
 
 bad = 0
@@ -52,8 +58,12 @@ for h in heads:
     # tools or docs fix correctly described - no true positives at all. A tool that cries wolf
     # that often is a tool nobody reads, which this file's own header says is worse than none.
     #
-    # So the fix-word has to share a LINE with something from the game. f42374c, the commit this
-    # script exists for, says "traffic drove through itself" and is still caught.
+    # So the fix-word has to share a PARAGRAPH with something from the game. f42374c, the commit
+    # this script exists for, says "traffic drove through itself" and is still caught.
+    #
+    # (This said LINE until the paragraph fix below was made and the old sentence left sitting
+    # two lines above the new one, contradicting it, in the file whose whole job is noticing when
+    # a message and its diff disagree.)
     # BY PARAGRAPH, NOT BY LINE. The first attempt at this required the fix-word and the game
     # word on one line, and stopped catching f42374c - the commit this script was written for -
     # because its prose wraps: "A car / following a slower one ... It / now starts lifting off".
