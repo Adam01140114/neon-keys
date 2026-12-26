@@ -9,6 +9,7 @@
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad } from './world.js'
+import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { buildCar, newCar, stepCar, PAINT, CAR } from './car.js'
 
 const T = window.THREE
@@ -20,6 +21,12 @@ const { scene, cam, gl } = view
 // anywhere, so driving away and coming back gives the same town, and two screenshots differ only
 // by whatever was changed between them.
 buildWorld(scene)
+
+// ----------------------------------------------------------------------------------- the living
+// Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
+// once they fall behind, so the cost is flat however long you drive.
+const traffic = makeTraffic(scene)
+const walkers = makeWalkers(scene)
 
 // ------------------------------------------------------------------------------------- the car
 // start on the highway, pointing east along the island's spine
@@ -63,6 +70,12 @@ function frame(now) {
   const input = readInput()
   while (acc >= STEP) { stepCar(me, input, STEP); acc -= STEP }
 
+  // Traffic and people run on the real frame time rather than the fixed step: they have no
+  // exponential terms that would care, and stepping 22 cars at 120 Hz is work nobody can see.
+  const dt = Math.min(.05, now - (frame.last || now)); frame.last = now
+  stepTraffic(traffic, me, dt, now)
+  stepWalkers(walkers, me, dt, now)
+
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a
 
@@ -77,7 +90,7 @@ requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR,
+window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
   drive: (secs, input) => {            // for checks: run the model without a browser frame
     const n = Math.round(secs / STEP)

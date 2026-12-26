@@ -1,0 +1,198 @@
+// TRAFFIC AND PEOPLE.
+//
+// A town with nothing moving in it is a model of a town. This is the step that fixes that, and the
+// whole design is shaped by one constraint: the camera sees about 85 by 48 metres, and everything
+// outside that is invisible. So nothing is simulated that cannot be seen. Cars and pedestrians are
+// born just outside the frame, live while they are near, and are quietly recycled once they fall
+// behind - a POOL of a fixed size, never a growing list. That keeps the cost flat however long you
+// drive, and it is the difference between a town that is alive and a town that slowly fills up.
+//
+// They drive the grid rather than a path network, because the grid IS the network: world.js can
+// answer "is this a road" for any point as a pure function, so a car only ever needs to know which
+// way it is going and where the next junction is.
+
+import { TOWN, highwayZ } from './world.js'
+import { buildCar, PAINT, CAR } from './car.js'
+import { mix, pick } from './pixels.js'
+
+const T = window.THREE
+
+export const TRAFFIC = {
+  count: 22,          // cars alive at once
+  near: 120,          // born within this of the player
+  far: 165,           // recycled past it - comfortably outside the 85 m frame either way
+  speed: [7, 13],     // m/s: a town speed, not a chase speed
+  gap: 9,             // how close a car will get to the one ahead before lifting off
+}
+export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9] }
+
+// The grid lines a car can drive along. Asking for the nearest one is how a car finds its lane and
+// how it knows where the next junction is.
+const nearestX = x => Math.round(x / TOWN.pitchX) * TOWN.pitchX
+const nearestZ = z => Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
+const LANE = TOWN.lane / 2
+
+// WHICH SIDE OF THE ROAD. Right-hand traffic: travelling in +x you keep to the +z side of the
+// centre line, travelling -x to the -z side, and the same rotated for the north-south streets.
+// Without this every car drives down the middle and two going opposite ways occupy one lane.
+function laneOffset(dir) {
+  if (dir === 0) return [0,  LANE]       // east
+  if (dir === 2) return [0, -LANE]       // west
+  if (dir === 1) return [-LANE, 0]       // south
+  return [LANE, 0]                       // north
+}
+const DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+const DIRA = [Math.PI / 2, Math.PI, -Math.PI / 2, 0]
+
+export function makeTraffic(scene) {
+  const cars = []
+  for (let i = 0; i < TRAFFIC.count; i++) {
+    const g = buildCar(PAINT[i % PAINT.length])
+    g.visible = false
+    scene.add(g)
+    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i })
+  }
+  return cars
+}
+
+export function makeWalkers(scene) {
+  const SKIN = ['#e8b48c', '#c98a5e', '#8c5a3c', '#f0cba6']
+  const SHIRT = ['#e85a5a', '#3f8fd8', '#f0c93f', '#5ac46f', '#e7e3da', '#a86fd0']
+  const out = []
+  for (let i = 0; i < WALKERS.count; i++) {
+    const g = new T.Group()
+    const n = mix(i, 3, 9)
+    const body = new T.Mesh(new T.BoxGeometry(.55, .95, .4),
+      new T.MeshLambertMaterial({ color: pick(SHIRT, n), flatShading: true }))
+    body.position.y = .95
+    const head = new T.Mesh(new T.BoxGeometry(.45, .45, .42),
+      new T.MeshLambertMaterial({ color: pick(SKIN, n >> 4), flatShading: true }))
+    head.position.y = 1.66
+    const legs = new T.Mesh(new T.BoxGeometry(.5, .5, .36),
+      new T.MeshLambertMaterial({ color: '#36405c', flatShading: true }))
+    legs.position.y = .25
+    // the same flat cast shadow every prop gets, so a person is lit like the palm beside them
+    const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4),
+      new T.MeshBasicMaterial({ color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false }))
+    sh.rotation.x = -Math.PI / 2
+    sh.rotation.z = -Math.atan2(.62, .78)
+    sh.position.set(.62 * 2.2, .04, .78 * 2.2)
+    g.add(legs, body, head, sh)
+    g.visible = false
+    scene.add(g)
+    out.push({ g, x: 0, z: 0, a: 0, v: 0, live: false, bob: n % 100, id: i })
+  }
+  return out
+}
+
+// Put a car on a road near the player but out of shot, pointing somewhere sensible.
+function placeCar(c, px, pz, seed) {
+  const n = mix(seed, c.id, 41)
+  // THE RING HAS TO START JUST OUTSIDE THE FRAME, NOT MILES OUTSIDE IT. The first version was
+  // 0.72 to 0.99 of `near` - 86 to 119 m - and the frame is 85 by 48, so a car was always born
+  // four frame-widths away and usually recycled before it ever drove into shot. Measured: ZERO
+  // traffic within 50 m of the player after two and a half seconds of a full pool. The frame's
+  // half-diagonal is about 48 m, so 0.46 is the closest a car can appear without popping into
+  // view, and that is where the ring now starts.
+  const ring = TRAFFIC.near * (.46 + (n % 100) / 220)
+  const ang = ((n >> 7) % 628) / 100
+  let x = px + Math.sin(ang) * ring, z = pz + Math.cos(ang) * ring
+  // snap onto the nearer of the two grid lines through that point
+  const gx = nearestX(x), gz = nearestZ(z)
+  const alongX = Math.abs(z - gz) > Math.abs(x - gx)
+  c.dir = alongX ? ((n >> 3) & 1 ? 0 : 2) : ((n >> 3) & 1 ? 1 : 3)
+  const [ox, oz] = laneOffset(c.dir)
+  if (alongX) { c.z = gz + oz; c.x = x }
+  else { c.x = gx + ox; c.z = z }
+  c.v = c.want = TRAFFIC.speed[0] + ((n >> 11) % 100) / 100 * (TRAFFIC.speed[1] - TRAFFIC.speed[0])
+  c.live = true
+  c.g.visible = true
+}
+
+export function stepTraffic(cars, player, dt, t) {
+  const px = player.x, pz = player.z
+  for (const c of cars) {
+    if (!c.live) { placeCar(c, px, pz, Math.floor(t * 7) + c.id); continue }
+
+    // AT A JUNCTION, DECIDE. A car reaches a junction when it crosses the perpendicular grid line;
+    // most carry straight on, because a town where every car turns at every corner reads as chaos.
+    const [dx, dz] = DIRV[c.dir]
+    const ahead = dx ? nearestX(c.x + dx * 6) : nearestZ(c.z + dz * 6)
+    const here = dx ? c.x : c.z
+    if (Math.abs(ahead - here) < 2.2) {
+      const n = mix(Math.round(c.x), Math.round(c.z), c.id)
+      if (n % 100 < 34) {
+        c.dir = (c.dir + (n & 1 ? 1 : 3)) % 4
+        // land exactly in the new lane, or the car drifts a little further off centre at every turn
+        const [ox, oz] = laneOffset(c.dir)
+        if (DIRV[c.dir][0]) c.z = nearestZ(c.z) + oz
+        else c.x = nearestX(c.x) + ox
+      }
+    }
+
+    // keep off the car in front, and off the player - the cheapest possible traffic, and enough
+    // that a queue forms behind a stopped car instead of everyone driving through each other
+    let block = 0
+    const [fx, fz] = DIRV[c.dir]
+    for (const o of cars) {
+      if (o === c || !o.live) continue
+      const rx = o.x - c.x, rz = o.z - c.z
+      const along = rx * fx + rz * fz, side = Math.abs(rx * fz - rz * fx)
+      if (along > 0 && along < TRAFFIC.gap && side < 2.4) block = Math.max(block, 1 - along / TRAFFIC.gap)
+    }
+    const rx = px - c.x, rz = pz - c.z
+    const along = rx * fx + rz * fz, side = Math.abs(rx * fz - rz * fx)
+    if (along > 0 && along < TRAFFIC.gap + 2 && side < 2.6) block = 1
+
+    const target = c.want * (1 - block)
+    c.v += (target - c.v) * Math.min(1, dt * 3.2)
+    c.x += fx * c.v * dt
+    c.z += fz * c.v * dt
+
+    c.g.position.set(c.x, 0, c.z)
+    c.g.rotation.y = DIRA[c.dir]
+
+    if (Math.hypot(c.x - px, c.z - pz) > TRAFFIC.far) { c.live = false; c.g.visible = false }
+  }
+}
+
+export function stepWalkers(ws, player, dt, t) {
+  const px = player.x, pz = player.z
+  for (const w of ws) {
+    if (!w.live) {
+      const n = mix(Math.floor(t * 11), w.id, 63)
+      const ang = ((n >> 3) % 628) / 100
+      const ring = WALKERS.near * (.7 + (n % 100) / 330)
+      // stand them on the pavement ring of whichever block they land nearest
+      const x = px + Math.sin(ang) * ring, z = pz + Math.cos(ang) * ring
+      const bx = Math.round((x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
+      const bz = Math.round((z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
+      const edge = TOWN.block / 2 + TOWN.pave * .5
+      const side = (n >> 9) & 3
+      w.x = bx + (side === 2 ? -edge : side === 3 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
+      w.z = bz + (side === 0 ? -edge : side === 1 ? edge : ((n >> 13) % 100 / 100 - .5) * TOWN.block)
+      w.a = (side < 2 ? 0 : Math.PI / 2) + ((n >> 17) & 1 ? Math.PI : 0)
+      w.v = WALKERS.speed[0] + ((n >> 19) % 100) / 100 * (WALKERS.speed[1] - WALKERS.speed[0])
+      w.live = true; w.g.visible = true
+      continue
+    }
+    // TURN AT THE CORNER. Without this a walker goes in a straight line for its whole life -
+    // up to 34 m at this speed - which walks it off the end of the pavement, across the yard and
+    // out into the road. They now follow the block's own pavement ring, which is what a pavement
+    // is for. Measured off the block they were born on, so a walker stays on one block.
+    const bx = Math.round((w.x - TOWN.pitchX / 2) / TOWN.pitchX) * TOWN.pitchX + TOWN.pitchX / 2
+    const bz = Math.round((w.z - TOWN.pitchZ / 2) / TOWN.pitchZ) * TOWN.pitchZ + TOWN.pitchZ / 2
+    const edge = TOWN.block / 2 + TOWN.pave * .5
+    const nx = w.x + Math.sin(w.a) * w.v * dt
+    const nz = w.z + Math.cos(w.a) * w.v * dt
+    if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3) {
+      w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2
+    } else { w.x = nx; w.z = nz }
+    w.g.position.set(w.x, 0, w.z)
+    w.g.rotation.y = w.a
+    // the walk: a small vertical bob. At this scale legs cannot swing readably, but a body that
+    // rises and falls half a pixel is unmistakably walking rather than sliding.
+    w.g.position.y = Math.abs(Math.sin((t + w.bob) * w.v * 3.4)) * .09
+    if (Math.hypot(w.x - px, w.z - pz) > WALKERS.far) { w.live = false; w.g.visible = false }
+  }
+}
