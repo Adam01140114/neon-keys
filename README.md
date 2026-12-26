@@ -162,6 +162,12 @@ SOUND toggle and the save follows each one, BACK TO THE STREET closes the menu
 and the clock starts again. The menu reaches the map and the garage without
 knowing a key at all.
 
+Where it stands, measured rather than remembered: every regression in
+`tools/sweep.py` is caught, and every check but one has been watched failing.
+The exception is the check that reads the sweep's own anchors, which stands
+down while a mutation is applied and so cannot be reached by one - it was
+proved by hand instead, and `tools/check.mjs` says so beside it.
+
 ## Checking it
 
 ```
