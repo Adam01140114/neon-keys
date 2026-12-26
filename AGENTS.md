@@ -74,6 +74,13 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**It plays on a phone, checked at 812x375.** Portrait shows TURN YOUR PHONE;
+landscape gives the full screen as a steering pad split down the middle, with
+IN/OUT, SLIDE and MENU taking 248x52 - about 4% of the frame - and tapping
+IN/OUT really does put the player out of the car. To see that layout on a
+desktop, add the `touch` class to `<body>` and unhide `#touch`; the pads are
+wired outside the `isTouch` branch on purpose, so they work when you do.
+
 **The audio was never verified until now, and it works.** The stub has no
 WebAudio, so no check in the suite can hear anything. Checked in a browser
 instead: one context running at 48 kHz, 30 oscillators started, the engine note

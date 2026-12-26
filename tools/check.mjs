@@ -1661,6 +1661,41 @@ check('every sound the game asks for is one the audio module makes', () => {
   return `${asked.size} sounds asked for, all of them made: ${[...asked].sort().join(', ')}`
 })
 
+check('the phone controls are wired whether or not this is a phone', () => {
+  // THE GAME IS PLAYED ON A PHONE AND CHECKED ON A DESKTOP, which is the whole problem. Verified
+  // by hand at 812x375 with the touch layout forced on: steering is the full screen split in
+  // halves, three pads - IN/OUT, SLIDE, MENU - take 248x52 of a 812x375 frame, which is 4% of it,
+  // and tapping IN/OUT really does put the player out of the car.
+  //
+  // What can be checked here is the thing that made that testable and that a careless edit would
+  // undo: the pads are wired OUTSIDE the isTouch branch. Wire them inside it and the buttons are
+  // visible and dead on any device whose detection goes wrong - and untestable by hand, because
+  // forcing the layout attaches no handlers.
+  const main = codeOf('main.js')
+  const at = main.indexOf('if (isTouch) {')
+  ok(at > 0, 'main.js no longer has an isTouch branch - has the phone layout gone?')
+  // walk the braces to find where that branch ends
+  let depth = 0, end = -1
+  for (let i = main.indexOf('{', at); i < main.length; i++) {
+    if (main[i] === '{') depth++
+    else if (main[i] === '}') { depth--; if (depth === 0) { end = i; break } }
+  }
+  ok(end > at, 'could not find the end of the isTouch branch')
+  const wiring = main.indexOf(".querySelectorAll('.pad')")
+  ok(wiring > 0, 'nothing in main.js wires the pads at all')
+  ok(wiring > end, 'the pads are wired INSIDE the isTouch branch - they will be visible and dead when the detection is wrong')
+
+  // and the markup the layout needs has to still be there
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  for (const needs of ['id="touch"', 'id="steer"', 'id="pads"', 'class="half"'])
+    ok(html.includes(needs), `index.html has no ${needs} - the phone layout is gone`)
+  const pads = (html.match(/class="pad"/g) || []).length
+  ok(pads >= 3, `only ${pads} pads in index.html`)
+  ok(pads <= 4, `${pads} pads on a phone screen - they crowd out the game`)
+  const lineOf = i => main.slice(0, i).split('\n').length
+  return `${pads} pads; isTouch ends at line ${lineOf(end)}, the pads are wired at ${lineOf(wiring)}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
