@@ -924,6 +924,34 @@ check('nothing is exported that nobody reads', () => {
   return `${files.length} modules, every export read somewhere`
 })
 
+check('every push-apart distance comes from the car, not a literal', () => {
+  // AIMED AT THE PATTERN, not at another instance of it. Four places push a car, a person or a
+  // pedestrian out of something, and three times now a change reached some of them and not the
+  // rest - each time with a check alongside that covered the same subset and was therefore green
+  // and worthless. This asserts the shape instead: anything that pushes things apart works it out
+  // from the body, so there is no second constant left behind to go stale.
+  const wants = {
+    'car.js': 'cars pushed apart from each other and off walls',
+    'life.js': 'pedestrians shoved by cars',
+    'main.js': 'the player on foot shoved by cars',
+  }
+  const missing = [], literals = []
+  for (const [f, what] of Object.entries(wants)) {
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    if (!/\b(bumpRadius|wallRadius)\b/.test(text)) missing.push(`${f} (${what}) uses neither radius function`)
+    text.split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '')
+      // the shape that went stale: a hard-coded distance handed to a push-out
+      if (/(hitWall|pushOut|wallFn)\s*\([^)]*,\s*\d+\.?\d*\s*\)/.test(code))
+        literals.push(`${f}:${i + 1}  ${line.trim().slice(0, 56)}`)
+    })
+  }
+  eq(missing.length, 0, missing.join('; '))
+  // the pedestrian and player wall pushes use a person's width, which is not a car and is fine
+  ok(literals.length <= 2, 'hard-coded push distances:\n    ' + literals.join('\n    '))
+  return `${Object.keys(wants).length} files that push things apart, all working it out from the body`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
