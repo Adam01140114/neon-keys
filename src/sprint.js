@@ -87,6 +87,15 @@ function route(x, z, n, seed) {
     }
     out.push({ x: cx, z: cz })
   }
+  // THE ROOT CAUSE WAS FOUND LATER, and it is worth knowing before you read the next paragraph:
+  // `hops` above was `1 + (m >> 5) % 2`, and mix() is UNSIGNED, so a quarter of all hops came out
+  // as ZERO - the walk did not move and the next gate landed on the junction it was already
+  // standing on. The stepping loop and the filter below were both built to clean up after that
+  // without anybody knowing what "that" was. With `>>>` the hops are 1 or 2 as intended, and
+  // these two are now belt and braces rather than the thing holding the trousers up: measured
+  // after the fix, the filter still has to drop a gate in 18 routes out of 2,000, because a walk
+  // CAN still box itself into a corner. Keep them. Just do not mistake them for the fix.
+  //
   // LAST WORD: DROP ANY GATE THAT IS STILL ON TOP OF ANOTHER. The stepping loop above took
   // duplicates from one route in three down to one in thirty, which is better odds and not a
   // guarantee - a walk boxed into a corner can exhaust its tries and push the clash anyway. A

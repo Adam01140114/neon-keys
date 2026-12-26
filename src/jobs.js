@@ -67,6 +67,11 @@ export function makeDrop(scene) {
 
 // A junction far enough away to be a drive and near enough to be reachable before the heat cools.
 //
+// AND PART OF WHY IT WAS SHORT WAS THE SAME UNSIGNED-SHIFT BUG: `far` is MIN_DRIVE + 40 plus a
+// hash, and a signed shift made that hash negative half the time, so the distance aimed for could
+// land well under the minimum this file was trying to enforce. With `>>>` the shortest drop in
+// 200 orders went from 62 m to 117 m without touching this function.
+//
 // THE FIRST VERSION REFLECTED OFF THE SHORE AND SOMETIMES LANDED BACK WHERE IT STARTED. Reflecting
 // a single angle is fine until BOTH axes reflect, which folds the point back through the player -
 // the checks caught a drop 19 metres away, which is not a delivery, it is a nudge, and it is the
