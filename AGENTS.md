@@ -74,6 +74,17 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**Fifteen comment-lessons tested, fourteen held by prose alone.** That is the
+measured rate, not an impression. `tools/sweep.py` has 38 mutations now and all
+38 are caught; the ones that took three attempts are written up in the checks
+they belong to, because the scenarios that caught nothing are the useful part.
+
+**Nothing in the suite imports `main.js`,** so a broken import there is
+invisible to every check - I shipped one and 81 checks passed. The check "every
+import in the game resolves to something that exists" reads the import lists
+instead. It is not a substitute for loading the page, which is still the only
+way to know the game boots.
+
 **A lesson written only in a comment is a lesson waiting to be undone.** There
 are 47 comment blocks in `src/` recording a past bug. Five were turned into
 sweep mutations and FOUR survived - the fix was held by prose and nothing else.
