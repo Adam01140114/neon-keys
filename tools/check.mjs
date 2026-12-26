@@ -2861,6 +2861,12 @@ check('a message that takes your car tells you what to do next', () => {
 // because during a sweep the anchors are missing BY DESIGN.
 check('every mutation still has something to grab', () => {
   if (process.env.NK_MUTATING) return 'skipped: a mutation is applied, so an anchor is absent by design'
+  // SO THIS CHECK CANNOT BE PROVED BY THE SWEEP, and proven.py lists it as never tripped. That is
+  // correct and must stay: standing down is the whole point, and a sweep mutation cannot reach a
+  // check that is not running. It was proved by hand instead - two anchor-text mutations, one
+  // renaming 'WRECKED  TAKE ANOTHER CAR' and one re-spacing BUST.reach, both caught. Do not
+  // "fix" its entry in proven.py by deleting the line above; that re-breaks every other mutation
+  // in the list at once, which is how it got here.
   const r = spawnSync('python3', ['tools/sweep.py', '--anchors'],
                       { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' })
   ok(!r.error, `could not run the anchor check: ${r.error && r.error.message}`)

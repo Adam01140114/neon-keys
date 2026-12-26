@@ -82,6 +82,13 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**One check is listed as never tripped, on purpose.** `proven.py` reports
+"every mutation still has something to grab" as unproved, because it stands
+down whenever a mutation is applied and a sweep cannot reach a check that is
+not running. It was proved by hand instead, with two anchor-text mutations.
+Deleting its stand-down to close the gap re-breaks every other mutation in the
+list - read the comment on the check before touching it.
+
 **A check that reads the sweep's own anchors must stand down during a sweep.**
 Applying a mutation makes that mutation's anchor absent, so the anchor check
 went red for every mutation in the list - and a mutation that reddens something
