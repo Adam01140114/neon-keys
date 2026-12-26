@@ -188,6 +188,24 @@ that only reached full at zero distance, cars turning into an occupied lane,
 and cars spawning on top of live ones. Zero now, closest approach 5.62 m, and
 traffic still flows at 8.06 m/s.
 
+**A SURVIVED line means one of three things, and only one is worth a new
+check.** They look identical from the outside, so find out which before you
+write anything:
+
+1. *The suite is blind.* The usual case. Write the check, make it fail on the
+   old code, keep it.
+2. *The code is dead.* The flee branch's wall push, and one of the two water
+   guards on a police spawn: remove either and nothing changes, because
+   something added later already covers it. Delete the line, do not defend it.
+   Measure with BOTH gone to be sure they matter at all - no wall push anywhere
+   is 5,236 pedestrian-frames in a wall, and that is what proves the pair is
+   load-bearing even though neither is alone.
+3. *The mutation is not a mutation.* `grip / (c.v - c.v)` is Infinity, and the
+   next line clamps it to 1; the police tunes are built at module load, so
+   pointing them at the player's live tuning changes nothing. **When a mutation
+   survives, check that it actually breaks the game before concluding anything
+   about the check.**
+
 **Run `python3 tools/sweep.py` before you trust a green suite.** It breaks the
 game sixteen ways on purpose - no steering, no throttle, no police, free
 upgrades, a sprint that never ends, a minimap that paints the sea green - and
