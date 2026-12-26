@@ -3296,9 +3296,15 @@ check('the road markings give way at every junction', () => {
     if (!o.isMesh || !o.geometry?.parameters) return
     const y = o.position?.y ?? 1
     if (Math.abs(y - 0.021) > 1e-6 && Math.abs(y - 0.031) > 1e-6) return
+    // OVERLAP, not containment. Written as "does this slab contain the junction's centre?" and it
+    // passed while the mutation still survived: the yellow lines sit 0.26 either side of the road
+    // centre and are 0.17 wide, so they never contain the centre point and the check could not
+    // have caught anything, ever. Two rectangles, both axes.
     const w = o.geometry.parameters.width, d = o.geometry.parameters.height
+    const half = T2.road / 2
     for (const [jx, jz] of junctions)
-      if (Math.abs(o.position.x - jx) < w / 2 && Math.abs(o.position.z - jz) < d / 2) over.push([jx, jz])
+      if (Math.abs(o.position.x - jx) < w / 2 + half && Math.abs(o.position.z - jz) < d / 2 + half)
+        over.push([jx, jz])
   })
   eq(over.length, 0, `${over.length} runs of road paint cross a junction - the lines are painted `
      + `straight through the intersections at ${over.slice(0, 3).map(j => j.join(',')).join(' ')}`)

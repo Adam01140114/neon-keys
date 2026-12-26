@@ -113,6 +113,16 @@ The second time, the check that caught it was this file's own rule against live
 counts in prose, firing on a sentence I had just written about how thorough the
 suite is.
 
+**A check written to kill a surviving mutation can pass without killing it.**
+The markings-give-way logic survived its mutation, so I wrote a check for it,
+watched it go green, and committed. It was asking "does this slab CONTAIN the
+junction's centre point?" - and the yellow lines sit 0.26 either side of the
+road centre and are 0.17 wide, so they contain that point never, under any
+circumstances. The check could not have caught anything. Re-running the
+mutation is what showed it: green plus SURVIVED means the check is decorative.
+Always run the mutation again AFTER writing the check that is supposed to stop
+it - writing it is not the same as it working.
+
 **A one-shot string replace proves nothing if the string is not unique.** To
 show the unlit-paint check worked I swapped `MeshLambertMaterial({ color: col
 })` for the Basic one and watched it go red. It went red on line 156, not line
