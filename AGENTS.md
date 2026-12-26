@@ -44,6 +44,14 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**`tools/sweep.py` used to destroy uncommitted work in `src/`** - it restores
+each file with `git checkout --`. A finished traffic fix was wiped by its first
+mutation; every check after that failed for that reason rather than because a
+mutation was caught, so the run reported a cheerful 23 of 23, and the commit
+that followed contained no fix at all - verified, screenshotted, and empty. The
+script refuses to start on a dirty `src/` now. **Commit before you sweep**, and
+when a report and a diff disagree, believe the diff: `git show --stat HEAD -- src/`.
+
 **The sweep found a real bug, not just holes.** Writing the check for "traffic
 tailgates" turned up 1,272 moments in fifteen seconds where two cars in the
 same lane were inside each other, the worst 0.34 m apart - in the shipped game.
