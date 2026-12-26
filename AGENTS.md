@@ -74,6 +74,13 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**Being arrested works, and takes about fifteen seconds to see.** Sit still at
+three stars with `G.seenAt` refreshed and a police car closes to 1.6 m, twenty
+frames inside `BUST.reach`, `g.pinned` reaches 1.47 s against a 1.5 s hold, and
+"BUSTED -$40" fires. At two stars over twelve seconds the closest one got was
+15.7 m and nothing happened - which reads exactly like "the police never reach
+you" if that is where you stop looking.
+
 **To stage a crash: place with `put`, drive with the KEYBOARD, and line up
 along the target's own heading.** Dispatching `keydown {code:'KeyW'}` works -
 the car goes 0 to 29.9 m/s in two seconds. Aiming at a moving car diagonally
