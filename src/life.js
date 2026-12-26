@@ -34,6 +34,17 @@ const nearestZ = z => Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
 const LANE = TOWN.lane / 2
 // how far a person ends up from the middle of a car that has run into them
 const SHOVE = CAR_R + .4
+// THE SAME WALLS THE PLAYER AND THE CARS GET. Pedestrians were the only moving thing in the game
+// with no building collision at all: measured live, one in five of them was standing INSIDE a
+// building, some of them twelve metres deep, where they are simply invisible.
+//
+// They are meant to walk the block's pavement ring and the ring does not overlap the buildings -
+// a building's outer face is a metre inside the block edge and the ring is 1.3 m outside it. The
+// ones that end up in a wall have got onto the ring of the WRONG block, which the rounding can do
+// at a corner. Rather than chase that, they get pushed out of whatever they are in, which is what
+// everything else in the town already does and is robust to however they got there.
+let wallFn = null
+export const setWalkerWalls = fn => { wallFn = fn }
 
 // WHICH SIDE OF THE ROAD. Right-hand traffic: travelling in +x you keep to the +z side of the
 // centre line, travelling -x to the -z side, and the same rotated for the north-south streets.
@@ -219,6 +230,11 @@ export function stepWalkers(ws, player, dt, t, cars) {
       // picks which block; the walker is then placed on that block's pavement, which can be half
       // a block away and over the water when the block itself is the last one before the shore.
       if (surfaceAt(w.x, w.z) === 'water') continue
+      // AND NOT INSIDE A WALL, on the very first frame. Pushing them out once they are walking
+      // leaves the frame they appear in, which is 63 pedestrian-frames in 31,000 - invisible to
+      // look at and still a lie if a check asks. Born clear instead.
+      if (wallFn) { const p0 = wallFn(w.x, w.z, .4); if (p0) { w.x += p0[0]; w.z += p0[1] } }
+      if (wallFn && wallFn(w.x, w.z, .4)) continue      // wedged between two: try again next frame
       w.a = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 17) & 1 ? Math.PI : 0)
       w.v = WALKERS.speed[0] + ((n >>> 19) % 100) / 100 * (WALKERS.speed[1] - WALKERS.speed[0])
       w.live = true; w.g.visible = true
@@ -274,6 +290,10 @@ export function stepWalkers(ws, player, dt, t, cars) {
       w.x += (dx / d) * push
       w.z += (dz / d) * push
       if (Math.abs(c.v || 0) > 3 && w.flee <= 0) { w.flee = 1.6; w.fa = Math.atan2(dx, dz) }
+    }
+    if (wallFn) {
+      const push = wallFn(w.x, w.z, .4)
+      if (push) { w.x += push[0]; w.z += push[1] }
     }
     w.g.position.set(w.x, 0, w.z)
     w.g.rotation.y = w.a

@@ -9,7 +9,7 @@
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS } from './world.js'
-import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
+import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
@@ -59,6 +59,7 @@ let gameTime = 0, lastRaw = performance.now() / 1000
 buildWorld(scene)
 setWalls(pushOut)      // the car can hit things now; world.js owns what is solid
 setFootWalls(pushOut)
+setWalkerWalls(pushOut)      // pedestrians get the same walls as everything else
 setSurface(surfaceAt)
 gateMesh = makeGate(scene)
 dropMesh = makeDrop(scene)

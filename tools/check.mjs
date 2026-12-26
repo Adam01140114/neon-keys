@@ -752,6 +752,27 @@ check('a car and a person never stand in the same place', () => {
   return `shoved clear to ${closest.toFixed(1)}m every time`
 })
 
+check('a pedestrian is never standing inside a building', () => {
+  // The last pair in the collision list, and the one that had no collision at all. Pedestrians
+  // are meant to walk the block's pavement ring, and the ring does not overlap the buildings -
+  // but the rounding that decides WHICH block's ring you are on can pick the neighbour at a
+  // corner, and then the ring is inside the building. Measured live before the fix: one in five
+  // standing in a wall, the deepest twelve metres in, where a person is simply invisible.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  lifeMod.setWalkerWalls(world.pushOut)
+  const people = lifeMod.makeWalkers({ add() {} })
+  let samples = 0, inside = 0
+  for (const [x, z] of [[0, 0], [-200, 60], [300, -80], [-440, 100], [450, 180]]) {
+    for (let t = 0; t < 240; t++) {
+      lifeMod.stepWalkers(people, { x, z, v: 0 }, 1 / 60, t * 0.017)
+      for (const w of people) if (w.live) { samples++; if (world.pushOut(w.x, w.z, 0)) inside++ }
+    }
+  }
+  eq(inside, 0, `${inside} of ${samples} pedestrian-frames were inside a building`)
+  return `${samples} pedestrian-frames across five parts of town, none in a wall`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

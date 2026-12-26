@@ -290,3 +290,11 @@ The check written alongside it covered the same two, so it read as covering
 all three and stayed green for two commits while one police car in six arrived
 on open water. **When you fix a class of bug, list everything in the class
 first** - and make the check fail on the old code before believing it.
+
+#### The collision list, written out
+Five pairs can touch in this town: car/car, car/building, car/pedestrian,
+player-on-foot/car, player-on-foot/building, pedestrian/building. Three of them
+were missing at various points and each was found by putting the two things in
+the same spot and watching nothing happen. **Pedestrians had no building
+collision at all** - one in five was standing inside a wall, some twelve metres
+deep, where a person is simply invisible.
