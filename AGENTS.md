@@ -239,6 +239,33 @@ SEMANTIC. The words were all real and the code was all there; only the claim
 was false. No scanner catches that. Read the comment beside the code you are
 changing and ask whether it is still true.
 
+**Start every browser experiment with this, not with `put`.** Twice in one day
+I placed the player, held W for six seconds and concluded something about the
+game, while the player was on foot and nothing was moving. The note telling me
+so was already here. Paste this instead:
+
+```js
+const nk = window.__nk;
+for (let i = 0; i < 25 && !nk.inCar(); i++) {
+  const c = nk.traffic.find(x => x.live);
+  if (c) { nk.foot.x = c.x; nk.foot.z = c.z; await new Promise(r=>setTimeout(r,200)); nk.act() }
+  await new Promise(r=>setTimeout(r,200));
+}
+nk.G.wanted = 0;                       // or you will be arrested mid-measurement
+const p0 = [nk.me.x, nk.me.z];         // and prove the world is MOVING before you measure it
+```
+
+Then hold a key and check `Math.hypot(nk.me.x - p0[0], nk.me.z - p0[1]) > 1`
+before believing any reading. A frozen clock, an open menu and a player on foot
+all look identical from the outside: every number is zero and nothing moves.
+
+**...and do not bother running that grep anywhere else.** Tried it across the
+rest of src/: 49 hits, essentially all noise - epsilon guards like `d > 1e-4`,
+local algorithm constants, loop conditions. The signal is specific to main.js
+because that is where a rule is BOTH unnamed and unreachable: everywhere else a
+bare number sits beside its module's tuning object, where a reader finds it and
+a check can import it.
+
 **Grep main.js for conditions turning on a bare number.** It is where rules go
 to hide, because nothing can import it: five have been found there now -
 WANTED.heatPerHit, DAMAGE.wreck, the phone's steering, the shunt threshold and
