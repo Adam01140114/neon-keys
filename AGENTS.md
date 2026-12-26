@@ -82,6 +82,14 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**A sweep that says "116 of 117" may have no hole in it at all.** A mutation
+whose anchor text has moved tests nothing, and used to print `?` and count
+among the failures - indistinguishable from a SURVIVED at a glance. One cost a
+tick: the anchor was `'IN THE DRINK'`, which I had renamed myself three commits
+earlier. It now prints `STALE` with the file and the missing text, so repointing
+it takes a minute instead of a four-minute re-run. Rename a string in `src/` and
+grep `tools/sweep.py` for it before you commit.
+
 **Size a width mutation with arithmetic, not by eye.** The pixel font is 4 px a
 character (`textWidth` is `s.length * 4 * scale - scale`), so a limit of 328 px
 is 82 characters. Twice now I have written a "far too long" string, watched the

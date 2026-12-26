@@ -132,7 +132,7 @@ MUT = [
  ('a banner the game prints is too long for the frame', 'src/main.js', "'ORDER MATCHED  DELIVER IT'", "'ORDER MATCHED - TAKE IT TO THE PAD MARKED ON YOUR MAP RIGHT NOW'"),
  ('a sprint route runs off the island', 'src/sprint.js', 'const halfW = TOWN.width / 2 - TOWN.pitchX, halfD = TOWN.depth / 2 - TOWN.pitchZ', 'const halfW = TOWN.width, halfD = TOWN.depth'),
  ('a constant names a consequence nobody reads', 'src/crime.js', '  heatPerCar: 1,', '  heatPerCar: 1,\n  heatPerShout: 3,'),
- ('a banner uses a character the font lacks', 'src/main.js', "'IN THE DRINK'", "'IN THE DRINK & SINKING'"),
+ ('a banner uses a character the font lacks', 'src/main.js', "'IN THE DRINK  TAKE ANOTHER CAR'", "'IN THE DRINK & TAKE ANOTHER CAR'"),
  ('a second road test appears in life.js', 'src/life.js', 'const nearestX = nearRoadX', 'const onRoadInline = (x) => Math.abs(x) < TOWN.road / 2\nconst nearestX = nearRoadX'),
  ('the car model divides by a zero speed', 'src/car.js', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip', 'const grip = (hand ? DRIVE.slideGrip : DRIVE.grip) * S.grip * ((c.v - c.v) / (c.v - c.v))'),
  ('a generator answers with nothing', 'src/world.js', 'export const districtAt = x => {', 'export const districtAt = x => {\n  if (x > 123 && x < 125) return undefined'),
@@ -181,7 +181,12 @@ def go(label, path, old, new=None):
     s = open(path).read()
     missing = [o for o, _ in pairs if o not in s]
     if missing:
-        print(f'  {"?":9} {label:38} pattern not present - the code moved'); return 1
+        # A STALE MUTATION IS NOT A SURVIVOR AND IS NOT HARMLESS. It tests nothing, and the
+        # summary line counts it among the failures, which reads exactly like a hole in the
+        # suite - a whole tick went into chasing one that turned out to be my own rename of
+        # 'IN THE DRINK' three commits earlier. Say which pattern went missing, so the next
+        # person repoints it in a minute instead of re-running a four-minute sweep to find out.
+        print(f'  {"STALE":9} {label:38} anchor gone from {path}: {missing[0][:40]}'); return 1
     for o, n in pairs: s = s.replace(o, n, 1)
     open(path,'w').write(s)
     p = subprocess.run(['npm','run','check'], capture_output=True, text=True)
