@@ -3137,8 +3137,28 @@ check('the thresholds the player feels are named, not typed out', () => {
   // and the frame loop ASKS for them rather than agreeing with them
   ok(/DAMAGE\.shunt/.test(main), 'main.js stopped reading DAMAGE.shunt')
   ok(/ORDER\.rough/.test(main), 'main.js stopped reading ORDER.rough')
-  const typed = [...main.matchAll(/worst > \.?\d|dmg > \.?\d/g)].map(m => m[0])
-  eq(typed.length, 0, `main.js writes a threshold out by hand again: ${typed.join(', ')}`)
+  // ANY bare number in a condition, not just the two that bit. Looking for `worst > .08` and
+  // `dmg > .25` by name guards the bugs I happened to find; the next rule written inline would
+  // have a different name and sail past. Five have hidden in this file already.
+  //
+  // The two allowed below are housekeeping rather than rules a player feels - how many steers
+  // before a hint fades, how often the game saves. Adding a third entry here should mean
+  // thinking about whether the number is really housekeeping, not reaching for the list.
+  const HOUSEKEEPING = ['++steered >=', 'now - saveAt >']
+  const inline = []
+  for (const line of main.split('\n')) {
+    const t = line.trim()
+    if (!(t.startsWith('if') || t.includes(' ? '))) continue
+    if (!/[<>]=?\s*\.?\d/.test(t)) continue
+    if (/\.length|for \(|i <|k <|idx/.test(t)) continue        // loop counters are not rules
+    if (HOUSEKEEPING.some(h => t.includes(h))) continue
+    inline.push(t.slice(0, 60))
+  }
+  eq(inline.length, 0,
+     `a rule written out by hand in the frame loop, where no check can reach it: ${inline.join(' | ')}`)
+  // and the scan has to still SEE the housekeeping it allows, or it is matching nothing
+  for (const h of HOUSEKEEPING)
+    ok(main.includes(h), `main.js no longer has "${h}" - drop it from the allow-list`)
   // the shunt threshold must be read in BOTH places - the crime and the crunch. One copy
   // surviving is how two thresholds drift apart in the first place.
   eq((main.match(/DAMAGE\.shunt/g) || []).length, 2,

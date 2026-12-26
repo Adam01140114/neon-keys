@@ -203,6 +203,7 @@ MUT = [
  ('the music never comes back once off', 'src/audio.js', 'setMusic(v) { musicOn = !!v },', 'setMusic(v) { musicOn = musicOn && !!v },'),
  ('flatShading comes back on a Lambert', 'src/car.js', 'new T.MeshLambertMaterial({ color: col })', 'new T.MeshLambertMaterial({ color: col, flatShading: true })'),
  ('a Lambert is given shininess', 'src/car.js', 'new T.MeshLambertMaterial({ color: col })', 'new T.MeshLambertMaterial({ color: col, shininess: 30 })'),
+ ('a brand new rule is written inline', 'src/main.js', '  const coachLine = playing ? stepCoach(coach, {', "  if (G.wanted > 2 && me.v > 31) G.say = { text: 'FLOORING IT', until: now + 1 }\n  const coachLine = playing ? stepCoach(coach, {"),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
