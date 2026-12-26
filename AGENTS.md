@@ -114,6 +114,19 @@ run: close every tab running the game, clear the save from the one remaining
 tab that has NOT been played, then reload it. Verified - money 1250, records
 all null, no upgrades, `coached` and `tipped` false.
 
+**The static text teaches CONTROLS, never RULES - so check which kind of claim
+you are making.** The full inventory of player-facing text in index.html is
+short: the title, PRESS TO DRIVE, the controls line, the three touch pads and
+their brake hint, GARAGE / BACK TO THE STREET, PAUSED, MUSIC and SOUND, TURN
+YOUR PHONE. Every one of them names a key or a button. None of them explains
+how the chase cools, or that a wreck is survivable, or what makes a delivery
+pay. That is why "the game never told a keyboard player about the garage" was
+wrong - the garage is a CONTROL, and the controls line has always listed it -
+while "the game never told you how to lose the police" and "WRECKED read as an
+ending" are both right, now checked against that inventory rather than assumed.
+Before claiming the game never says something, grep index.html; it takes ten
+seconds and I skipped it once already.
+
 **The title screen lists every control, and I claimed otherwise.** `<p id="keys">`
 in index.html is static and always shown: "W A S D drive - SPACE slide - E in /
 out - R sprint - TAB map - G garage - M sound - ESC menu". A note here used to
