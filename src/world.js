@@ -14,6 +14,8 @@
 // direction can be judged.
 
 import { mix, pick, PAL, groundTex, sheet, tex, grain } from './pixels.js'
+import { dressBlock, palm, neonFor, SUN } from './props.js'
+import { buildCar, PAINT } from './car.js'
 
 const T = window.THREE
 
@@ -101,6 +103,12 @@ function building(n, w, d) {
 
 // -------------------------------------------------------------------------------------- the town
 export function buildWorld(scene) {
+  const parked = []
+  const addParked = (x, z, rot, n) => {
+    const g = buildCar(pick(PAINT, n >> 3))
+    g.position.set(x, 0, z); g.rotation.y = rot + ((n >> 13) & 1 ? Math.PI : 0)
+    scene.add(g); parked.push({ x, z, a: rot })
+  }
   const halfW = TOWN.width / 2, halfD = TOWN.depth / 2
   const southEdge = halfD + TOWN.shore
 
@@ -140,6 +148,7 @@ export function buildWorld(scene) {
     pave(bx, bz + b / 2 + TOWN.pave / 2, b + TOWN.pave * 2, TOWN.pave)
     pave(bx - b / 2 - TOWN.pave / 2, bz, TOWN.pave, b)
     pave(bx + b / 2 + TOWN.pave / 2, bz, TOWN.pave, b)
+    dressBlock(scene, c, r, bx, bz, b, TOWN.pave, addParked)
 
     // the block's own buildings: a ring of them round the edge facing the street, with a yard in
     // the middle. A block of solid building reads as a wall; the gap is what makes it a town.
@@ -161,8 +170,28 @@ export function buildWorld(scene) {
         const g = building(n, rot ? d : w, rot ? w : d)
         g.position.set(x, 0, z)
         scene.add(g)
+        // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
+        // every shop is lit is a strip; a town where none is, is a housing estate.
+        if (n % 4 === 1) {
+          const sw = rot ? d : w
+          const sg = neonFor(n >> 2, sw)
+          const outX = side === 2 ? -1 : side === 3 ? 1 : 0
+          const outZ = side === 0 ? -1 : side === 1 ? 1 : 0
+          const dep = (rot ? w : d) / 2 + .2
+          sg.position.set(x + outX * dep, 4.1, z + outZ * dep)
+          sg.rotation.y = rot
+          scene.add(sg)
+        }
       }
     }
   }
-  return { halfW, halfD, southEdge }
+  // palms along the beach, which is where the reference puts most of its
+  for (let i = -26; i <= 26; i++) {
+    const n = mix(i + 500, 7, 3)
+    if (n % 4 === 0) continue
+    const g = palm(n)
+    g.position.set(i * 16 + (n % 9) - 4, 0, southEdge + 3 + (n >> 6) % 7)
+    scene.add(g)
+  }
+  return { halfW, halfD, southEdge, parked }
 }

@@ -1,0 +1,187 @@
+// WHAT STANDS BESIDE THE ROAD.
+//
+// This is the step where the town stops being a plan. The buildings and the streets were the
+// structure; palms, bins, benches, lamps, hedges, parked cars and neon are what make a frame look
+// like somewhere rather than like a diagram of somewhere.
+//
+// THE SHADOWS ARE THE SINGLE BIGGEST THING HERE, and they are the reason this file exists at all
+// rather than a few more boxes in world.js. Every reference frame with a palm in it has a long
+// hard shadow thrown diagonally across the sand or the pavement, and that is most of what gives
+// those pictures their late-afternoon weight. They are NOT rendered shadows: three.js shadow maps
+// at this resolution produce a soft grey smear with stair-stepped edges that fight the pixel grid,
+// cost a depth pass, and look worse than nothing. Each shadow here is a flat quad laid on the
+// ground, stretched along the sun's own direction by the thing's height. Hard-edged, free, and it
+// lands exactly on the pixel grid because it is geometry like everything else.
+
+import { mix, pick, PAL } from './pixels.js'
+import { TOWN, onRoad } from './world.js'
+
+const T = window.THREE
+
+// The sun, as a direction on the ground plus a length multiplier. Low and from the north-west, so
+// shadows run down and to the right across the frame - the same way they fall in the reference's
+// beach shot, which is what pins the time of day at late afternoon.
+export const SUN = { x: .62, z: .78, long: 2.35 }
+
+const shadowMat = new T.MeshBasicMaterial({
+  color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false,
+})
+
+// A shadow for a thing `h` tall and `r` across, lying on the ground at y, pointing down-sun.
+// The quad is longer than it is wide and is anchored at the thing's foot rather than its centre,
+// which is what makes it read as cast rather than as a mat the object is standing on.
+function shadow(group, r, h, y = .03) {
+  const len = r + h * SUN.long
+  const m = new T.Mesh(new T.PlaneGeometry(r * 1.6, len), shadowMat)
+  m.rotation.x = -Math.PI / 2
+  m.rotation.z = -Math.atan2(SUN.x, SUN.z)
+  m.position.set(SUN.x * len * .5, y, SUN.z * len * .5)
+  group.add(m)
+}
+
+function box(g, x, y, z, w, h, d, col) {
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d),
+    new T.MeshLambertMaterial({ color: col, flatShading: true }))
+  m.position.set(x, y, z); g.add(m); return m
+}
+
+// ---------------------------------------------------------------------------------------- palms
+// A palm is a bare leaning trunk and a crown of fronds. At 5 pixels per metre a frond is one pixel
+// thick, so they are drawn as flat angled slabs rather than modelled - what carries at this size
+// is the SILHOUETTE: a thin stalk and a ragged star on top, nothing in between.
+const FROND = ['#2e7d4f', '#357f3f', '#276b45']
+export function palm(n) {
+  const g = new T.Group()
+  const h = 6.5 + (n % 5) * 1.1
+  const lean = ((n >> 4) % 7 - 3) * .035
+  const trunk = box(g, 0, h / 2, 0, .42, h, .42, '#9a7f5c')
+  trunk.rotation.z = lean
+  // a couple of collar rings where the old fronds came off
+  box(g, Math.sin(lean) * h * .4, h * .42, 0, .54, .3, .54, '#866c4d')
+  const col = pick(FROND, n >> 7)
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + (n % 11) * .1
+    const droop = .55 + ((n >> (i + 3)) % 5) * .07
+    const f = box(g, Math.sin(lean) * h + Math.sin(a) * 1.5, h - .25, Math.cos(a) * 1.5,
+      3.3, .3, 1.1, col)
+    f.rotation.y = -a
+    f.rotation.z = droop            // fronds hang, which is the whole shape of a palm
+  }
+  box(g, Math.sin(lean) * h, h - .1, 0, 1.0, .5, 1.0, col)   // the crown knot
+  shadow(g, 1.9, h)
+  return g
+}
+
+// ------------------------------------------------------------------------------- street furniture
+export function streetLamp(n) {
+  const g = new T.Group()
+  box(g, 0, 2.6, 0, .26, 5.2, .26, '#5b6372')
+  box(g, .9, 5.1, 0, 2.0, .22, .22, '#5b6372')
+  box(g, 1.8, 4.9, 0, .8, .26, .5, '#f3e2a8')      // the lamp head: bright, so it reads by day too
+  shadow(g, .8, 5.2)
+  return g
+}
+export function bin(n) {
+  const g = new T.Group()
+  box(g, 0, .55, 0, .8, 1.1, .8, pick(['#2f6f4e', '#44515f'], n))
+  box(g, 0, 1.15, 0, .92, .16, .92, '#262c38')
+  shadow(g, .6, 1.2)
+  return g
+}
+export function bench(n) {
+  const g = new T.Group()
+  box(g, 0, .45, 0, 2.2, .14, .7, '#a87f4e')
+  box(g, 0, .78, -.3, 2.2, .5, .14, '#a87f4e')
+  for (const s of [-1, 1]) box(g, s * .9, .22, 0, .14, .45, .64, '#4a505c')
+  shadow(g, 1.3, .9)
+  return g
+}
+export function hedge(n, w = 3.4) {
+  const g = new T.Group()
+  box(g, 0, .7, 0, w, 1.4, 1.1, pick(['#2f6b34', '#366f36', '#2a5f30'], n))
+  shadow(g, w * .6, 1.4)
+  return g
+}
+
+// ------------------------------------------------------------------------------------------ neon
+// A SIGN IS WHAT A BUILDING SAYS IT IS. The reference's diner frame is carried almost entirely by
+// a cyan-and-red neon sign over a doorway, so these are not decoration - they are the thing that
+// turns a stucco box into a shop you could name. Drawn as an emissive slab: Basic, not Lambert, so
+// the sun does not shade it and it reads as lit rather than as painted.
+const SIGN_WORDS = ['DINER', 'MOTEL', 'BAR', 'TACOS', 'LIQUOR', 'MARINA', 'SUN', 'PALMS', 'CAFE', 'LAUNDRY']
+const SIGN_COLS = [PAL.neonCyan, PAL.neonPink, PAL.neonAmber, '#7af07a']
+export function neonFor(n, w) {
+  const g = new T.Group()
+  const col = pick(SIGN_COLS, n)
+  const lit = new T.MeshBasicMaterial({ color: col })
+  // the sign board and the tube on it; the word itself is too small to letter at this scale, so a
+  // bar of lit colour stands in for it, which is exactly what a neon sign is from across a street
+  g.add(Object.assign(new T.Mesh(new T.BoxGeometry(w * .68, 1.0, .22),
+    new T.MeshLambertMaterial({ color: '#232838' })), { name: 'board' }))
+  const bar = new T.Mesh(new T.BoxGeometry(w * .5, .34, .3), lit)
+  bar.position.y = .06
+  g.add(bar)
+  g.word = pick(SIGN_WORDS, n >> 3)
+  return g
+}
+
+// ------------------------------------------------------------------------------- dressing a block
+// Called once per block by world.js. Everything is hashed off the block so a street is the same
+// street every time you drive down it.
+export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
+  const n0 = mix(c + 90, r + 90, 17)
+
+  // palms along the kerb, on the pavement, spaced so they never stand in a junction
+  for (let side = 0; side < 4; side++) {
+    const count = 2 + (mix(n0, side, 5) % 2)
+    for (let i = 0; i < count; i++) {
+      const n = mix(n0, side * 31 + i, 77)
+      if (n % 7 === 0) continue
+      const t = (i + 1) / (count + 1) - .5
+      const along = t * (b - 8)
+      const off = b / 2 + pave * .55
+      let x = bx, z = bz
+      if (side === 0) { x += along; z -= off }
+      else if (side === 1) { x += along; z += off }
+      else if (side === 2) { x -= off; z += along }
+      else { x += off; z += along }
+      if (onRoad(x, z)) continue
+
+      const what = n % 10
+      const g = what < 5 ? palm(n)
+              : what < 7 ? streetLamp(n)
+              : what < 8 ? bin(n)
+              : what < 9 ? bench(n)
+              : hedge(n)
+      g.position.set(x, 0, z)
+      g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >> 9) % 5 - 2) * .05
+      scene.add(g)
+    }
+  }
+
+  // a yard hedge or two in the middle of the block, so the inside of a block is not bare grass
+  for (let i = 0; i < 2; i++) {
+    const n = mix(n0, 200 + i, 13)
+    if (n % 3) continue
+    const g = hedge(n, 5)
+    g.position.set(bx + ((n >> 5) % 20 - 10), 0, bz + ((n >> 11) % 20 - 10))
+    g.rotation.y = (n % 2) * Math.PI / 2
+    scene.add(g)
+  }
+
+  // cars at the kerb. The reference's streets are lined with them and they do most of the work of
+  // making a street look used rather than swept.
+  for (let side = 0; side < 4; side++) {
+    const n = mix(n0, 400 + side, 23)
+    if (n % 3 === 0) continue
+    const t = ((n >> 4) % 100) / 100 - .5
+    const along = t * (b - 14)
+    const off = b / 2 + pave + 1.9
+    let x = bx, z = bz, rot = Math.PI / 2
+    if (side === 0) { x += along; z -= off }
+    else if (side === 1) { x += along; z += off }
+    else if (side === 2) { x -= off; z += along; rot = 0 }
+    else { x += off; z += along; rot = 0 }
+    addParked(x, z, rot, n)
+  }
+}
