@@ -82,6 +82,14 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Read a console in a tab you have just opened, and count what is there.** The
+pane keeps one buffer per tab and drops the oldest when it fills; a long-lived
+tab will answer "no errors" while having thrown away thirty thousand messages.
+Both halves of that bit here in one day - a clean-looking read that was an
+overflow, and then 500 real warnings nobody had seen because the buffer was
+always full. A fresh tab makes the count meaningful: the game prints exactly
+one line with `?watch` and nothing at all without it, so anything else is new.
+
 **A silent engine is usually a muted save.** `muted` persists in localStorage,
 so an M-key press in an earlier test leaves every audio reading at zero for
 every run afterwards - master, engine gain, siren, all of it, which looks

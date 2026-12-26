@@ -52,7 +52,12 @@ subfolder in a brand new tab, so the buffer was genuinely empty, and the load
 turned out to be printing hundreds of warnings: `flatShading` was being set on
 every MeshLambertMaterial, which three.js r128 ignores. Removed - the faceted
 look comes from the box geometry, and the frame is pixel for pixel what it was.
-A fresh load prints none of them now.
+
+So the claim is true now, in the strong form and checked the way it should have
+been the first time - a brand new tab, so the buffer provably holds only this
+load. With `?watch` the console carries exactly one line, the watchdog saying
+it is on. Without it, a plain load the way a player opens the game, the console
+is empty. Not "no errors seen": nothing printed at all.
 
     gh repo create NeonKeys --public --source=. --push
     # then Settings -> Pages -> Deploy from branch -> main / root
