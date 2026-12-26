@@ -82,6 +82,17 @@ A `git status` in that window shows a random source file modified and a diff
 that is already empty again. Commit then and you commit somebody's mutation.
 Wait on `pgrep -f sweep.py` instead of trusting that notification.
 
+**Testing touch needs a viewport under 768 px wide, and a control that moves.**
+At 812 by 375 the browser emulates no touch device at all - `maxTouchPoints` is
+0, `body.touch` is absent and `#touch` is `display:none`, so synthetic
+TouchEvents land on a hidden element and the car sits still. 740 by 360 is
+landscape AND under the threshold, which gives five touch points and the real
+touch layer. Even then the game state will not hold: across six attempts at
+measuring touch steering I was on foot, then busted, then in the sea, then had
+the menu open, then frozen. Put a CONTROL in the same run - hold W and D by
+keyboard and measure it the same way - because when the control does not move
+either, the thing you are measuring is the environment.
+
 **A measurement you have never seen MOVE is not a measurement.** This is the
 sweep's argument applied to instruments, and it caught three in two ticks, each
 of which returned a clean, favourable number while measuring nothing at all:
