@@ -25,7 +25,7 @@
   <h1>NEON<em>KEYS</em></h1>
   <p id="titleSub">a retro top-down crime driver</p>
   <button id="play">PRESS TO DRIVE</button>
-  <p id="keys">W A S D drive &middot; SPACE slide &middot; E in / out &middot; R sprint &middot; M sound</p>
+  <p id="keys">W A S D drive &middot; SPACE slide &middot; E in / out &middot; R sprint &middot; G garage &middot; M sound</p>
 </div>
 
 <!-- PHONE CONTROLS. Two invisible halves of the screen steer, the throttle holds itself, and two
@@ -39,12 +39,24 @@
     <button class="pad" data-key="KeyE">IN/OUT</button>
     <button class="pad" data-key="Space">SLIDE</button>
     <button class="pad" id="mutePad" data-key="KeyM">SOUND</button>
+    <button class="pad" data-key="KeyG">GARAGE</button>
   </div>
   <div id="brakeHint">hold both sides to brake</div>
 </div>
 <!-- Held upright, a 16:9 game is a letterbox with a phone around it. Rather than squeeze the
      frame into portrait and halve how much town you can see, ask for the phone the other way up -
      which is what the reference is shot in and what the camera's 85 by 48 metres is sized for. -->
+<!-- THE GARAGE. Built empty here and filled by garage.js, so the list of upgrades lives in ONE
+     place - add a fourth upgrade and the markup needs no edit. The overlay pauses the game rather
+     than letting it run behind: a decision about how the car should drive is not one to take while
+     the car is being driven. -->
+<div id="garage" hidden>
+  <h2>GARAGE</h2>
+  <div id="upgrades"></div>
+  <p id="wallet"></p>
+  <button id="shut">BACK TO THE STREET</button>
+</div>
+
 <div id="rotate">TURN YOUR PHONE</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module" src="./src/main.js"></script>

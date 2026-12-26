@@ -135,3 +135,11 @@ got into a red one, and drove off in the blue one. Every car in the game looked
 like your car. Body parts are tagged `userData.paint` and `repaint()` resprays
 them, which is also the only way bodywork damage is ever undone - a stolen car
 is a fresh car, so a wreck is a setback rather than the end of the save.
+
+### Pausing means stopping the CLOCK, not just the physics
+The garage froze the simulation and left `now` running, so every deadline in
+the game - the sprint timer, the order, the banner, the hour - kept expiring
+behind the menu. Opening the garage mid-sprint quietly ran the sprint out while
+you read the prices. Paused time is subtracted from the game clock
+(`pauseOffset` in `main.js`). Anything added later that holds the world still
+has to do the same.

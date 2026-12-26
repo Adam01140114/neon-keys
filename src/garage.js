@@ -1,0 +1,73 @@
+// THE GARAGE.
+//
+// Until now money was a score. You earned it from sprints and orders, it went up, and nothing in
+// the game ever asked for it back - which means every job paid in a number rather than in
+// anything you could feel. A game where the reward is a counter is a game that stops mattering
+// the moment you notice the counter does not do anything.
+//
+// THREE UPGRADES, THREE LEVELS, AND THEY CHANGE THE DRIVING. Not cosmetics, not a percentage on a
+// sheet: engine changes what the throttle does, tyres change what the wheel does, plating changes
+// what a wall costs. Every one of them is a number the car already used, so there is nothing to
+// keep in sync - the garage edits DRIVE and DAMAGE from their original values and the physics
+// never knows it happened.
+//
+// WHY A MENU AND NOT A PLACE ON THE MAP. A garage you have to drive to sounds more like the games
+// this is a tribute to, and it is worse for this one: it puts a dead drive between earning money
+// and spending it, and on a phone, held in two hands in landscape, it means a trip across town
+// before you can act on a decision you have already made. The menu pauses the game; the decision
+// is the content, not the journey to it.
+
+import { DRIVE, DAMAGE } from './car.js'
+
+// The untouched car. Captured ONCE, at module load, before anything has been bought - every
+// apply() recomputes from these rather than scaling what is already there, or buying level 1
+// three times would compound into a rocket.
+const BASE = {
+  power: DRIVE.power, topSpeed: DRIVE.topSpeed, grip: DRIVE.grip,
+  turn: DRIVE.turn, scale: DAMAGE.scale,
+}
+
+export const UPGRADES = [
+  {
+    key: 'engine', name: 'ENGINE', blurb: 'pulls harder, runs faster',
+    cost: [900, 2200, 5000],
+    power: [1, 1.12, 1.26, 1.42],
+    topSpeed: [1, 1.06, 1.13, 1.21],
+  },
+  {
+    key: 'tyres', name: 'TYRES', blurb: 'holds the line, turns tighter',
+    cost: [800, 1900, 4200],
+    grip: [1, 1.1, 1.22, 1.36],
+    turn: [1, 1.05, 1.1, 1.16],
+  },
+  {
+    key: 'plating', name: 'PLATING', blurb: 'a wall costs less',
+    cost: [1100, 2600, 5600],
+    armour: [1, .78, .6, .44],
+  },
+]
+
+export const MAX_LEVEL = 3
+
+export function priceOf(u, level) {
+  return level >= MAX_LEVEL ? null : u.cost[level]
+}
+
+export function applyUpgrades(levels) {
+  const L = k => Math.max(0, Math.min(MAX_LEVEL, (levels && levels[k]) || 0))
+  const eng = UPGRADES[0], tyr = UPGRADES[1], pla = UPGRADES[2]
+  DRIVE.power    = BASE.power    * eng.power[L('engine')]
+  DRIVE.topSpeed = BASE.topSpeed * eng.topSpeed[L('engine')]
+  DRIVE.grip     = BASE.grip     * tyr.grip[L('tyres')]
+  DRIVE.turn     = BASE.turn     * tyr.turn[L('tyres')]
+  DAMAGE.scale   = BASE.scale    * pla.armour[L('plating')]
+}
+
+// What the car is, in the three numbers a player would actually compare.
+export function spec() {
+  return {
+    topSpeed: Math.round(DRIVE.topSpeed * 2.237),   // mph, the unit the HUD already speaks
+    power: Math.round(DRIVE.power * 10) / 10,
+    armour: Math.round((1 - DAMAGE.scale / BASE.scale) * 100),
+  }
+}

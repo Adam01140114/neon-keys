@@ -70,3 +70,27 @@ body.touch #touch{display:block}
 #play:active{background:#f5d76e;color:#101a2c}
 #keys{margin:1.5rem 0 0;color:#5f708d;font-size:clamp(9px,2.3vw,11px);letter-spacing:.1em}
 body.touch #keys{display:none}
+
+
+/* THE GARAGE OVERLAY. Same furniture as the title screen on purpose - one visual language for
+   "the game has stopped and is asking you something", so a player never has to work out which
+   kind of screen they are looking at. */
+#garage{position:absolute;inset:0;z-index:9;display:none;place-content:center;justify-items:center;
+  background:rgba(8,12,22,.94);font-family:ui-monospace,monospace;text-align:center;padding:1rem}
+#garage.on{display:grid}
+#garage h2{margin:0 0 .2rem;color:#f5d76e;letter-spacing:.2em;font-size:clamp(18px,4.5vw,28px)}
+#upgrades{display:grid;gap:.5rem;width:min(92vw,460px)}
+.up{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.6rem;
+  border:1px solid #2a3550;border-radius:10px;padding:.55rem .7rem;background:#0d1626}
+.up .n{color:#cdd6e6;font-size:clamp(11px,2.8vw,13px);letter-spacing:.12em;text-align:left}
+.up .b{color:#5f708d;font-size:clamp(9px,2.2vw,10px);letter-spacing:.06em;text-align:left}
+.up .pips{color:#45f2e6;letter-spacing:.3em;font-size:clamp(10px,2.6vw,12px)}
+.up button{padding:.45rem .8rem;border-radius:9px;border:2px solid #56e0a066;background:#10261c;
+  color:#56e0a0;font:700 clamp(10px,2.6vw,12px) ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
+.up button:disabled{border-color:#2a3550;background:#0d1626;color:#44506a;cursor:default}
+.up button:not(:disabled):active{background:#56e0a0;color:#0d1626}
+#wallet{margin:.8rem 0 .2rem;color:#f5d76e;letter-spacing:.14em;font-size:clamp(11px,2.8vw,13px)}
+#shut{margin-top:.4rem;padding:.7rem 1.4rem;border-radius:12px;border:2px solid #f5d76e66;
+  background:#101a2c;color:#f5d76e;font:700 clamp(11px,2.8vw,13px) ui-monospace,monospace;
+  letter-spacing:.14em;cursor:pointer}
+#shut:active{background:#f5d76e;color:#101a2c}

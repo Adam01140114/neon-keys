@@ -18,6 +18,7 @@ import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.
 import { shadowMat } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
+import { UPGRADES, MAX_LEVEL, priceOf, applyUpgrades } from './garage.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -40,6 +41,9 @@ let dropMesh = null
 // inside a block, where `let` is invisible to the frame loop, and the loop then threw
 // "muted is not defined" sixty times a second into a console I was reading as clean.
 let muted = false
+// the garage is read by the frame loop, which runs above where it is set up
+let inGarage = false
+let pauseOffset = 0, lastRaw = 0
 
 // --------------------------------------------------------------------------------- the island
 // Everything about the town is in world.js and is a pure function of position - no Math.random()
@@ -101,9 +105,13 @@ try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}') } catch (_) {}
 muted = !!saved.muted
 const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
   money: Number.isFinite(saved.money) ? saved.money : 1250, say: null }
+// what has been bought. Applied before the first frame, so a returning player's car drives the
+// way they left it rather than the way it came out of the box.
+const up = Object.assign({ engine: 0, tyres: 0, plating: 0 }, saved.up || {})
+applyUpgrades(up)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted })) } catch (_) {}
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up })) } catch (_) {}
 }
 addEventListener('pagehide', save)
 addEventListener('visibilitychange', () => { if (document.hidden) save() })
@@ -262,12 +270,30 @@ let acc = 0, last = performance.now() / 1000
 function frame(now) {
   requestAnimationFrame(frame)
   now /= 1000
+  // AND THE CLOCK STOPS TOO, not just the physics. Freezing the simulation alone was not enough
+  // and the gap was not cosmetic: everything with a DEADLINE - the sprint timer, the order, the
+  // banner, the hour of the day - is written as "until this moment", so with the world held still
+  // and the clock running, opening the garage mid-sprint quietly ran your sprint out while you
+  // read the prices. Time the game is paused for is subtracted from the game's clock, so the
+  // deadline you come back to is the deadline you left.
+  if (inGarage) pauseOffset += Math.min(.25, now - lastRaw)
+  lastRaw = now
+  now -= pauseOffset
   acc += Math.min(.25, now - last)
   last = now
 
-  const input = playing ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
+  // A GARAGE THAT DOES NOT PAUSE IS A TRAP. The overlay sits over a live town: without this the
+  // car keeps the throttle it had, drives on while you read, and you come back to a wreck or a
+  // chase you never saw start. Freezing the input AND the clock is what makes it a menu rather
+  // than a sticker on the windscreen.
+  const frozen = inGarage
+  const input = (playing && !frozen) ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   // the three one-shot actions, drained so a tap between frames is never lost
-  if (taps.has('KeyE') || TC.taps.has('KeyE')) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
+  if (!frozen && (taps.has('KeyE') || TC.taps.has('KeyE'))) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
+  if (taps.has('KeyG') || TC.taps.has('KeyG')) {
+    taps.delete('KeyG'); TC.taps.delete('KeyG')
+    if (playing) openGarage(!inGarage)
+  }
   if (taps.has('KeyM') || TC.taps.has('KeyM')) {
     taps.delete('KeyM'); TC.taps.delete('KeyM')
     muted = !muted
@@ -282,6 +308,7 @@ function frame(now) {
   }
   // anything nobody claimed this frame is dropped, so a key held down does not fire for ever
   taps.clear(); TC.taps.clear()
+  if (frozen) acc = 0           // the world does not advance while the garage is open
   while (acc >= STEP) {
     if (inCar) stepCar(me, input, STEP)
     else stepFoot(foot, input, STEP)
@@ -441,6 +468,53 @@ function begin() {
   titleEl.classList.remove('on')
 }
 $('play').addEventListener('click', begin)
+
+// ----------------------------------------------------------------------------------- the garage
+// The rows are BUILT FROM THE UPGRADE LIST, never written out by hand, so adding a fourth upgrade
+// is a change in one file and nothing here needs to know about it.
+const garageEl = $('garage')
+function drawGarage() {
+  const box = $('upgrades')
+  box.textContent = ''
+  for (const u of UPGRADES) {
+    const lvl = up[u.key] || 0
+    const price = priceOf(u, lvl)
+    const row = document.createElement('div'); row.className = 'up'
+    const left = document.createElement('div')
+    const n = document.createElement('div'); n.className = 'n'
+    // pips rather than "level 2 of 3" - you can read how far along you are without reading a number
+    n.textContent = u.name + '  ' + '\u25a0'.repeat(lvl) + '\u25a1'.repeat(MAX_LEVEL - lvl)
+    const b = document.createElement('div'); b.className = 'b'; b.textContent = u.blurb
+    left.append(n, b)
+    const buy = document.createElement('button')
+    if (price === null) { buy.textContent = 'MAXED'; buy.disabled = true }
+    else {
+      buy.textContent = '$' + price.toLocaleString('en-US')
+      // AFFORDABILITY IS SHOWN, NOT ENFORCED ON CLICK ALONE. A button you can press that then
+      // refuses you teaches nothing; one that is visibly out of reach tells you what to go and do.
+      buy.disabled = G.money < price
+      buy.onclick = () => {
+        if (G.money < price) return
+        G.money -= price
+        up[u.key] = lvl + 1
+        applyUpgrades(up)
+        audio.paid(1)
+        save()
+        drawGarage()
+      }
+    }
+    row.append(left, buy)
+    box.append(row)
+  }
+  $('wallet').textContent = '$' + G.money.toLocaleString('en-US')
+}
+function openGarage(on) {
+  inGarage = on
+  garageEl.hidden = !on
+  garageEl.classList.toggle('on', on)
+  if (on) drawGarage()
+}
+$('shut').addEventListener('click', () => openGarage(false))
 $('play').addEventListener('pointerdown', e => { e.preventDefault(); begin() })
 addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].includes(e.code)) begin() })
 
