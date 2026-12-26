@@ -75,6 +75,10 @@ MUT = [
  ('pedestrians ignore walls entirely', 'src/life.js', 'if (wallFn) { const push = wallFn(w.x, w.z, .4); if (push) { w.x += push[0]; w.z += push[1] } }', 'if (false) { }'),
  ('you can only steal traffic, not police', 'src/main.js', 'carNear(foot.x, foot.z, [traffic, police, left])', 'carNear(foot.x, foot.z, [traffic])'),
  ('a shop sign has no word on it', 'src/props.js', 'drawTextTo(sh.x, word,', 'if (false) drawTextTo(sh.x, word,'),
+ ('a car turns as sharply at 30 as at 2', 'src/car.js', 'turnAt: v => Math.min(1, v / 6) * (1 - .45 * Math.min(1, Math.max(0, (v - 12) / 24))),', 'turnAt: v => 1,'),
+ ('a chop shop drop is next door',  'src/jobs.js', 'const MIN_DRIVE = 95', 'const MIN_DRIVE = 5'),
+ ('a person on a car centre is skipped', 'src/car.js', 'const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0', 'if (d < 1e-4) return 0\n  const ux = dx / d, uz = dz / d'),
+ ('walkers never turn the corner', 'src/life.js', 'w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2', 'w.a += 0'),
 ]
 def go(label, path, old, new):
     s = open(path).read()

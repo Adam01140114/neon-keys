@@ -2154,6 +2154,33 @@ check('the chase record is the length of the chase, not of the session', () => {
   return `a ${early.real.toFixed(0)} s chase records ${early.lasted.toFixed(0)} s, whenever in the session it happens`
 })
 
+check('the people actually walk somewhere', () => {
+  // life.js: without the corner turn a walker goes in a straight line for its whole life - up to
+  // 34 m - off the end of the pavement, across the yard and into the road. That bit was fixed by
+  // making them follow the block's pavement ring, and then half-hidden later: the walk now
+  // refuses any step that would end on a road, so a walker with no turn does not reach the road,
+  // it just stops dead at the kerb and stays there.
+  //
+  // Which is why the thing to measure is travel, not trespass. Shipped: 15.4 m median over
+  // twenty seconds. Without the turn: 0.0, with 23 of 26 standing still - a town of statues that
+  // no check about roads would ever notice.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  lifeMod.setWalkerWalls(world.pushOut)
+  const people = lifeMod.makeWalkers({ add() {} })
+  const player = { x: 0, z: 0, v: 0 }
+  for (let t = 0; t < 120; t++) lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017)
+  const from = people.filter(p => p.live).map(p => ({ p, x: p.x, z: p.z }))
+  ok(from.length > 15, `only ${from.length} walkers alive to watch`)
+  for (let t = 120; t < 60 * 20; t++) lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017)
+  const moved = from.filter(s => s.p.live).map(s => Math.hypot(s.p.x - s.x, s.p.z - s.z)).sort((a, b) => a - b)
+  const median = moved[Math.floor(moved.length / 2)] || 0
+  const stuck = moved.filter(d => d < 3).length
+  ok(median > 5, `the median walker covered ${median.toFixed(1)} m in twenty seconds`)
+  ok(stuck < moved.length * .6, `${stuck} of ${moved.length} walkers barely moved in twenty seconds`)
+  return `median walker covers ${median.toFixed(1)} m in 20 s, ${stuck} of ${moved.length} standing about`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
