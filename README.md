@@ -30,9 +30,11 @@ project site from `/<repo>/`, never the root, so an absolute path would be
 invisible locally and fatal there.
 
 Checked by serving the whole game from `/NeonKeys/` and playing it, not by
-reading the HTML and concluding the paths look relative: clean console, 3,364
-solid objects, 22 cars on the road, and a genuinely new player on that origin
-gets the first-minute lesson.
+reading the HTML and concluding the paths look relative. A different origin is
+also a fresh save, so that run is what a stranger following a link actually
+gets: $1,250, the first-minute lesson, 3,540 solid objects, 22 cars, the street
+lamps lit at nine in the evening and the coastline on the minimap. Clean
+console throughout.
 
     gh repo create NeonKeys --public --source=. --push
     # then Settings -> Pages -> Deploy from branch -> main / root
