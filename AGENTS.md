@@ -44,6 +44,15 @@ the town.
 holds one, and a second crashed the tab twice while I was measuring this. Time
 it in node against the stub, and say that the number excludes the meshes.
 
+**Forty-seven checks and the car did not have to steer.** A mutation sweep put
+five real regressions in - no steering, no throttle, chases that pay nothing,
+upgrades that do nothing, every job dropping in one place - and only the last
+was caught. The suite was thorough about the SHAPE of the world and nearly
+silent about whether it could be PLAYED. Four checks now cover the core loop.
+Before trusting this suite on a change to how the game feels, break that thing
+on purpose and watch the suite notice: `/private/tmp/.../sweep.py` is the
+pattern, and a green run proves nothing until you have seen it go red.
+
 **The stub is an instrument, and an instrument can lie.** Its colours used to
 print as `[object Object]`, every one alike, so a tally of what the town wears
 came back saying all 26 pedestrians were identical - convincingly, and wrongly.

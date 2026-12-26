@@ -1008,6 +1008,88 @@ check('the crowd is not one person repeated', () => {
   return `${Object.keys(shirt).length} shirts, ${Object.keys(skin).length} skins, ${people.size} distinct people of ${w.length}`
 })
 
+// ---------------------------------------------------------------- can you actually play the game
+// FORTY-SEVEN CHECKS AND THE CAR DID NOT HAVE TO STEER. A mutation sweep put five real
+// regressions into the game - no steering, no throttle, chases that pay nothing, upgrades that
+// do nothing, every job dropping in one place - and only the last was caught. The suite was
+// thorough about the shape of the world and nearly silent about whether the world could be
+// played. These four close that, and each was written by breaking the thing first.
+
+const freshCar = () => ({ x: 0, z: 0, a: 0, v: 0, vx: 0, vz: 0, body: 'hatch' })
+const run = (secs, input, tune) => {
+  const c = freshCar()
+  const n = Math.round(secs * 120)
+  for (let i = 0; i < n; i++) car.stepCar(c, { gas: 0, brake: 0, steer: 0, hand: false, ...input }, 1 / 120, tune || car.DRIVE)
+  return c
+}
+
+check('the car steers, both ways, and less at speed', () => {
+  const right = run(2, { gas: 1, steer: 1 })
+  const left  = run(2, { gas: 1, steer: -1 })
+  const straight = run(2, { gas: 1 })
+  ok(Math.abs(right.a) > .5, `full right lock for two seconds turned the car ${right.a.toFixed(2)} rad`)
+  ok(Math.abs(left.a) > .5, `full left lock for two seconds turned the car ${left.a.toFixed(2)} rad`)
+  ok(Math.sign(right.a) !== Math.sign(left.a), 'left and right lock turn the car the same way')
+  ok(Math.abs(straight.a) < .01, `no steering input still turned the car ${straight.a.toFixed(3)} rad`)
+  // the lane change the whole town is built around: a car has to leave the line it was on
+  ok(Math.abs(right.x) > 2, `a two second turn moved the car only ${right.x.toFixed(1)} m sideways`)
+  return `right ${right.a.toFixed(2)} rad, left ${left.a.toFixed(2)} rad, straight ${straight.a.toFixed(3)}`
+})
+
+check('the throttle and the brake both do something', () => {
+  const idle = run(2, {})
+  const go = run(2, { gas: 1 })
+  ok(go.v > 10, `two seconds of full throttle reached only ${go.v.toFixed(1)} m/s`)
+  ok(Math.abs(idle.v) < .01, `a car with no throttle drifted to ${idle.v.toFixed(2)} m/s`)
+  // braking from speed, measured against coasting over the same stretch
+  const rolling = freshCar(); rolling.v = 25
+  const coast = Object.assign({}, rolling), stop = Object.assign({}, rolling)
+  for (let i = 0; i < 120; i++) {
+    car.stepCar(coast, { gas: 0, brake: 0, steer: 0, hand: false }, 1 / 120, car.DRIVE)
+    car.stepCar(stop, { gas: 0, brake: 1, steer: 0, hand: false }, 1 / 120, car.DRIVE)
+  }
+  ok(stop.v < coast.v - 3, `braking from 25 m/s left ${stop.v.toFixed(1)} against coasting's ${coast.v.toFixed(1)}`)
+  return `0 to ${go.v.toFixed(1)} m/s in 2 s; a second of brake takes 25 to ${stop.v.toFixed(1)}`
+})
+
+check('escaping a chase pays, and a bigger chase pays more', () => {
+  // the payout is the tail of stepBust: run the cool-down to zero from two different peaks
+  // the payout lives at the tail of stepWanted: cool a chase all the way down with no police in
+  // sight and see what it pays. 'peak' is how hot it got, which is what the money is for.
+  const chase = stars => {
+    const g = { wanted: stars, peak: stars, cool: 0, money: 0, t: 99, heatSince: 9,
+                police: [], player: { x: 0, z: 0, v: 0 }, escaped: null }
+    for (let i = 0; i < 20000 && g.wanted > 0; i++) crime.stepWanted(g, 1 / 60)
+    return g
+  }
+  const small = chase(1), big = chase(4)
+  ok(small.money > 0, 'escaping a chase paid nothing at all')
+  ok(big.money > small.money, `a four star escape paid ${big.money} against a one star's ${small.money}`)
+  ok(small.escaped && small.escaped.paid === small.money, 'the record disagrees with the money paid')
+  return `one star ${small.money}, four star ${big.money}`
+})
+
+check('an upgrade actually changes the car', () => {
+  const read = () => ({ power: car.DRIVE.power, top: car.DRIVE.topSpeed, turn: car.DRIVE.turn })
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const stock = read()
+  garage.applyUpgrades({ engine: 3, tyres: 0, plating: 0 })
+  const tuned = read()
+  garage.applyUpgrades({ engine: 0, tyres: 3, plating: 0 })
+  const shod = read()
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })   // leave the bench as we found it
+  ok(tuned.power > stock.power, `a full engine left power at ${tuned.power} against stock ${stock.power}`)
+  ok(tuned.top > stock.top, `a full engine left top speed at ${tuned.top} against stock ${stock.top}`)
+  ok(shod.turn > stock.turn, `full tyres left turn at ${shod.turn} against stock ${stock.turn}`)
+  // and it has to show up in how the car drives, not only in the numbers
+  garage.applyUpgrades({ engine: 3, tyres: 0, plating: 0 })
+  const fast = run(4, { gas: 1 })
+  garage.applyUpgrades({ engine: 0, tyres: 0, plating: 0 })
+  const slow = run(4, { gas: 1 })
+  ok(fast.v > slow.v + 1, `after four seconds the tuned car was ${fast.v.toFixed(1)} and the stock ${slow.v.toFixed(1)}`)
+  return `power ${stock.power}->${tuned.power}, 4 s speed ${slow.v.toFixed(1)}->${fast.v.toFixed(1)} m/s`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
