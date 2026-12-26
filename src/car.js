@@ -281,8 +281,6 @@ export function stepCar(c, input, dt, tune) {
 // thirds. That is not physics, it is the game being on the player's side: shunting a hatchback out
 // of your way at speed should feel like shunting it, not like hitting a bollard. A traffic car
 // being nudged off its lane is also what makes a queue look like cars rather than a train.
-export const CAR_R = 1.6
-
 // A VAN IS NOT A HATCHBACK TO HIT, EITHER. Both of these were one number for every car in the
 // game, which was fine when there was one car in the game and has been a recorded limitation
 // since there were four: a 5.2 m van overlapped another car by about a metre before anything

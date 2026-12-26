@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
@@ -465,10 +465,14 @@ function frame(raw) {
       if (!c.live) continue
       const dx = foot.x - c.x, dz = foot.z - c.z
       const d = Math.hypot(dx, dz)
-      if (d > CAR_R + .5 || d < 1e-4) continue
-      const push = (CAR_R + .5 - d)
-      foot.x += (dx / d) * push
-      foot.z += (dz / d) * push
+      // from the car's own size, like everything else now - a van moves you further than a hatch
+      const clear = bumpRadius(c.body) + .5
+      if (d > clear) continue
+      // dead centre has no direction to be pushed in, so pick one - see life.js for the same case
+      const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0
+      const push = clear - d
+      foot.x += ux * push
+      foot.z += uz * push
     }
   }
 

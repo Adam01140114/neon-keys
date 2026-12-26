@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt } from './world.js'
-import { buildCar, PAINT, CAR, CAR_R, BODIES } from './car.js'
+import { buildCar, PAINT, CAR, bumpRadius, BODIES } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat } from './props.js'
 
@@ -33,7 +33,11 @@ const nearestX = x => Math.round(x / TOWN.pitchX) * TOWN.pitchX
 const nearestZ = z => Math.round(z / TOWN.pitchZ) * TOWN.pitchZ
 const LANE = TOWN.lane / 2
 // how far a person ends up from the middle of a car that has run into them
-const SHOVE = CAR_R + .4
+// how far a person ends up from the middle of a car that has run into them - from that car's own
+// radius, because a van should not shove you the same distance a hatchback does. Two radii were
+// made per-body last commit and these two were left on the old single constant, which is the same
+// "fixed two of the three places" mistake this file has already recorded twice.
+const shoveFor = c => bumpRadius(c.body) + .4
 // THE SAME WALLS THE PLAYER AND THE CARS GET. Pedestrians were the only moving thing in the game
 // with no building collision at all: measured live, one in five of them was standing INSIDE a
 // building, some of them twelve metres deep, where they are simply invisible.
@@ -293,10 +297,16 @@ export function stepWalkers(ws, player, dt, t, cars) {
       if (c.live === false) continue
       const dx = w.x - c.x, dz = w.z - c.z
       const d = Math.hypot(dx, dz)
-      if (d > SHOVE || d < 1e-4) continue
-      const push = SHOVE - d
-      w.x += (dx / d) * push
-      w.z += (dz / d) * push
+      const shove = shoveFor(c)
+      if (d > shove) continue
+      // DEAD CENTRE IS THE CASE THAT MOST NEEDS RESOLVING, and the guard against dividing by zero
+      // used to abandon it: a person standing exactly on a car's centre has no direction to be
+      // pushed in, so the code skipped them and they stayed there. Any direction will do - what
+      // matters is that they end up outside the car.
+      const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0
+      const push = shove - d
+      w.x += ux * push
+      w.z += uz * push
       if (Math.abs(c.v || 0) > 3 && w.flee <= 0) { w.flee = 1.6; w.fa = Math.atan2(dx, dz) }
     }
     if (wallFn) {

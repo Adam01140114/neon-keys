@@ -702,11 +702,16 @@ check('a person shoved clear of a car can still get into it', () => {
   // The on-foot push and the reach you can open a door from are two numbers that have to stay in
   // order. Push further than you can reach and every car in the town becomes unenterable - which
   // would be a far worse bug than the one the push fixes, and would look like the steal breaking.
-  const push = car.CAR_R + .5
-  ok(push < 3.6, `the push puts you ${push}m out but a door only opens within 3.6m`)
-  // and a margin, so a later tweak to either does not quietly close the gap
-  ok(3.6 - push > .8, `only ${(3.6 - push).toFixed(2)}m between being shoved clear and being able to get in`)
-  return `pushed to ${push}m, doors reach 3.6m, ${(3.6 - push).toFixed(1)}m of room`
+  // the BIGGEST body, since the push comes from the car's own radius now - a margin that holds
+  // for a hatchback and not for a van is no margin
+  let worst = 0, worstName = ''
+  for (const b of car.BODIES) {
+    const push = car.bumpRadius(b.key) + .5
+    if (push > worst) { worst = push; worstName = b.name }
+    ok(push < 3.6, `${b.name} pushes you ${push.toFixed(2)}m out but a door only opens within 3.6m`)
+  }
+  ok(3.6 - worst > .8, `only ${(3.6 - worst).toFixed(2)}m of room behind a ${worstName}`)
+  return `worst is a ${worstName} at ${worst.toFixed(2)}m, doors reach 3.6m, ${(3.6 - worst).toFixed(1)}m of room`
 })
 
 check('everything that gets placed in the world has a dry-land rule', () => {
@@ -745,7 +750,8 @@ check('a car and a person never stand in the same place', () => {
   const car = { x: victim.x, z: victim.z, v: 0, live: true }
   let closest = Infinity
   for (let t = 0; t < 90; t++) {
-    victim.x = car.x; victim.z = car.z; victim.flee = 0    // put them inside it again each frame
+    // EXACTLY on the centre, which is the case the divide-by-zero guard used to skip
+    victim.x = car.x; victim.z = car.z; victim.v = 0; victim.flee = 0
     lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017, [car])
     closest = Math.min(closest, Math.hypot(victim.x - car.x, victim.z - car.z))
   }
@@ -894,6 +900,28 @@ check('a bigger car has a bigger collision', () => {
   const van = r('van'), hatch = r('hatch')
   ok(van > hatch, `a van (${van.toFixed(2)}) does not collide sooner than a hatch (${hatch.toFixed(2)})`)
   return `hatch 1.60/1.50 unchanged, van ${van.toFixed(2)}/${wr('van').toFixed(2)}`
+})
+
+check('nothing is exported that nobody reads', () => {
+  // WANTED.heatPerHit named a consequence and was never read, for the whole project. CAR_R
+  // outlived its job by one commit and sat in an import list doing nothing. Both look, to anybody
+  // reading the file, like things that work. This is the cheap mechanical version of the rule
+  // that a comment is a claim: so is an export.
+  const dir = new URL('../src/', import.meta.url)
+  const files = readdirSync(dir).filter(f => f.endsWith('.js'))
+  const everything = files.map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n')
+    + readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
+    + readFileSync(new URL('./stub-three.mjs', import.meta.url), 'utf8')
+  const unused = []
+  for (const f of files) {
+    const text = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    for (const m of text.matchAll(/export (?:const|function|let|class) (\w+)/g)) {
+      const uses = everything.split(new RegExp(`\\b${m[1]}\\b`)).length - 1
+      if (uses <= 1) unused.push(`${f}: ${m[1]}`)
+    }
+  }
+  eq(unused.length, 0, 'exported and never read: ' + unused.join(', '))
+  return `${files.length} modules, every export read somewhere`
 })
 
 // ------------------------------------------------------------------------------------- report
