@@ -40,8 +40,23 @@ TOWN.width  = TOWN.cols * TOWN.pitchX
 TOWN.depth  = TOWN.rows * TOWN.pitchZ
 
 // Walls a Florida town is actually painted in - stucco pastels, not grey.
-const WALL = ['#e8d6b4', '#dcc4a4', '#e9e2d2', '#cfd9d8', '#e5c9c0', '#d6ccb6', '#c9d5c2']
-const ROOF = ['#b2564a', '#a8503f', '#8c6350', '#9aa2a8', '#b76b4f']
+// DISTRICTS, AS PALETTES. The HUD has named five of them since step 7 and they all looked
+// identical, which makes the name a label rather than a place. A district is not a different set
+// of models here - it is the same town built from a different handful of colours, which is how
+// the reference's own areas read: the strip is bright and painted, the old town is bleached
+// stucco, the marina is white and blue.
+//
+// Keyed off the COLUMN of blocks, the same number the HUD uses to name where you are, so the
+// name and the look can never drift apart.
+const DISTRICTS = [
+  { name: 'NORTH KEY',   wall: ['#e8d6b4', '#dcc4a4', '#d6ccb6'],           roof: ['#b2564a', '#a8503f', '#8c6350'] },
+  { name: 'THE STRIP',   wall: ['#f0e3c8', '#eccfa8', '#e9b9a0', '#dfc9e2'], roof: ['#c9533f', '#d4794a', '#8f5f7a'] },
+  { name: 'OLD TOWN',    wall: ['#ddd2bc', '#cfc3ab', '#c6bba6'],           roof: ['#9a6450', '#8c6350', '#7d5a4a'] },
+  { name: 'SOUTH SHORE', wall: ['#eae4d6', '#dfe6e2', '#e5c9c0'],           roof: ['#b76b4f', '#a8503f', '#9aa2a8'] },
+  { name: 'MARINA',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
+]
+export const districtAt = x =>
+  DISTRICTS[(((Math.floor((x + TOWN.width / 2) / TOWN.pitchX) % DISTRICTS.length) + DISTRICTS.length) % DISTRICTS.length)]
 const TRIM = '#f4efe2'
 
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
@@ -85,12 +100,12 @@ const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
 // ONE BUILDING. Two or three stacked slabs rather than one, because a single box reads as a
 // shipping container from this angle - the step where the upper floor is set back is what makes
 // it read as a building, and it costs one extra box.
-function building(n, w, d) {
+function building(n, w, d, dist) {
   const g = new T.Group()
   const floors = 1 + (n >> 3) % 3
   const h = 2.9 + floors * 1.9
-  const wall = pick(WALL, n)
-  const roof = pick(ROOF, n >> 5)
+  const wall = pick(dist.wall, n)
+  const roof = pick(dist.roof, n >> 5)
   const kind = (n >> 17) % 5          // what sort of building it is
 
   g.add(at(box(w, h, d, wall), 0, h / 2, 0))
@@ -291,7 +306,7 @@ export function buildWorld(scene) {
         // to ask about a quarter turn rather than about truthiness - Math.PI is truthy and does
         // NOT swap width for depth.
         const turned = Math.abs(Math.abs(rot) - Math.PI / 2) < .01
-        const g = building(n, turned ? d : w, turned ? w : d)
+        const g = building(n, turned ? d : w, turned ? w : d, districtAt(x))
         g.position.set(x, 0, z)
         scene.add(g)
         addSolid(x, z, turned ? d : w, turned ? w : d)

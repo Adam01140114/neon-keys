@@ -34,7 +34,24 @@ const GLYPH = {
   'A': [0b111, 0b101, 0b111, 0b101, 0b101], 'T': [0b111, 0b010, 0b010, 0b010, 0b010],
   'D': [0b110, 0b101, 0b101, 0b101, 0b110], 'R': [0b111, 0b101, 0b110, 0b101, 0b101],
   'I': [0b111, 0b010, 0b010, 0b010, 0b111], 'V': [0b101, 0b101, 0b101, 0b101, 0b010],
+  // THE REST OF THE ALPHABET, added because "OLD TOWN" drew as "O D TOWN". The table had only the
+  // letters the HUD happened to need when it was written, and a missing glyph here renders as a
+  // BLANK rather than throwing - so the first district name containing an L silently lost it.
+  // A partial alphabet is a bug waiting for its first word.
+  'B': [0b110, 0b101, 0b110, 0b101, 0b110], 'C': [0b111, 0b100, 0b100, 0b100, 0b111],
+  'F': [0b111, 0b100, 0b110, 0b100, 0b100], 'G': [0b111, 0b100, 0b101, 0b101, 0b111],
+  'J': [0b001, 0b001, 0b001, 0b101, 0b111], 'L': [0b100, 0b100, 0b100, 0b100, 0b111],
+  'Q': [0b111, 0b101, 0b101, 0b111, 0b011], 'U': [0b101, 0b101, 0b101, 0b101, 0b111],
+  'X': [0b101, 0b101, 0b010, 0b101, 0b101], 'Z': [0b111, 0b001, 0b010, 0b100, 0b111],
+  '.': [0, 0, 0, 0, 0b010], '-': [0, 0, 0b111, 0, 0], '/': [0b001, 0b001, 0b010, 0b100, 0b100],
+  '+': [0, 0b010, 0b111, 0b010, 0], '!': [0b010, 0b010, 0b010, 0, 0b010],
 }
+
+// EVERY LETTER THE GAME CAN ACTUALLY SHOW, checked against the table rather than assumed. Any
+// word the HUD draws has to be made of these, and this is the list to look at when one comes out
+// with a hole in it.
+export const missingGlyphs = text =>
+  [...text.toUpperCase()].filter(c => !(c in GLYPH))
 
 export function makeHud() {
   const c = document.createElement('canvas')

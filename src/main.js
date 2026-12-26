@@ -8,7 +8,7 @@
 
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
-import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt } from './world.js'
+import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
@@ -68,7 +68,6 @@ const beam = makeBeam()
 // The player's state that the HUD reads. Money and wanted are stubs until step 8 puts police in -
 // the readouts are built now so the layout is settled before anything depends on it.
 const you = { place: 'NEON KEYS' }
-const PLACES = ['NORTH KEY', 'THE STRIP', 'OLD TOWN', 'SOUTH SHORE', 'MARINA']
 
 // ------------------------------------------------------------------------------------- the car
 // start on the highway, pointing east along the island's spine
@@ -328,9 +327,11 @@ function frame(now) {
 
   gl.render(scene, cam)
 
-  // the place name comes from where you are, so the town reads as having districts
-  const col = Math.floor((who.x + TOWN.width / 2) / TOWN.pitchX)
-  you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
+  // THE NAME COMES FROM THE SAME TABLE AS THE COLOURS. It used to be its own list of five
+  // strings next to world.js's own list of five palettes - two lists that agree only as long as
+  // nobody edits one, which is the definition of a thing that will drift.
+  you.place = districtAt(who.x).name
+
   drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
     clock: G.sprint ? sprintLeft(G, now) : null,
     gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
