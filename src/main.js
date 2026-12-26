@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
@@ -466,12 +466,8 @@ function frame(raw) {
   // event and running it 120 times a second would multiply every contact by the number of
   // substeps, which reads as the two cars exploding apart.
   if (inCar) {
-    let worst = 0, worstWasPolice = false
-    for (const c of traffic) if (c.live) worst = Math.max(worst, bumpCars(me, c, true))
-    for (const p of police) if (p.live) {
-      const hit = bumpCars(me, p, true)
-      if (hit > worst) { worst = hit; worstWasPolice = true }
-    }
+    const { worst, wasPolice: worstWasPolice } =
+      worstImpact(me, [{ cars: traffic }, { cars: police, police: true }])
     // RAMMING A POLICE CAR IS A CRIME, and until now it was free. WANTED.heatPerHit has been
     // sitting in crime.js since the police were written, with the comment "ramming a police car"
     // next to it, and nothing anywhere ever read it - so you could shunt them off the road all

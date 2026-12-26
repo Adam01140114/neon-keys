@@ -312,6 +312,26 @@ export function separate(a, b, gap) {
 
 export const wallRadius = key => bodyOf(key).wide * 0.79     // hatch 1.9 m -> 1.50
 
+// THE WORST THING YOU HIT THIS FRAME, and whether it was a police car. Ramming the police is a
+// crime and the cost is WANTED.heatPerHit - a constant that sat in crime.js unread for the whole
+// project with the comment "ramming a police car" beside it, because the one place that should
+// have read it was buried in main.js's frame loop where no check could reach.
+//
+// Resolving once a frame rather than inside the fixed step is deliberate: a shunt is a one-off
+// event, and running it 120 times a second multiplies every contact by the substep count, which
+// reads on screen as the two cars exploding apart.
+export function worstImpact(me, lists) {
+  let worst = 0, wasPolice = false
+  for (const { cars, police } of lists) {
+    for (const c of cars) {
+      if (!c.live) continue
+      const hit = bumpCars(me, c, true)
+      if (hit > worst) { worst = hit; wasPolice = !!police }
+    }
+  }
+  return { worst, wasPolice }
+}
+
 export function bumpCars(a, b, mineIsA) {
   const dx = b.x - a.x, dz = b.z - a.z
   const d2 = dx * dx + dz * dz
