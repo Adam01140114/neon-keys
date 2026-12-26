@@ -2081,6 +2081,79 @@ check('the clock stops when the game is not being played', () => {
   return `the clock stops for: ${expr.trim()}`
 })
 
+check('a shop sign has the word written on it', () => {
+  // props.js records this one: the sign used to be a lit bar standing in for lettering, which
+  // reads as a glowing stripe and tells you nothing. It is a texture with the word drawn into it
+  // now - and until the stub's canvas started recording its fills, no check could tell the
+  // difference between a sign with a word and a sign with a blank board.
+  stub.forgetFills()
+  const sign = propsMod.neonFor(1234567, 9)
+  const fills = stub.drawnFills()
+  ok(sign, 'neonFor made nothing at all')
+  ok(sign.word && sign.word.length > 1, `the sign carries no word: ${JSON.stringify(sign.word)}`)
+  // the board and its two edge bars are wide fills; the letters are the small ones
+  const letters = fills.filter(f => f.w <= 2 && f.h <= 2)
+  const bars = fills.filter(f => f.w > 8)
+  ok(bars.length >= 2, `only ${bars.length} wide fills - the board and its edges are not being drawn`)
+  ok(letters.length > 10, `only ${letters.length} letter-sized marks on a sign reading ${JSON.stringify(sign.word)} - it is a blank board`)
+  return `"${sign.word}" drawn as ${letters.length} marks on a board of ${bars.length} bars`
+})
+
+check('any car near you is one you can steal', () => {
+  // main.js records it: anything on wheels will do - a parked car, something in traffic, even a
+  // police car, which is the best joke the game has. carNear takes a list of lists for exactly
+  // that reason, and the check that it HANDLES several is here; the check that main.js hands it
+  // all three is below, and has to read the source, because main.js cannot be imported.
+  const traffic = [{ x: 10, z: 0, live: true, body: 'hatch' }]
+  const police = [{ x: 2, z: 0, live: true, body: 'hatch' }]
+  const parked = [{ x: 30, z: 0, live: true, body: 'van' }]
+  const got = crime.carNear(0, 0, [traffic, police, parked])
+  ok(got, 'nothing was stealable with a police car two metres away')
+  eq(got, police[0], 'the nearest car was not the one offered')
+  // and each list on its own works, so none of them is quietly ignored
+  for (const [name, list] of [['traffic', traffic], ['police', police], ['parked', parked]]) {
+    const near = crime.carNear(list[0].x, list[0].z, [list])
+    ok(near === list[0], `a ${name} car cannot be stolen even standing on it`)
+  }
+  // nothing out of reach, and nothing dead
+  eq(crime.carNear(0, 0, [[{ x: 60, z: 0, live: true, body: 'hatch' }]]), null, 'a car 60 m away was stealable')
+  eq(crime.carNear(0, 0, [[{ x: 1, z: 0, live: false, body: 'hatch' }]]), null, 'a recycled car was stealable')
+
+  // and main.js has to offer all three lists to it
+  const main = codeOf('main.js')
+  const call = main.match(/carNear\(([^)]*)\)/)
+  ok(call, 'main.js never asks what car is near you')
+  for (const list of ['traffic', 'police', 'left'])
+    ok(call[1].includes(list), `main.js does not offer ${list} as something to steal: carNear(${call[1]})`)
+  return `carNear picks the nearest of three lists; main.js offers ${call[1].split(',').length} arguments`
+})
+
+check('the chase record is the length of the chase, not of the session', () => {
+  // crime.js: measured from the moment the first star landed, not from the first police car and
+  // not from the start of play - "the clock a player feels starts when the game says they are
+  // wanted". Hand it g.t instead and the record becomes how long you have had the tab open,
+  // which is unbeatable after the first hour and meaningless before it.
+  const run = startAt => {
+    const g = { wanted: 0, peak: 0, cool: 0, money: 0, t: startAt, police: [],
+                player: { x: 0, z: 0, v: 0 }, seenAt: null, heatSince: null, escaped: null }
+    // quiet for a while, then wanted, then clear
+    for (let i = 0; i < 60 * 10; i++) { g.t = startAt + i / 60; crime.stepWanted(g, 1 / 60) }
+    g.wanted = 3; g.peak = 3
+    const heatAt = g.t
+    for (let i = 0; i < 60 * 300 && g.wanted > 0; i++) { g.t += 1 / 60; crime.stepWanted(g, 1 / 60) }
+    return { lasted: g.escaped && g.escaped.lasted, real: g.t - heatAt, startAt }
+  }
+  const early = run(0)
+  const late = run(3600)          // the same chase, an hour into the session
+  ok(early.lasted != null && late.lasted != null, 'escaping a chase recorded no length at all')
+  ok(Math.abs(early.lasted - early.real) < 1,
+     `a chase that ran ${early.real.toFixed(1)} s was recorded as ${early.lasted.toFixed(1)}`)
+  ok(Math.abs(late.lasted - early.lasted) < 1,
+     `the same chase was recorded as ${early.lasted.toFixed(1)} s at the start of a session and ${late.lasted.toFixed(1)} s an hour in`)
+  ok(late.lasted < 120, `an hour into the session a ${late.real.toFixed(0)} s chase recorded ${late.lasted.toFixed(0)} s - that is the session clock`)
+  return `a ${early.real.toFixed(0)} s chase records ${early.lasted.toFixed(0)} s, whenever in the session it happens`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
