@@ -97,3 +97,24 @@ points, and the week resets 2026-12-29. That is enough to get through the early
 steps properly and leave a playable slice in the right art style, not enough to
 reach step 10. The plan is ordered so that stopping at any point leaves
 something that runs and looks right, rather than half of everything.
+
+---
+
+## What actually happened
+
+**All ten steps are done**, which this section said would not happen. The
+estimate was beaten, not met: every step above exists, is checked, and has been
+played — the look, driving, the island, the town, the props and neon, traffic
+and pedestrians, the HUD, the police and the wanted level, going about on foot,
+and the day–night cycle with headlights. There is also a chop-shop job loop,
+street sprints, a garage that upgrades the car, a map, a phone layout with
+thumb steering, and synthesised engine, siren and music.
+
+**Nothing has been pushed.** The line above — "nothing is done until it is
+pushed, because until then Robert cannot see it" — is the standard this
+project set itself and has not met. There is no git remote. The game exists
+only on this Mac, on 127.0.0.1, and the tailnet that would otherwise carry it
+is down and not mine to change. Publishing means `gh repo create NeonKeys
+--public --source=. --push`, which creates a public repository under somebody
+else's account, so it waits for them to say so. By this file's own standard the
+project is therefore NOT done, and the one thing left is not code.
