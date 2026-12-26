@@ -176,6 +176,14 @@ export function stepTraffic(cars, player, dt, t) {
     c.g.position.set(c.x, 0, c.z)
     c.g.rotation.y = DIRA[c.dir]
 
+    // AND RECYCLE ANYTHING THAT HAS DRIVEN INTO THE SEA. Not being born in the water was only
+    // half of it: the road grid runs off the end of the island, so a car on the last street
+    // simply keeps going and drives out onto the water. Found by leaving the game running for
+    // two minutes - two of 48 cars and pedestrians were afloat by the end.
+    //
+    // Recycled rather than turned around, because a car that does a U-turn in the middle of a
+    // street is a stranger thing to watch than a car you never saw leave.
+    if (surfaceAt(c.x, c.z) === 'water') { c.live = false; c.g.visible = false; continue }
     if (Math.hypot(c.x - px, c.z - pz) > TRAFFIC.far) { c.live = false; c.g.visible = false }
   }
 }
@@ -227,6 +235,8 @@ export function stepWalkers(ws, player, dt, t) {
       w.z += Math.cos(w.fa) * 5.6 * dt
       w.g.position.set(w.x, Math.abs(Math.sin(t * 15)) * .14, w.z)
       w.g.rotation.y = w.fa
+      // the same for anyone who has walked off the end of the pavement into the sea
+      if (surfaceAt(w.x, w.z) === 'water') { w.live = false; w.g.visible = false; continue }
       if (Math.hypot(w.x - px, w.z - pz) > WALKERS.far) { w.live = false; w.g.visible = false }
       continue
     }
@@ -247,6 +257,11 @@ export function stepWalkers(ws, player, dt, t) {
     // the walk: a small vertical bob. At this scale legs cannot swing readably, but a body that
     // rises and falls half a pixel is unmistakably walking rather than sliding.
     w.g.position.y = Math.abs(Math.sin((t + w.bob) * w.v * 3.4)) * .09
+    // THE ORDINARY WALKING PATH NEEDED THIS TOO. I patched the traffic and the fleeing branch and
+    // thought that was the lot; the check came back with 473 wet frames and this was the one left
+    // out. Three separate places recycle a walker and each needed the same line - which is the
+    // argument for having the check rather than for being careful.
+    if (surfaceAt(w.x, w.z) === 'water') { w.live = false; w.g.visible = false; continue }
     if (Math.hypot(w.x - px, w.z - pz) > WALKERS.far) { w.live = false; w.g.visible = false }
   }
 }

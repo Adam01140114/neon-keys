@@ -244,7 +244,7 @@ check('the lock-up costs more than it saves you from losing nothing', () => {
   return `lock-up $${garage.LOCKUP.cost} against $${allUpgrades} of upgrades`
 })
 
-check('nothing is born in the sea', () => {
+check('nothing is born in the sea OR ends up in it', () => {
   const life = lifeMod
   // stand at each corner and along each shore, where the spawn ring reaches furthest over water
   const T = world.TOWN
@@ -262,8 +262,24 @@ check('nothing is born in the sea', () => {
     for (const c of cars) if (c.live) { placed++; if (world.surfaceAt(c.x, c.z) === 'water') wet++ }
     for (const w of people) if (w.live) { placed++; if (world.surfaceAt(w.x, w.z) === 'water') wet++ }
   }
-  eq(wet, 0, `${wet} of ${placed} cars and people were standing in the sea`)
-  return `${placed} placements at the shores, none wet`
+  eq(wet, 0, `${wet} of ${placed} cars and people were born in the sea`)
+
+  // AND THEN DRIVE THEM. Not being born wet was only half of it - the road grid runs off the end
+  // of the island, so a car on the last street keeps going straight out onto the water. A soak
+  // of the real game found two of 48 afloat after two minutes.
+  let drifted = 0, steps = 0
+  for (const p of spots) {
+    const player = { x: p.x, z: p.z, v: 0 }
+    for (let t = 0; t < 400; t++) {
+      life.stepTraffic(cars, player, 1 / 60, t * 0.017)
+      life.stepWalkers(people, player, 1 / 60, t * 0.017)
+      steps++
+      for (const c of cars) if (c.live && world.surfaceAt(c.x, c.z) === 'water') drifted++
+      for (const w of people) if (w.live && world.surfaceAt(w.x, w.z) === 'water') drifted++
+    }
+  }
+  eq(drifted, 0, `${drifted} car-or-pedestrian frames spent afloat over ${steps} frames`)
+  return `${placed} placements and ${steps} frames of driving at the shores, nothing wet`
 })
 
 check('no sprint gate and no drop is in the sea', () => {
