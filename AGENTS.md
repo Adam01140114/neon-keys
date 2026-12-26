@@ -105,6 +105,13 @@ project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
 and try.py; the anchor check steps aside when it sees it. Anything else that
 reads tools/ from inside a check needs the same treatment.
 
+**Match wrapped prose by PARAGRAPH, never by line.** Subject and verb land on
+different lines in any message wrapped at 80 columns: "A car / following a
+slower one ... It / now starts lifting off". A rule requiring both words on one
+line looks reasonable and silently stops catching the thing it was written for -
+`tools/claims.py` lost its only true positive to exactly that for one commit.
+Split on blank lines and search the paragraph.
+
 **A substring is not a mention, a binding or a read.** Four checks here have
 passed on one: `/onpointerdown/` matched `onpointerdownDISABLED`,
 `/onpointercancel/` found the PADS' binding while the halves' was gone, `/MAP/`

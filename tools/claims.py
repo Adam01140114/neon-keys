@@ -28,6 +28,11 @@ heads = subprocess.run(['git', 'log', '-n', n, '--format=%H'], capture_output=Tr
 # "I changed how the game behaves" - said about the game, not about the suite
 FIXED = re.compile(r'\b(fixed|fix now|no longer|now (?:stops|starts|keeps|refuses|asks|turns|pushes|holds|parts)'
                    r'|-> 0\b|is re-applied|rebalanced|now serves)\b', re.I)
+# the things the GAME has, as opposed to the things the workshop has
+GAME = re.compile(r'\b(car|cars|traffic|police|player|town|street|road|pedestrian|walker|siren|engine|'
+                  r'HUD|minimap|sprint|chase|delivery|drop|garage|coach|phone|thumb|headlight|lamp|'
+                  r'window|sea|water|shore|wreck|crash|shunt|star|wanted|money|save|game)\b', re.I)
+
 # "I wrote it down for the next person"
 WROTE = re.compile(r'\b(written into the docs|write(?:s|n)? down|recorded (?:in|for)|the lesson|a note|notes go in|'
                    r'documented|for the next (?:person|agent))\b', re.I)
@@ -41,7 +46,22 @@ for h in heads:
     docs = [f for f in files if f.endswith('.md')]
     subject = msg.strip().split('\n')[0][:58]
     why = []
-    if FIXED.search(msg) and not src: why.append('claims the game changed, no src/ in the diff')
+    # A FIX-WORD ALONE IS NOT A CLAIM ABOUT THE GAME. The first rule here flagged any commit
+    # using "fixed" or "no longer" without a src/ change, which was fine while the work WAS the
+    # game. Over a day spent mostly on the suite it fired 11 times in 45, every one of them a
+    # tools or docs fix correctly described - no true positives at all. A tool that cries wolf
+    # that often is a tool nobody reads, which this file's own header says is worse than none.
+    #
+    # So the fix-word has to share a LINE with something from the game. f42374c, the commit this
+    # script exists for, says "traffic drove through itself" and is still caught.
+    # BY PARAGRAPH, NOT BY LINE. The first attempt at this required the fix-word and the game
+    # word on one line, and stopped catching f42374c - the commit this script was written for -
+    # because its prose wraps: "A car / following a slower one ... It / now starts lifting off".
+    # Subject and verb land on different lines in any wrapped message. Paragraphs survive that.
+    paras = [p for p in msg.split('\n\n') if FIXED.search(p) and GAME.search(p)]
+    if paras and not src:
+        why.append('claims the game changed, no src/ in the diff: ' +
+                   ' '.join(paras[0].split())[:50])
     if WROTE.search(msg) and not docs: why.append('claims it wrote something down, no .md in the diff')
     if not why: continue
     print('  %s  %s' % (h[:7], subject))
