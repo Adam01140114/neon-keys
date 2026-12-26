@@ -876,6 +876,26 @@ check('every setting survives being saved and loaded', () => {
   return `${Object.keys(saveMod.FIELDS).length} fields, all surviving, six junk saves all load as a new game`
 })
 
+check('a bigger car has a bigger collision', () => {
+  // One radius served every car for most of this project, which was right when there was one car
+  // and a recorded limitation once there were four. A 5.2 m van was pushed apart at the same
+  // distance as a 4.2 m hatch, so it buried itself the better part of a metre into whatever it
+  // hit. The hatch keeps the numbers the handling was tuned on; the rest stop pretending to be it.
+  const r = k => car.bumpRadius(k), wr = k => car.wallRadius(k)
+  eq(+r('hatch').toFixed(2), 1.60, 'the hatch car radius moved from the tuned 1.60')
+  eq(+wr('hatch').toFixed(2), 1.50, 'the hatch wall radius moved from the tuned 1.50')
+  for (const b of car.BODIES) {
+    // a radius has to be inside the car it stands for, or you collide with things you missed
+    ok(r(b.key) < b.len / 2, `${b.name}'s car radius ${r(b.key).toFixed(2)} is wider than its half-length`)
+    ok(wr(b.key) < b.wide, `${b.name}'s wall radius ${wr(b.key).toFixed(2)} is wider than the car`)
+    // and bigger than nothing, or it drives through things
+    ok(r(b.key) > 1.4 && wr(b.key) > 1.3, `${b.name} has a radius small enough to clip through`)
+  }
+  const van = r('van'), hatch = r('hatch')
+  ok(van > hatch, `a van (${van.toFixed(2)}) does not collide sooner than a hatch (${hatch.toFixed(2)})`)
+  return `hatch 1.60/1.50 unchanged, van ${van.toFixed(2)}/${wr('van').toFixed(2)}`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

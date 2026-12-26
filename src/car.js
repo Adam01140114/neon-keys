@@ -245,7 +245,7 @@ export function stepCar(c, input, dt, tune) {
   // velocity vector on any contact is the thing that makes a driving game feel like it is made of
   // glue.
   if (hitWall) {
-    const push = hitWall(c.x, c.z, 1.5)
+    const push = hitWall(c.x, c.z, wallRadius(c.body))
     if (push) {
       const [bx, bz] = push
       c.x += bx; c.z += bz
@@ -283,10 +283,21 @@ export function stepCar(c, input, dt, tune) {
 // being nudged off its lane is also what makes a queue look like cars rather than a train.
 export const CAR_R = 1.6
 
+// A VAN IS NOT A HATCHBACK TO HIT, EITHER. Both of these were one number for every car in the
+// game, which was fine when there was one car in the game and has been a recorded limitation
+// since there were four: a 5.2 m van overlapped another car by about a metre before anything
+// pushed them apart, and squeezed past a wall it should have clipped.
+//
+// Derived from the body and tuned so the HATCH keeps exactly the numbers it has always had -
+// 1.60 against cars, 1.50 against walls - because that is the car the handling was tuned on and
+// the one most contacts involve. The bigger bodies simply stop pretending to be it.
+export const bumpRadius = key => bodyOf(key).len * 0.381     // hatch 4.2 m -> 1.60
+export const wallRadius = key => bodyOf(key).wide * 0.79     // hatch 1.9 m -> 1.50
+
 export function bumpCars(a, b, mineIsA) {
   const dx = b.x - a.x, dz = b.z - a.z
   const d2 = dx * dx + dz * dz
-  const min = CAR_R * 2
+  const min = bumpRadius(a.body) + bumpRadius(b.body)
   if (d2 > min * min || d2 < 1e-6) return 0
   const d = Math.sqrt(d2)
   const nx = dx / d, nz = dz / d

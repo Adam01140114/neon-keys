@@ -103,8 +103,11 @@ The test that caught it: line them up, say what you think each one is BEFORE
 asking the code, then compare. A test you grade after seeing the answer grades
 nothing.
 
-Known and left alone: `CAR_R` is a single 1.6 m radius for every body, so a
-5.2 m van overlaps another car by about a metre - five pixels on screen.
+Collision radii come from the body now - `bumpRadius` from its length and
+`wallRadius` from its width - tuned so the HATCH keeps the 1.60 and 1.50 the
+handling was built on and the bigger bodies stop pretending to be it. Measured:
+a van's closest approach to a parked hatch went 3.20 m to 3.58 m, and traffic
+still flows at 9.71 m/s against an intended 7-13.
 
 #### Run `npm run check` so you can SEE it fail
 Piping it through `tail` inside an `&&` chain hides the exit code, and a commit
