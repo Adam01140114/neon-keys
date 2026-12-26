@@ -229,6 +229,15 @@ check('a returning player is never coached again', () => {
   return 'the saved flag skips it'
 })
 
+check('the lock-up costs more than it saves you from losing nothing', () => {
+  // it has to be worth more than a full set of upgrades is not - i.e. it should be a real
+  // decision rather than the obvious first purchase or an afterthought
+  const allUpgrades = garage.UPGRADES.reduce((n, u) => n + u.cost.reduce((a, b) => a + b, 0), 0)
+  ok(garage.LOCKUP.cost > 2000, 'the lock-up is too cheap to be a decision')
+  ok(garage.LOCKUP.cost < allUpgrades, 'the lock-up costs more than everything else put together')
+  return `lock-up $${garage.LOCKUP.cost} against $${allUpgrades} of upgrades`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

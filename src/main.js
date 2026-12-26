@@ -18,7 +18,7 @@ import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.
 import { shadowMat } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, ORDER, PAINT_NAME } from './jobs.js'
-import { UPGRADES, MAX_LEVEL, priceOf, applyUpgrades } from './garage.js'
+import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
 
 const T = window.THREE
@@ -87,6 +87,25 @@ const beam = makeBeam()
 // the readouts are built now so the layout is settled before anything depends on it.
 const you = { place: 'NEON KEYS' }
 
+// PUTTING THE PLAYER IN A PARTICULAR CAR. A different shape needs a different mesh, so this
+// rebuilds rather than recolours - and the headlight beam is a CHILD of the car, so it has to be
+// carried across. Forgetting that is a car that drives at night with no lights and no error
+// anywhere. Shared by stealing a car and by a lock-up handing back the one you parked.
+function wearCar(body, paint, hp = 100) {
+  const old = me.mesh
+  me.mesh = buildCar(paint, bodyOf(body))
+  if (old) {
+    me.mesh.position.copy(old.position)
+    me.mesh.rotation.y = old.rotation.y
+    scene.remove(old)
+    old.traverse(o => { if (o.geometry) o.geometry.dispose() })
+  }
+  me.mesh.add(beam)
+  scene.add(me.mesh)
+  paintDamage(me.mesh, hp)
+  applyUpgrades(up, body)
+}
+
 // ------------------------------------------------------------------------------------- the car
 // start on the highway, pointing east along the island's spine
 const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
@@ -113,12 +132,22 @@ const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 
 // what has been bought. Applied before the first frame, so a returning player's car drives the
 // way they left it rather than the way it came out of the box.
 const up = Object.assign({ engine: 0, tyres: 0, plating: 0 }, saved.up || {})
+// the lock-up, and the car standing in it
+let lockup = !!saved.lockup
+if (lockup && saved.car && saved.car.body) {
+  me.body = saved.car.body
+  me.paint = saved.car.paint || me.paint
+  me.hp = Number.isFinite(saved.car.hp) ? saved.car.hp : 100
+  wearCar(me.body, me.paint, me.hp)
+}
 // the lesson happens once; after that the game is the game
 const coach = makeCoach(saved.coached)
 applyUpgrades(up, me.body)
 let saveAt = 0
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up, coached: coach.done })) } catch (_) {}
+  try { localStorage.setItem(SAVE, JSON.stringify({ money: G.money, muted, up, coached: coach.done, lockup,
+      // only a bought lock-up keeps a car; without one you always start in the stock hatch
+      car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null })) } catch (_) {}
 }
 addEventListener('pagehide', save)
 addEventListener('visibilitychange', () => { if (document.hidden) save() })
@@ -169,15 +198,7 @@ function act() {
     const want = got.body || 'hatch'
     if (want !== me.body) {
       me.body = want
-      const old = me.mesh
-      me.mesh = buildCar(me.paint, bodyOf(want))
-      me.mesh.position.copy(old.position)
-      me.mesh.rotation.y = old.rotation.y
-      me.mesh.add(beam)
-      scene.add(me.mesh)
-      scene.remove(old)
-      old.traverse(o => { if (o.geometry) o.geometry.dispose() })
-      applyUpgrades(up, me.body)
+      wearCar(want, me.paint, me.hp)
       G.say = { text: bodyOf(want).name, until: G.t + 1.4 }
     } else {
       repaint(me.mesh, got.paint, me.hp)
@@ -562,6 +583,39 @@ function drawGarage() {
         G.money -= price
         up[u.key] = lvl + 1
         applyUpgrades(up, me.body)   // keep the shape you are driving, not a default hatch
+        audio.paid(1)
+        save()
+        drawGarage()
+      }
+    }
+    row.append(left, buy)
+    box.append(row)
+  }
+  // THE LOCK-UP, last, because it is a different kind of purchase - not a level on a bar but a
+  // one-off that changes what the save remembers. Shown even once bought, with the car standing
+  // in it, so the money had something to show for it.
+  {
+    const row = document.createElement('div'); row.className = 'up'
+    const left = document.createElement('div')
+    const n = document.createElement('div'); n.className = 'n'
+    const b = document.createElement('div'); b.className = 'b'
+    if (lockup) {
+      n.textContent = 'LOCK-UP  \u25a0'
+      b.textContent = 'keeping your ' + (bodyOf(me.body).name || 'CAR').toLowerCase()
+    } else {
+      n.textContent = 'LOCK-UP  \u25a1'
+      b.textContent = 'keep the car you are driving'
+    }
+    left.append(n, b)
+    const buy = document.createElement('button')
+    if (lockup) { buy.textContent = 'OWNED'; buy.disabled = true }
+    else {
+      buy.textContent = '$' + LOCKUP.cost.toLocaleString('en-US')
+      buy.disabled = G.money < LOCKUP.cost
+      buy.onclick = () => {
+        if (G.money < LOCKUP.cost) return
+        G.money -= LOCKUP.cost
+        lockup = true
         audio.paid(1)
         save()
         drawGarage()

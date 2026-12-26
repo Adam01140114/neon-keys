@@ -47,6 +47,16 @@ export const UPGRADES = [
   },
 ]
 
+// THE LOCK-UP. Bought once, and it is the only thing in the game that money buys which is not a
+// number going up. Without it every session starts you in the same stock hatchback and the car
+// you spent twenty minutes looking for is gone the moment you close the tab - which quietly makes
+// four car bodies a thing you look at rather than a thing you collect. With it, the car you were
+// driving when you stopped is the car you come back to.
+//
+// It is also the answer to a hole the garage left: three upgrades at three levels is about
+// $27,000 of spending, and after that money went back to being a score with nothing to buy.
+export const LOCKUP = { cost: 9000 }
+
 export const MAX_LEVEL = 3
 
 export function priceOf(u, level) {
