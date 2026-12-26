@@ -50,6 +50,11 @@ Done: the look, driving, the island, the town, props and shadows, traffic and
 pedestrians, the HUD, on-foot, car theft, the wanted level, police pursuit, and
 the day–night cycle.
 
-Not done, and not pretended otherwise: missions, any way to earn the money the
-HUD displays, combat, boats and aircraft, sound, and saving. Buildings are solid now;
+Money is earned by GETTING AWAY, not by the crime. Taking a car pays nothing;
+losing the police who came for it pays 150 x stars squared, so four stars is
+four times two stars rather than twice. The police search the place you were
+last seen, so doubling back behind them works and outrunning them works; sitting
+still does not.
+
+Not done, and not pretended otherwise: missions, combat, boats and aircraft, sound, and saving. Buildings are solid now;
 kerbs, palms and other cars are not.

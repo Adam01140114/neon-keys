@@ -98,6 +98,17 @@ export function drawHud(hud, g) {
   text(x, sp, 426 - textWidth(sp, 3) - 26, 214, '#fffdf6', 3)
   text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226, '#9aa6bd', 1)
 
+  // ------------------------------------------------------------------- what just happened
+  // One line, centred, above the middle. It is the only place the game ever speaks, so it is
+  // deliberately the only thing drawn at scale 2 outside the money - a game that shouts in four
+  // places at once has nothing left to raise its voice with.
+  if (g.say && g.sayLeft > 0) {
+    const w2 = textWidth(g.say, 2)
+    x.fillStyle = 'rgba(12,18,32,.74)'
+    x.fillRect(213 - w2 / 2 - 5, 54, w2 + 10, 16)
+    text(x, g.say, 213 - w2 / 2, 58, '#7af0a0', 2)
+  }
+
   // ------------------------------------------------------------------- minimap, bottom left
   // THE STREETS COME FROM THE SAME FUNCTION THE WORLD IS BUILT FROM, not from a drawn map: the
   // minimap asks world.js where the roads are, so it can never disagree with the town. A map that

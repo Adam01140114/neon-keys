@@ -48,7 +48,7 @@ const beam = makeBeam()
 
 // The player's state that the HUD reads. Money and wanted are stubs until step 8 puts police in -
 // the readouts are built now so the layout is settled before anything depends on it.
-const you = { money: 1250, wanted: 0, place: 'NEON KEYS' }
+const you = { place: 'NEON KEYS' }
 const PLACES = ['NORTH KEY', 'THE STRIP', 'OLD TOWN', 'SOUTH SHORE', 'MARINA']
 
 // ------------------------------------------------------------------------------------- the car
@@ -65,7 +65,7 @@ const foot = { x: me.x, z: me.z, a: me.a, v: 0, g: buildPlayerWalker() }
 foot.g.visible = false
 scene.add(foot.g)
 let inCar = true                      // you start behind the wheel
-const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false }
+const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0, money: 1250, say: null }
 
 // GETTING IN AND OUT. One key, and what it does depends on where you are - which is the only way
 // it can work, because a player pressing E at a car door has exactly one intention.
@@ -222,7 +222,9 @@ function frame(now) {
   // the place name comes from where you are, so the town reads as having districts
   const col = Math.floor((who.x + TOWN.width / 2) / TOWN.pitchX)
   you.place = PLACES[((col % PLACES.length) + PLACES.length) % PLACES.length]
-  drawHud(hud, { money: you.money, wanted: G.wanted, place: you.place, hour,
+  drawHud(hud, { money: G.money, wanted: G.wanted, place: you.place, hour,
+    say: G.say && G.say.until > now ? G.say.text : null,
+    sayLeft: G.say ? G.say.until - now : 0,
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a })
 }
 requestAnimationFrame(frame)

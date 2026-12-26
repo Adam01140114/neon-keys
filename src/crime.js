@@ -126,10 +126,35 @@ export function stepWanted(g, dt) {
     if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < WANTED.seen) { watched = true; break }
   }
   g.watched = watched
+  // WHERE THEY ARE LOOKING. The first version spawned replacements 95 m from the PLAYER, which
+  // means they re-find you the instant they arrive and the level can never cool - measured: three
+  // stars, twenty-six seconds with nothing alive to see me, and still three stars. Escaping was
+  // impossible, not hard.
+  //
+  // They search the place you were LAST SEEN instead. Stay near it and they swarm; drive away from
+  // it and they are hunting an empty street. That is the difference between a chase you can lose
+  // and a chase you can only outlive.
+  if (watched || (g.wanted > 0 && !g.seenAt)) g.seenAt = { x: g.player.x, z: g.player.z }
+  if (g.wanted === 0) g.seenAt = null
+
+  // THE PAYOUT IS FOR GETTING AWAY, not for the crime. Taking a car pays nothing; losing the
+  // police who came for it pays, and pays by the SQUARE of how hot it got - so four stars is not
+  // four times two stars, it is four times, and the decision to keep pushing instead of ducking
+  // into a side street is the whole game. Money you are given for an action you already wanted to
+  // take is not a reward, it is a receipt.
+  g.peak = Math.max(g.peak || 0, g.wanted)
 
   if (g.wanted > 0 && !watched) {
     g.cool += dt
-    if (g.cool >= WANTED.cool) { g.cool = 0; g.wanted-- }
+    if (g.cool >= WANTED.cool) {
+      g.cool = 0; g.wanted--
+      if (g.wanted === 0) {
+        const paid = 150 * g.peak * g.peak
+        g.money += paid
+        g.say = { text: 'ESCAPED  +$' + paid.toLocaleString('en-US'), until: g.t + 3.2 }
+        g.peak = 0
+      }
+    }
   } else g.cool = 0
 
   // bring out as many cars as the level calls for, retire the rest
@@ -140,11 +165,15 @@ export function stepWanted(g, dt) {
       // born on a road behind you, far enough that they arrive rather than appear
       const n = mix(Math.floor(g.t * 3), p.id, 55)
       const ang = ((n % 628) / 100)
-      p.x = g.player.x + Math.sin(ang) * 95
-      p.z = g.player.z + Math.cos(ang) * 95
+      const c = g.seenAt || g.player
+      p.x = c.x + Math.sin(ang) * 95
+      p.z = c.z + Math.cos(ang) * 95
       p.a = ang + Math.PI; p.v = 10; p.vx = p.vz = 0
       p.live = true; p.g.visible = true; live++
     } else if (live > want && p.live) {
+      p.live = false; p.g.visible = false; live--
+    } else if (p.live && Math.hypot(p.x - g.player.x, p.z - g.player.z) > 240) {
+      // one that has lost you completely gives up rather than trailing across the island for ever
       p.live = false; p.g.visible = false; live--
     }
   }
@@ -156,7 +185,11 @@ export function stepWanted(g, dt) {
 export function stepPolice(g, dt, t) {
   for (const p of g.police) {
     if (!p.live) continue
-    const dx = g.player.x - p.x, dz = g.player.z - p.z
+    // they drive at YOU while they can see you, and at the place you were last seen when they
+    // cannot - which is what makes doubling back behind them work
+    const near = Math.hypot(g.player.x - p.x, g.player.z - p.z) < WANTED.seen
+    const aim = near ? g.player : (g.seenAt || g.player)
+    const dx = aim.x - p.x, dz = aim.z - p.z
     const dist = Math.hypot(dx, dz)
     const want = Math.atan2(dx, dz)
     let turn = want - p.a
