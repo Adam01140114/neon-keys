@@ -82,6 +82,15 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**`git reset --hard HEAD~1` takes your uncommitted work with it.** Obvious
+written down, and I did it anyway: made a throwaway commit to prove a rule
+fires, undid it with reset --hard, and lost the two edits to claims.py sitting
+unstaged beside it. This is the same accident sweep.py used to cause and that
+try.py exists to prevent - performed by hand with the fastest tool available.
+Commit what you are keeping BEFORE you make a commit you intend to throw away,
+or undo the throwaway with `git reset --soft HEAD~1`, which leaves the tree
+alone.
+
 **To test a tool that refuses a dirty tree, put the probe in `shots/`.** It is
 already in .gitignore, so a one-entry copy of sweep.py and a try.py pointed at
 it leave `git status` empty and the guard lets them run. Found while exercising
