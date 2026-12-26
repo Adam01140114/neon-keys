@@ -52,6 +52,20 @@ that followed contained no fix at all - verified, screenshotted, and empty. The
 script refuses to start on a dirty `src/` now. **Commit before you sweep**, and
 when a report and a diff disagree, believe the diff: `git show --stat HEAD -- src/`.
 
+**The grid lives in world.js and nowhere else.** `nearRoadX`, `nearRoadZ`,
+`blockX`, `blockZ` - ask them. There were four copies of that arithmetic and
+three were half a pitch out on the x axis, because the slabs are drawn at
+`(c - cols / 2) * pitch` and `TOWN.cols` is ODD, so the north-south roads are
+at -34, 34, 102 and never 0. Half the traffic drove through the houses for the
+whole life of the project and it did not look broken, because the z axis agreed
+by luck (`TOWN.rows` is even) so the other half of the cars were on the road.
+
+**A check that asks a function about itself proves nothing.** "Traffic stays on
+the road" passed for months while traffic drove through buildings, because the
+placement and the check used the same wrong road test. The new one reads the
+road slabs out of the scene and compares. When something must match what is
+DRAWN, read the meshes.
+
 **The sweep found a real bug, not just holes.** Writing the check for "traffic
 tailgates" turned up 1,272 moments in fifteen seconds where two cars in the
 same lane were inside each other, the worst 0.34 m apart - in the shipped game.
