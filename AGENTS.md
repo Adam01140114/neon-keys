@@ -74,6 +74,24 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**Never put `&` inside a command you are already running in the background.**
+The harness backgrounds it for you and watches THAT process; an inner `&` makes
+the wrapper exit 0 at once, so you are told the sweep "completed" seconds after
+it started, with 110 mutations still to run and src/ being rewritten under you.
+A `git status` in that window shows a random source file modified and a diff
+that is already empty again. Commit then and you commit somebody's mutation.
+Wait on `pgrep -f sweep.py` instead of trusting that notification.
+
+**A threshold spelled out again at the point of use is not a threshold.** Twice
+now a constant named a rule and governed nothing: `WANTED.heatPerHit`, with the
+frame loop testing `worst > .08` beside it, and `DAMAGE.wreck`, with the frame
+loop asking `me.hp <= 0`. Both sat inline in main.js where no check could reach,
+and both were found by hand a session apart. The check "no tuning constant is
+decoration" now scans every `export const NAME = {...}` for keys nothing reads.
+Mind its one false positive: an object handed to a function WHOLE is read
+through the parameter's name (stepCar takes PLAYER_DRIVE as `tune`), so those
+objects are listed in the check by name rather than deleted.
+
 **Where you park decides whether the police can reach you, and that is the
 design.** Sitting still at three stars in an open street, one closed to 1.6 m
 and busted me. Sitting still at (-490, 0) - on a road, but with 10 of 16
