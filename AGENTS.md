@@ -240,3 +240,12 @@ different questions and both live in `skyAt`, next to each other, because a
 threshold that lives with the thing using it becomes the second definition of
 dusk within a commit. That is not hypothetical: it happened here, and sky.js
 already carried a comment warning about it.
+
+### The ground query and the ground mesh read the same numbers
+`TOWN.overX` / `TOWN.overZ` say how far the land is drawn past the block grid,
+and BOTH `buildWorld`'s `ground()` calls and `surfaceAt` use them. They were
+once separate literals that disagreed by 40 m down each side of the island: a
+strip that was sea to look at and road to drive on, where the car floated on
+the water and pedestrians spawned because the no-spawning-in-the-sea check asks
+surfaceAt. **A query that disagrees with the picture is worse than either one
+being wrong**, because every check built on it passes.

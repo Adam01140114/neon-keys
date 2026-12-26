@@ -449,9 +449,21 @@ function frame(raw) {
     G.say = { text: 'IN THE DRINK', until: now + 3 }
     audio.crunch(.4)
     me.sinking = 0
-    // walk out onto the nearest dry ground rather than respawning somewhere arbitrary
-    const dir = Math.sign(me.z) || 1
-    me.z -= dir * 26; me.v = me.vx = me.vz = 0
+    // WALK OUT UNTIL THE GROUND IS ACTUALLY DRY. This used to step a flat 26 metres towards the
+    // middle of the island and call it done, which is not the same thing as reaching land -
+    // measured by driving off the north shore, the rescue left me standing on foot at z -304,
+    // which surfaceAt calls water. You came out of the sea into the sea.
+    //
+    // It walks in, a step at a time, until the ground answers something other than water, and
+    // gives up at the middle of the island, which is dry by construction.
+    me.v = me.vx = me.vz = 0
+    const stepX = Math.sign(me.x) || 1, stepZ = Math.sign(me.z) || 1
+    for (let i = 0; i < 60 && surfaceAt(me.x, me.z) === 'water'; i++) {
+      me.z -= stepZ * 8
+      if (Math.abs(me.x) > TOWN.width / 2) me.x -= stepX * 8
+    }
+    // and one more street in, so you are not standing on the waterline
+    me.z -= stepZ * 6
     act()
   } else if (inCar) {
     me.mesh.position.y = -Math.min(1.4, (me.sinking || 0) * .7)
@@ -745,7 +757,7 @@ $('mSound').addEventListener('click', () => {
 $('play').addEventListener('pointerdown', e => { e.preventDefault(); begin() })
 addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].includes(e.code)) begin() })
 
-window.__nk = { taps, TC, view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
+window.__nk = { taps, TC, records, view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
   act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },

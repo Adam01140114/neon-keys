@@ -476,6 +476,25 @@ check('a best time goes DOWN and a best payout goes UP', () => {
   return 'fastest sprint wins, biggest job wins, total adds, survives a save'
 })
 
+check('what the ground query says matches what is drawn', () => {
+  // These were written twice with different numbers and disagreed by 40 m down each side of the
+  // island: a strip that was sea to look at and road to drive on. The car floated on the water,
+  // and pedestrians spawned there because the no-spawning-in-the-sea check asks surfaceAt. Both
+  // now read TOWN.overX / TOWN.overZ, and this is the check that keeps them reading it.
+  const T = world.TOWN
+  const edgeX = T.width / 2 + T.overX
+  const edgeZ = T.depth / 2 + T.overZ
+  ok(world.surfaceAt(edgeX - 2, 0) !== 'water', 'the land ends before the grass does on x')
+  eq(world.surfaceAt(edgeX + 2, 0), 'water', 'there is ground beyond where any is drawn on x')
+  eq(world.surfaceAt(-edgeX - 2, 0), 'water', 'the same, going west')
+  // and nothing anywhere should be callable land further out than the widest thing drawn
+  for (let z = -T.depth; z <= T.depth; z += 11) {
+    const s = world.surfaceAt(edgeX + 30, z)
+    eq(s, 'water', `surfaceAt says ${s} at ${(edgeX + 30).toFixed(0)},${z} where nothing is drawn`)
+  }
+  return `land to ${edgeX.toFixed(0)}m east-west, water past it, agreeing with the meshes`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)

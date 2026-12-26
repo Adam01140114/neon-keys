@@ -41,6 +41,16 @@ export const TOWN = {
 // pavements and the street.
 TOWN.pitchX = TOWN.block + TOWN.road + TOWN.pave * 2
 TOWN.pitchZ = TOWN.block + TOWN.road + TOWN.pave * 2
+// HOW FAR THE LAND IS DRAWN PAST THE BLOCK GRID. These were written twice - once as literals in
+// the ground() calls that draw the island, once as different literals inside surfaceAt - and they
+// disagreed. surfaceAt allowed 60 m either side on x, which is the width of the SAND, but sand
+// only exists along the north and south shores; the grass stops at 20. So a strip 40 m wide down
+// each side of the island was sea to look at and road to drive on: the car floated on the water,
+// and pedestrians spawned there because the no-spawning-in-the-sea check asks surfaceAt.
+//
+// Both now read these. A query that disagrees with the picture is worse than either being wrong.
+TOWN.overX = 20            // grass past the last street, east and west
+TOWN.overZ = 9             // and north and south, before the sand starts
 TOWN.width  = TOWN.cols * TOWN.pitchX
 TOWN.depth  = TOWN.rows * TOWN.pitchZ
 
@@ -102,7 +112,8 @@ export const onRoad = (x, z) => roadAtX(x) || roadAtZ(z)
 export function surfaceAt(x, z) {
   const halfW = TOWN.width / 2, halfD = TOWN.depth / 2
   const shore = TOWN.shore
-  if (Math.abs(x) > halfW + 60) return 'water'
+  // the grass is the widest thing drawn down the sides of the island - see TOWN.overX
+  if (Math.abs(x) > halfW + TOWN.overX) return 'water'
   if (z > halfD + shore + 24 || z < -halfD - 26) return 'water'
   if (z > halfD + 2 || z < -halfD - 2) return 'sand'
   if (onRoad(x, z)) return 'road'
@@ -271,18 +282,19 @@ export function buildWorld(scene) {
   // sea all the way out, then the island on top of it
   ground('sea',   0, 0, 2400, 2400, -0.10)
   ground('sand',  0, (southEdge + halfD) / 2 + 2, TOWN.width + 120, TOWN.shore + 26, -0.04)
-  ground('grass', 0, 0, TOWN.width + 40, TOWN.depth + 18, 0.00)
+  ground('grass', 0, 0, TOWN.width + TOWN.overX * 2, TOWN.depth + TOWN.overZ * 2, 0.00)
   ground('sand',  0, -halfD - 14, TOWN.width + 120, 26, -0.04)   // the northern shore too
 
   // the roads, one long slab each, laid over the grass
   for (let c = 0; c <= TOWN.cols; c++) {
     const x = (c - TOWN.cols / 2) * TOWN.pitchX
-    ground('road', x, 0, TOWN.road, TOWN.depth + 14, 0.02)
+    ground('road', x, 0, TOWN.road, TOWN.depth + TOWN.overZ * 2, 0.02)
   }
   for (let r = 0; r <= TOWN.rows; r++) {
     const z = (r - TOWN.rows / 2) * TOWN.pitchZ
     const isHwy = Math.abs(z - highwayZ) < .01
-    ground('road', 0, z, TOWN.width + 30, isHwy ? TOWN.highway : TOWN.road, 0.03)
+    // the same reach as the grass, so a road never stops short of the land it is laid on
+    ground('road', 0, z, TOWN.width + TOWN.overX * 2, isHwy ? TOWN.highway : TOWN.road, 0.03)
   }
 
   // KERBS AND PAVEMENTS. A pavement is what separates a street from a yard at a glance, and the
