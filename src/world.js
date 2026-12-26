@@ -355,10 +355,14 @@ export function buildWorld(scene) {
         // to ask about a quarter turn rather than about truthiness - Math.PI is truthy and does
         // NOT swap width for depth.
         const turned = Math.abs(Math.abs(rot) - Math.PI / 2) < .01
-        const g = building(n, turned ? d : w, turned ? w : d, districtAt(x))
+        const bw = turned ? d : w, bd = turned ? w : d
+        const g = building(n, bw, bd, districtAt(x))
         g.position.set(x, 0, z)
+        // what this building was told to be, so a check can compare it with what it actually
+        // drew AND with the solid registered for it. The three are meant to be the same box.
+        g.userData.building = { w: bw, d: bd }
         scene.add(g)
-        addSolid(x, z, turned ? d : w, turned ? w : d)
+        addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
         // every shop is lit is a strip; a town where none is, is a housing estate.
         if (n % 4 === 1) {

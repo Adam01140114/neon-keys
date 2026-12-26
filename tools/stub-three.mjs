@@ -34,6 +34,9 @@ class Mesh extends Obj3 {
 // CLASSES, NOT FACTORIES. The game writes `new T.BoxGeometry(...)`, and an arrow function is not
 // a constructor - the first run of these checks died on exactly that.
 class Geo { dispose() {} }
+// BoxGeometry remembers its size too, for the same reason PlaneGeometry does: a check needs to be
+// able to ask a building how big the thing it drew actually is.
+class BoxGeo extends Geo { constructor(w = 1, h = 1, d = 1) { super(); this.parameters = { width: w, height: h, depth: d } } }
 // PlaneGeometry remembers its size, so a check can work out what each ground slab covers and
 // compare that with what surfaceAt claims. Without this the stub cannot answer "what is drawn
 // here", which is the one question the island's waterline bug turned on.
@@ -45,7 +48,7 @@ class Mat {
 
 export const THREE = {
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
-  BoxGeometry: Geo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
+  BoxGeometry: BoxGeo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
   CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
   MeshBasicMaterial: Mat, MeshLambertMaterial: Mat, MeshStandardMaterial: Mat,
   MeshPhongMaterial: Mat, LineBasicMaterial: Mat, SpriteMaterial: Mat,

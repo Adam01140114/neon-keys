@@ -543,6 +543,41 @@ check('the land reaches exactly as far as TOWN says', () => {
   return `land to ${edgeX.toFixed(0)}m east-west, water past it, agreeing with the meshes`
 })
 
+check('no building sticks out past the thing you collide with', () => {
+  // The same question as the waterline, asked of the other pair that could drift: the box a
+  // building is DRAWN as and the box it is REGISTERED as for collision. They come from one
+  // expression today, but a building is a stack of slabs and any one of them can be put outside
+  // the footprint without the footprint knowing.
+  //
+  // Three thresholds, and each is a judgement worth stating:
+  //  - anything whose underside is above 1.6 m is driven UNDER. The shop awnings reach 2.6 m past
+  //    the wall and should: that is what an awning is.
+  //  - anything under 0.5 m tall is driven OVER. The doorsteps reach 1.4 m past and are 20 cm
+  //    tall, which is one pixel on screen.
+  //  - what is left is what a car would actually crash into, and that must stay inside the box.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let buildings = 0, worst = 0, worstAt = null
+  scene.traverse(o => {
+    if (!o.userData || !o.userData.building) return
+    buildings++
+    o.traverse(c => {
+      const p = c.geometry && c.geometry.parameters
+      if (!p || p.depth === undefined) return
+      if (c.position.y - p.height / 2 > 1.6) return
+      if (p.height < 0.5) return
+      const overZ = (Math.abs(c.position.z) + p.depth / 2) * 2 - o.userData.building.d
+      const overX = (Math.abs(c.position.x) + p.width / 2) * 2 - o.userData.building.w
+      const over = Math.max(overZ, overX)
+      if (over > worst) { worst = over; worstAt = [o.position.x, o.position.z] }
+    })
+  })
+  ok(buildings > 500, `only ${buildings} buildings found - the stub is not seeing them`)
+  // half a metre is under three pixels, and is where a door panel proud of its wall sits
+  ok(worst < 0.5, `something a car would hit sticks ${worst.toFixed(2)}m past its collision box at ${worstAt}`)
+  return `${buildings} buildings, worst crashable overhang ${worst.toFixed(2)}m`
+})
+
 // ------------------------------------------------------------------------------------- report
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
