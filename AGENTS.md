@@ -74,6 +74,20 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**`__nk.put()` cannot be used to stage a crash.** It zeroes the velocity by
+design, and the frame loop reads the real input immediately afterwards, so a
+car teleported into place coasts to a halt rather than hitting anything - I
+spent a tick trying to ram a police car and the player's velocity was 0/0/0 the
+whole time. `__nk.drive()` is no better for this: it steps the car model
+directly and never reaches the frame loop where collisions are resolved. To
+check a collision in the browser, call `car.bumpCars` or `car.worstImpact`
+directly; to check one as a player would, use the keyboard.
+
+**Check `__nk.inCar()` before anything that needs a car.** A browser session
+carries state between tests: an earlier sea-rescue left the player on foot, and
+twenty minutes of ramming attempts went into a code path that begins
+`if (inCar)`.
+
 **Driving the game from `window.__nk` can corrupt the save.** Teleporting
 through six sprint gates finished one in no time and stored a best of 0s, which
 no honest run can beat. Put back what you displaced, through `save.js`'s own
