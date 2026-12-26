@@ -111,6 +111,17 @@ Piping it through `tail` inside an `&&` chain hides the exit code, and a commit
 went out on a red suite because of exactly that. The last commit's message said
 the checks passed. They did not.
 
+#### A number sampled at a point cannot answer a question about shapes
+Three times now a pixel measurement has pointed the wrong way. A colour
+classifier called 81% of the frame road. An A/B of the street lamps compared
+two frames that both had the lamps on. And roof-versus-ground luminance at dusk
+came back at 0.4 - "buildings are invisible" - when a screenshot shows them
+perfectly clearly, because you see a building by its WALLS, its silhouette and
+its shadow, not by how bright its roof is. **Measure what the eye uses.** If
+the question is "can you see it", a number is a hint and the picture is the
+answer; if the question is "is this road brighter than that grass", the number
+is the answer and the picture is the hint.
+
 #### Measuring the screen needs exact points, not a pixel classifier
 Two attempts to measure night readability both reported "no change" from a fix
 that is plainly visible in a screenshot. The first classified pixels by colour
