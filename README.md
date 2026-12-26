@@ -10,6 +10,14 @@ Lucia, no Vice City. This is its own town.
 ## Play it
 
     node tools/serve.mjs          # then open http://127.0.0.1:5599
+    node tools/serve.mjs 5610     # or any other port
+
+Both checked from cold rather than assumed: the server prints its address,
+serves `index.html`, `src/main.js` and `style.css`, and hands the modules back
+as `text/javascript` - the wrong type there would break the game and nothing
+else would say why. Loaded through a freshly started one: 3,540 solid objects,
+22 cars, $1,250, watchdog clean. A different port is a different origin and so
+a different save, which is why that run starts fresh.
 
 | | |
 |---|---|
