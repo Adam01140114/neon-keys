@@ -449,6 +449,48 @@ export function buildWorld(scene) {
     }
   }
 
+  // POWER LINES. Every wide shot of his highway has poles down one side with the wires sagging
+  // between them, and they do more for the look than their size suggests: they cross the frame
+  // above everything else and give the eye something at a height no building reaches.
+  //
+  // They go on the WIDE roads - the same width test the lane dashes use - so nothing here names
+  // a road, and a town built with two highways gets two sets without anyone editing this.
+  //
+  // The sag is two segments meeting low in the middle rather than a real catenary. At five pixels
+  // to the metre a span is a few pixels tall and the difference does not survive the render; what
+  // does survive is that the wire is NOT a straight line between two points, which reads as
+  // string rather than cable.
+  const POLE = '#6b5847', WIRE = '#2e2b33'
+  for (const [z, wide] of crossZ) {
+    if (wide <= 11) continue
+    const verge = z - wide / 2 - TOWN.pave * .7
+    const step = 38, h = 7.4
+    const from = -TOWN.width / 2 - TOWN.overX, to = TOWN.width / 2 + TOWN.overX
+    let prev = null
+    for (let x = from; x <= to; x += step) {
+      if (crossX.some(([cx]) => Math.abs(cx - x) < TOWN.road / 2 + 2)) { prev = null; continue }
+      const g = new T.Group()
+      g.add(at(box(.3, h, .3, POLE), 0, h / 2, 0))
+      g.add(at(box(.24, .22, 2.6, POLE), 0, h - .5, 0))
+      g.position.set(x, 0, verge)
+      scene.add(g)
+      if (prev !== null) {
+        const span = x - prev, mid = prev + span / 2
+        for (const off of [-.9, .9]) {
+          // two segments per wire, meeting a little lower in the middle
+          for (const half of [-1, 1]) {
+            const w = new T.Mesh(new T.BoxGeometry(span / 2, .09, .09),
+                                 new T.MeshLambertMaterial({ color: WIRE }))
+            w.position.set(mid + half * span / 4, h - .62 - .18, verge + off)
+            w.rotation.z = half * .009
+            scene.add(w)
+          }
+        }
+      }
+      prev = x
+    }
+  }
+
   // KERBS AND PAVEMENTS. A pavement is what separates a street from a yard at a glance, and the
   // kerb's bright top edge is the line your eye follows when you are driving fast.
   // The pavement is the largest single surface after the road itself - 480 slabs, 70,000 square
