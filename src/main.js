@@ -21,8 +21,6 @@ import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME }
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
-// the live invariant watchdog, off unless the page is loaded with ?watch
-import { makeWatchdog } from './watch.js'
 // what carries over, as one list rather than eight scattered variables
 import { SAVE_KEY, load as loadSave, dump as dumpSave } from './save.js'
 
@@ -695,7 +693,10 @@ function frame(raw) {
     // corner, and that class is what turns it on
     touch: document.body.classList.contains('touch') })
 }
-if (location.search.includes('watch')) {
+// THE WATCHDOG IS A DEV TOOL AND PLAYERS SHOULD NOT DOWNLOAD IT. A static import is fetched and
+// parsed whether or not anybody asked for it, so this one is dynamic: the file is only requested
+// when the page is loaded with ?watch, and an ordinary visitor never sees it at all.
+if (location.search.includes('watch')) import('./watch.js').then(({ makeWatchdog }) => {
   watchdog = makeWatchdog(G, {
     surfaceAt, pushOut,
     // worked out the long way round from the parts, so it cannot agree with DRIVE by sharing code
@@ -710,7 +711,7 @@ if (location.search.includes('watch')) {
   // deliberately, not for a player
   window.__watchdog = watchdog
   console.log('watchdog on - window.__watchdog.report() for the tally')
-}
+})
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
