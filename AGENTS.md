@@ -105,6 +105,18 @@ project's strongest evidence before noticing. `NK_MUTATING` is set by sweep.py
 and try.py; the anchor check steps aside when it sees it. Anything else that
 reads tools/ from inside a check needs the same treatment.
 
+**The signature of a slack budget is an actual value of ZERO.** Audited every
+numeric tolerance in the suite after finding one: four others, all sound. A
+runaway-speed guard at 200 m/s against a real top speed of 45 is a detector,
+not a budget. A worst overhang of 0.28 against 0.5 is a measurement near a
+meaningful limit. Buying out the garage takes 33 minutes inside a deliberate
+8-to-90 band, which is two-sided and so cannot go slack in either direction.
+Three pads against a cap of four leaves room for a fourth control on purpose.
+What made the push-apart one different is that its count had fallen to ZERO
+while its budget stayed at two - the legitimate cases it was written for had
+been refactored away. A budget of N with a current count of 0 is N free
+violations; that is the thing to look for, not tolerances in general.
+
 **A tolerance set once goes slack when the code moves.** "every push-apart
 distance comes from the car" allowed two hard-coded literals, for the
 pedestrian and player pushes that used a person's width. Those were refactored
