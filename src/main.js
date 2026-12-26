@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, hurt, paintDamage, CAR_R, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
@@ -687,7 +687,16 @@ function frame(raw) {
     touch: document.body.classList.contains('touch') })
 }
 if (location.search.includes('watch')) {
-  watchdog = makeWatchdog(G, { surfaceAt, pushOut })
+  watchdog = makeWatchdog(G, {
+    surfaceAt, pushOut,
+    // worked out the long way round from the parts, so it cannot agree with DRIVE by sharing code
+    tuning: () => {
+      const b = bodyOf(me.body).drive
+      const eng = UPGRADES[0]
+      const lvl = Math.max(0, Math.min(MAX_LEVEL, up.engine || 0))
+      return { actual: DRIVE.topSpeed, expected: BASE_DRIVE.topSpeed * eng.topSpeed[lvl] * b.topSpeed }
+    },
+  })
   // the report is on the dev handle rather than the screen: it is for somebody driving the game
   // deliberately, not for a player
   window.__watchdog = watchdog

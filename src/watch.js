@@ -13,7 +13,7 @@
 // just done. Not "the payout is right" - that is a check. "Nobody is standing inside a wall" is
 // the shape, because no sequence of inputs should ever make it false.
 export function makeWatchdog(g, deps) {
-  const { surfaceAt, pushOut } = deps
+  const { surfaceAt, pushOut, tuning } = deps
   const fails = Object.create(null)
   let frames = 0, since = 0
   const note = k => { fails[k] = (fails[k] || 0) + 1 }
@@ -42,6 +42,17 @@ export function makeWatchdog(g, deps) {
     if (g.money < 0) note('money went negative')
     if (g.wanted < 0 || g.wanted > 5) note('the wanted level left 0-5')
     if (g.sprint && g.sprint.at > g.sprint.gates.length) note('the sprint passed its last gate and kept going')
+
+    // THE CAR YOU ARE DRIVING MATCHES WHAT YOU BOUGHT AND WHAT YOU STOLE. DRIVE is mutated from
+    // one place and read by another, which is exactly the arrangement that once let the police
+    // drive on the player's upgrades. If a steal, a purchase or a lock-up ever leaves the tuning
+    // out of step with the body, this says so the moment it happens rather than when somebody
+    // notices a van cornering like a sports car.
+    if (tuning) {
+      const t = tuning()
+      if (Math.abs(t.actual - t.expected) > 1e-6)
+        note(`the tuning says ${t.actual.toFixed(2)} and the body and upgrades say ${t.expected.toFixed(2)}`)
+    }
   }
 
   const report = () => ({ frames, fails: { ...fails }, clean: Object.keys(fails).length === 0 })
