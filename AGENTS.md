@@ -250,6 +250,19 @@ press between drives goes behind MENU. **Check the phone layout whenever you
 add a control**, at 844x390 with `body.touch` forced - it is the only way these
 show up.
 
+## The watchdog
+
+`http://127.0.0.1:5599/?watch` turns on `src/watch.js`: the suite's invariants,
+asserted ten times a second WHILE the game is played, with
+`window.__watchdog.report()` for the tally. It exists because the headless
+checks were green on a bug that a minute of real play showed at once - they
+test the pieces, this tests the combination, and the last several faults have
+all been two systems meeting rather than one misbehaving.
+
+What belongs in it: anything that should be true at EVERY moment whatever the
+player has just done. "Nobody is inside a wall" is the shape. "The payout is
+right" is a check, not an invariant.
+
 ## How to check a change
 
 1. `node tools/serve.mjs` then load `http://127.0.0.1:5599`.

@@ -106,6 +106,11 @@ up for +$1,000, three interceptors at 38.3 m/s, escaped clean. 25 checks pass.
 npm run check
 ```
 
-Eleven checks over the parts that have no symptom when they break - the car
+Forty checks over the parts that have no symptom when they break - the car
 tuning, the sprint routes, the chop shop drops, the payouts, the font. They run
 headless against a small stub of three.js, so they are fast and need no browser.
+
+There is also a live watchdog: load the game at `?watch` and the same
+invariants are asserted ten times a second while you play, with
+`window.__watchdog.report()` for the tally. The checks test the pieces; the
+watchdog tests the combination, which is where most of the real bugs were.

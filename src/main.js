@@ -21,6 +21,8 @@ import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME }
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
+// the live invariant watchdog, off unless the page is loaded with ?watch
+import { makeWatchdog } from './watch.js'
 
 const T = window.THREE
 const view = makeView(document.getElementById('screen'))
@@ -50,6 +52,7 @@ let menuOpen = false
 let menuEl = null          // looked up below; declared here because the frame loop calls openMenu
 let coachSaved = false
 let musicOff = false       // music off is remembered separately from sound off
+let watchdog = null
 let gameTime = 0, lastRaw = performance.now() / 1000
 
 // --------------------------------------------------------------------------------- the island
@@ -511,6 +514,8 @@ function frame(raw) {
   // one, and all the traffic. Built fresh each frame rather than kept, because `inCar` changes.
   stepWalkers(walkers, who, dt, now, inCar ? [me, ...traffic] : traffic)
   G.t = now; G.player = who
+  G.foot = foot; G.inCar = inCar; G.traffic = traffic; G.walkers = walkers
+  if (watchdog) watchdog.tick(step)
   stepWanted(G, dt)
   G.inCar = inCar
   stepPolice(G, dt, now)
@@ -680,6 +685,13 @@ function frame(raw) {
     // asked of the BODY, not of the device check - the phone layout is what puts buttons in the
     // corner, and that class is what turns it on
     touch: document.body.classList.contains('touch') })
+}
+if (location.search.includes('watch')) {
+  watchdog = makeWatchdog(G, { surfaceAt, pushOut })
+  // the report is on the dev handle rather than the screen: it is for somebody driving the game
+  // deliberately, not for a player
+  window.__watchdog = watchdog
+  console.log('watchdog on - window.__watchdog.report() for the tally')
 }
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
