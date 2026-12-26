@@ -56,5 +56,5 @@ four times two stars rather than twice. The police search the place you were
 last seen, so doubling back behind them works and outrunning them works; sitting
 still does not.
 
-Not done, and not pretended otherwise: missions, combat, boats and aircraft, sound, and saving. Buildings and other cars are solid now;
+Not done, and not pretended otherwise: missions, combat, boats and aircraft, and saving. Buildings and other cars are solid now;
 kerbs and palms are not.

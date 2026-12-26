@@ -13,6 +13,7 @@ import { makeTraffic, makeWalkers, stepTraffic, stepWalkers } from './life.js'
 import { makeHud, drawHud } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
+import { makeAudio } from './audio.js'
 import { shadowMat } from './props.js'
 import { buildCar, newCar, stepCar, setWalls, bumpCars, CAR_R, PAINT, CAR } from './car.js'
 
@@ -34,6 +35,10 @@ setFootWalls(pushOut)
 const traffic = makeTraffic(scene)
 const walkers = makeWalkers(scene)
 const hud = makeHud()
+const audio = makeAudio()
+// a browser makes no sound until the player has touched it, so the context is created on the
+// first input of any kind and resumed on every one after
+for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, () => audio.start(), { passive: true })
 
 // --------------------------------------------------------------------------------- the daylight
 const applySky = makeSky(view, shadowMat)
@@ -203,7 +208,7 @@ function frame(now) {
     let worst = 0
     for (const c of traffic) if (c.live) worst = Math.max(worst, bumpCars(me, c, true))
     for (const p of police) if (p.live) worst = Math.max(worst, bumpCars(me, p, true))
-    if (worst > .08) G.say = { text: 'CRUNCH', until: now + .8 }
+    if (worst > .08) { G.say = { text: 'CRUNCH', until: now + .8 }; audio.crunch(worst) }
   }
   // and traffic against traffic, so a queue is cars rather than a train
   for (let i = 0; i < traffic.length; i++) {
@@ -224,6 +229,17 @@ function frame(now) {
   // the clock, and everything that hangs off it
   hour = pinned ?? (startHour + now * (24 / DAY_SECONDS)) % 24
   const sky = applySky(hour)
+
+  // the engine note is taken from THROTTLE AND SPEED TOGETHER, not from speed: a car at a
+  // standstill with the throttle down is screaming, and one coasting at 30 is quiet
+  const rev = Math.min(1, Math.abs(me.v) / 33 * .72 + (inCar && input.gas ? .34 : 0))
+  audio.drive(rev, Math.abs(me.v) > .4, inCar, dt)
+  let nearest = null
+  for (const p of police) if (p.live) {
+    const d = Math.hypot(p.x - who.x, p.z - who.z)
+    if (nearest == null || d < nearest) nearest = d
+  }
+  audio.police(nearest, dt)
   beam.material.opacity = inCar ? sky.night * .3 : 0
   for (const p of police) if (p.beam) p.beam.material.opacity = p.live ? sky.night * .3 : 0
 
@@ -249,7 +265,7 @@ requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
 document.getElementById('boot').classList.add('gone')
 
-window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount,
+window.__nk = { view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
   act, inCar: () => inCar,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
