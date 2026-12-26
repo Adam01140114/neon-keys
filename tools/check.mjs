@@ -3257,6 +3257,47 @@ check('no material is given a property it ignores', () => {
   return `${all} materials, ${Object.keys(onlyOn).length} properties checked, none misplaced`
 })
 
+// sky.js WAS THE THINNEST-COVERED FILE IN THE GAME - two mutations across 131 lines, against
+// five or six per hundred everywhere else. Counting the sweep per file is in the notes as the
+// way to find a blind spot, and it found hud.js and watch.js before; this time it found the
+// day-night cycle, which is half of what the game is called after.
+//
+// Probing it turned up three survivors. Two were real and are checked below. The third was not a
+// mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
+// `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
+// code against an impossible input is not a gap, and a check for it would assert nothing.
+check('the sky moves through the day, not just the lights', () => {
+  const hours = [0, 3, 6, 9, 12, 15, 18, 21]
+  const at = hours.map(h => skyMod.skyAt(h))
+  // THE SEA CHANGES COLOUR. Freezing it to one keyframe left every check green - the lamps, the
+  // headlights and the lit windows all ask about brightness and none of them looks at the water.
+  // COUNTING DISTINCT VALUES IS NOT ENOUGH, which a mutation proved: freezing `sea` to its
+  // keyframe instead of mixing still gives a different colour per keyframe, so eight sampled
+  // hours still showed six or more and the check passed. What interpolation actually means is
+  // that two hours INSIDE one segment differ - so that is what is asked.
+  const seas = new Set(at.map(s => s.sea))
+  ok(seas.size >= 6, `the sea is only ${seas.size} colours across a whole day - it has stopped mixing`)
+  const pairs = [[12, 12.4], [15, 15.4], [21, 21.4]]
+  const frozen = pairs.filter(([x, y]) => skyMod.skyAt(x).sea === skyMod.skyAt(y).sea)
+  eq(frozen.length, 0,
+     `the sea is the same colour at ${frozen.map(p => p.join(' and ')).join(', ')} - it is snapping to keyframes, not mixing`)
+  // AND THE SHADOWS LENGTHEN. Shortest around midnight, longest in the afternoon.
+  const shades = at.map(s => s.shade)
+  ok(new Set(shades.map(v => v.toFixed(3))).size >= 6,
+     `the shadows take only ${new Set(shades).size} lengths all day`)
+  ok(Math.max(...shades) > Math.min(...shades) * 3,
+     `the longest shadow ${Math.max(...shades).toFixed(2)} is barely longer than the shortest ${Math.min(...shades).toFixed(2)}`)
+  const stuck = pairs.filter(([x, y]) => skyMod.skyAt(x).shade === skyMod.skyAt(y).shade)
+  eq(stuck.length, 0,
+     `the shadows are the same length at ${stuck.map(p => p.join(' and ')).join(', ')} - they are snapping, not lengthening`)
+  // AND THE TWO DUSKS STAY DIFFERENT. `lit` leads `night`: the lamps come on while the world is
+  // still bright. Merging them is the bug sky.js's own comment records being fixed once.
+  const dusk = skyMod.skyAt(18)
+  ok(dusk.lit > dusk.night,
+     `at six in the evening lit is ${dusk.lit.toFixed(2)} and night is ${dusk.night.toFixed(2)} - they have become one number again`)
+  return `${seas.size} sea colours, shadows ${Math.min(...shades).toFixed(2)}-${Math.max(...shades).toFixed(2)}, lit leads night`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
