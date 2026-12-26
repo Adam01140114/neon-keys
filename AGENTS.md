@@ -10,6 +10,32 @@ that video actually established. `README.md` says what is done and what is not.
 
 ---
 
+## Where the project actually stands
+
+The game is finished and plays end to end: drive, steal, two jobs, a wanted
+level that escalates in kind as well as number, a garage, a lock-up, a map,
+records, phone controls, music, and a first minute that teaches itself.
+
+- `npm run check` - 43 headless checks. Run it and READ the last line.
+- `?watch` - the same invariants asserted ten times a second during real play
+  (`window.__watchdog.report()`). The checks test the pieces; the watchdog
+  tests the combination, and that is where most of the real bugs were.
+- The one thing not done, and not mine to do: **it is not published.** Two
+  commands in `README.md` put it on GitHub Pages. Creating a public repository
+  under somebody's account needs their word, and asking repeatedly is not the
+  same as getting it.
+
+**The mistake this project keeps making**, three times recorded and worth
+reading before you fix anything: *the fix goes to two of the three places.*
+Traffic and pedestrians learned not to spawn in the sea and the police did not.
+The wall push went to walking pedestrians and not to fleeing ones. Two
+collision radii became per-body and two stayed on the old constant. Each time
+the check written alongside covered the same subset as the fix, so it was green
+and meant nothing. **Write out the whole list first, then make the check fail
+on the old code.**
+
+---
+
 ## The four decisions everything else rests on
 
 **1. The frame is 426×240 and the browser blows it up.** Not a post-process.
