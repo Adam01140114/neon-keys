@@ -74,6 +74,15 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**Where you park decides whether the police can reach you, and that is the
+design.** Sitting still at three stars in an open street, one closed to 1.6 m
+and busted me. Sitting still at (-490, 0) - on a road, but with 10 of 16
+directions blocked by buildings at 12 m - the closest any got in eighteen
+seconds was 18.5 m. `crime.js` says it plainly: what you CAN do is put a
+building between you and them, and that is the escape rather than the ignition
+key. So a chase test that finds the police "never arrive" has probably parked
+in a corner.
+
 **Being arrested works, and takes about fifteen seconds to see.** Sit still at
 three stars with `G.seenAt` refreshed and a police car closes to 1.6 m, twenty
 frames inside `BUST.reach`, `g.pinned` reaches 1.47 s against a 1.5 s hold, and
