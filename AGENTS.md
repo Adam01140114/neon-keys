@@ -222,6 +222,14 @@ write anything:
    survives, check that it actually breaks the game before concluding anything
    about the check.**
 
+**Count the sweep by file, and by lines of code, to find what it is not
+watching.** `hud.js` had one mutation against thirteen for `crime.js` - the
+thing the player looks at every frame, and four regressions walked through it.
+`watch.js` had NONE, which mattered more: "watchdog clean over N frames" is the
+evidence this project leans on hardest after a change, and nothing had ever
+shown the watchdog could say anything else. It can - twelve faults, every one
+noticed - but that was luck until it was measured.
+
 **Run `python3 tools/sweep.py` before you trust a green suite.** It breaks the
 game sixteen ways on purpose - no steering, no throttle, no police, free
 upgrades, a sprint that never ends, a minimap that paints the sea green - and

@@ -46,6 +46,7 @@ const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
 const view = await import('../src/view.js')
+const watch = await import('../src/watch.js')
 const coachMod = await import('../src/coach.js')
 const lifeMod = await import('../src/life.js')
 const pixels = await import('../src/pixels.js')
@@ -2489,6 +2490,66 @@ check('the HUD draws what the game is actually doing', () => {
   const t4 = draw({ clock: 9.4 })
   ok(shape(t1) !== shape(t4), 'the sprint clock draws 9.1 and 9.4 identically - it has lost its tenths')
   return `money ${marks(poor)}->${marks(rich)} marks, stars ${marks(clean)}->${marks(hot)}, clock keeps its tenths`
+})
+
+check('the watchdog actually barks', () => {
+  // ZERO MUTATIONS AGAINST watch.js, found by counting the sweep per 100 lines. That matters more
+  // than the other thin files: "watchdog clean over 375 frames" is the evidence this project
+  // leans on hardest after a change, and it has never once been shown that the watchdog can say
+  // anything else. A tally that only ever reports clean is not evidence of anything.
+  //
+  // So: hand it a world with each fault in it and check it notices.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const wet = { x: 0, z: -world.TOWN.depth / 2 - 200 }        // well out to sea
+  const inWall = (() => {                                      // the middle of a block
+    for (let x = -400; x < 400; x += 7) for (let z = -200; z < 200; z += 7)
+      if (world.pushOut(x, z, 0)) return { x, z }
+    return null
+  })()
+  ok(inWall, 'could not find a point inside a building to test with')
+
+  const bark = (state, dt = 1) => {
+    const g = { player: { x: 0, z: 0, v: 0, a: 0 }, foot: { x: 0, z: 0 }, inCar: true,
+                traffic: [], police: [], walkers: [], money: 0, wanted: 0, sprint: null, ...state }
+    const w = watch.makeWatchdog(g, { surfaceAt: world.surfaceAt, pushOut: world.pushOut })
+    w.tick(dt)
+    return w.report()
+  }
+
+  // it has to be quiet about a world that is fine
+  const quiet = bark({})
+  ok(quiet.clean, `the watchdog complained about a world with nothing wrong: ${JSON.stringify(quiet.fails)}`)
+  ok(quiet.frames > 0, 'the watchdog ticked zero frames in a second')
+
+  const cases = {
+    'the player car went NaN': { player: { x: NaN, z: 0, v: 0, a: 0 } },
+    'the player on foot went NaN': { inCar: false, foot: { x: NaN, z: 0 } },
+    'the player is standing on water': { inCar: false, foot: wet },
+    'the player is standing inside a building': { inCar: false, foot: inWall },
+    'traffic in the sea': { traffic: [{ live: true, ...wet }] },
+    'police in the sea': { police: [{ live: true, ...wet }] },
+    'a pedestrian in the sea': { walkers: [{ live: true, ...wet }] },
+    'a pedestrian inside a building': { walkers: [{ live: true, ...inWall }] },
+    'money went negative': { money: -1 },
+    'the wanted level left 0-5': { wanted: 9 },
+    'the sprint passed its last gate': { sprint: { at: 9, gates: [1, 2, 3] } },
+  }
+  const deaf = []
+  for (const [what, state] of Object.entries(cases)) {
+    const r = bark(state)
+    if (r.clean) deaf.push(what)
+  }
+  eq(deaf.length, 0, `the watchdog said nothing about: ${deaf.join('; ')}`)
+
+  // and the tuning desync, which takes a callback rather than game state
+  const g = { player: { x: 0, z: 0, v: 0, a: 0 }, foot: null, inCar: true,
+              traffic: [], police: [], walkers: [], money: 0, wanted: 0, sprint: null }
+  const outOfStep = watch.makeWatchdog(g, { surfaceAt: world.surfaceAt, pushOut: world.pushOut,
+                                            tuning: () => ({ actual: 33, expected: 39.9 }) })
+  outOfStep.tick(1)
+  ok(!outOfStep.report().clean, 'the watchdog said nothing about a car tuned differently from what you bought')
+  return `${Object.keys(cases).length + 1} faults, every one of them noticed; quiet on a clean world`
 })
 
 // ------------------------------------------------------------------------------------- report

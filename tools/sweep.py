@@ -151,6 +151,11 @@ MUT = [
  ('the speed is always zero', 'src/hud.js', 'const mph = Math.round(Math.abs(g.speed) * 2.23694)', 'const mph = 0'),
  ('every wanted star reads as earned', 'src/hud.js', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, true)'),
  ('the sprint clock loses its decimal', 'src/hud.js', 'const c = g.clock.toFixed(1)', 'const c = String(Math.round(g.clock))'),
+ # watch.js had ZERO mutations against it, and "watchdog clean over N frames" is the evidence
+ # this project leans on hardest. A tally that can only ever report clean is not evidence.
+ ('the watchdog never reports anything', 'src/watch.js', 'const note = k => { fails[k] = (fails[k] || 0) + 1 }', 'const note = k => {}'),
+ ('the watchdog stops watching the sea', 'src/watch.js', "if (foot && !g.inCar && surfaceAt(foot.x, foot.z) === 'water') note('the player is standing on water')", 'if (false) note(0)'),
+ ('the watchdog never ticks',   'src/watch.js', 'if (since < .1) return', 'if (since < 1e9) return'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
