@@ -123,6 +123,12 @@ cars on screen and breaks somewhere before 660, so ordinary play - twenty-two
 cars, twenty-six people, a chase and the night lighting - uses roughly a
 fourteenth of what the frame can take.
 
+On a phone it asks you to turn it: portrait shows TURN YOUR PHONE over the
+dimmed town, landscape plays. Checked at 812 by 375 with the touch pads
+measured rather than eyeballed - IN/OUT, SLIDE and MENU are 76 by 52 each and
+all three sit inside the viewport, the place name under the minimap is whole,
+and the watchdog ran clean.
+
 ## Checking it
 
 ```
