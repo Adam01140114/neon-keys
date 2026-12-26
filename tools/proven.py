@@ -10,10 +10,13 @@ src = open('tools/sweep.py').read()
 MUT = eval('[' + re.search(r'MUT = \[(.*?)\n\]', src, re.S).group(1) + ']')
 names = re.findall(r"check\('([^']+)'", open('tools/check.mjs').read())
 tripped = {n: [] for n in names}
-for label, path, old, new in MUT:
+for mut in MUT:
+    label, path = mut[0], mut[1]
+    pairs = mut[2] if len(mut) == 3 else [(mut[2], mut[3])]
     s = open(path).read()
-    if old not in s: print('  ?  pattern gone:', label); continue
-    open(path, 'w').write(s.replace(old, new, 1))
+    if any(o not in s for o, _ in pairs): print('  ?  pattern gone:', label); continue
+    for o, n in pairs: s = s.replace(o, n, 1)
+    open(path, 'w').write(s)
     p = subprocess.run(['npm', 'run', 'check'], capture_output=True, text=True)
     subprocess.run(['git', 'checkout', '--', path])
     for line in p.stdout.split('\n'):
