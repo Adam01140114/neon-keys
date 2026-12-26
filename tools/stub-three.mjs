@@ -150,7 +150,18 @@ class StubParam {
 }
 const stubNode = extra => ({ connect() { return this }, disconnect() {}, start() {}, stop() {}, ...extra })
 export class StubAudioContext {
-  constructor() { this.state = 'running'; this.sampleRate = 48000; this.currentTime = 0; this.destination = stubNode({}) }
+  // THE CLOCK HAS TO MOVE, and the test has to be able to move it. audio.js schedules notes
+  // against ctx.currentTime: with a frozen clock the music plays seven notes, stops when muted,
+  // and never comes back - which reads exactly like "turning the music back on does not work"
+  // and is entirely the stub standing still. `last` is how a check reaches the context the
+  // module built for itself and advances it.
+  static last = null
+  constructor() {
+    this.state = 'running'; this.sampleRate = 48000; this.currentTime = 0
+    this.destination = stubNode({})
+    StubAudioContext.last = this
+  }
+  tick(dt) { this.currentTime += dt; return this }
   createGain() { return stubNode({ gain: new StubParam(1) }) }
   createOscillator() { return stubNode({ frequency: new StubParam(440), detune: new StubParam(0), type: 'sine' }) }
   createBiquadFilter() { return stubNode({ frequency: new StubParam(350), Q: new StubParam(1), type: 'lowpass' }) }

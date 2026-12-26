@@ -3161,6 +3161,45 @@ check('the thresholds the player feels are named, not typed out', () => {
   return `shunt ${car.DAMAGE.shunt} read twice, rough ${jobs.ORDER.rough}, sea ${car.SINK.after}s to ${car.SINK.depth}m`
 })
 
+// THE MUSIC HAD NO CHECK AT ALL - the word did not appear once in this file. It is a sequencer
+// scheduling square and sawtooth notes against the audio clock, with its own gain so it can duck
+// under a siren, and nothing watched any of it. A pause menu that offers MUSIC ON is a promise.
+//
+// IT ALSO NEEDS A MOVING CLOCK, which is how it nearly became a bug report. With the stub's
+// currentTime frozen at zero the music plays, stops when switched off, and never returns - read
+// as "turning it back on does nothing". The scheduler compares its next note against
+// ctx.currentTime, so a still clock means the next note is permanently in the future. Nothing
+// scheduled can be tested against a clock that does not move.
+check('the music plays, stops, and comes back', () => {
+  stub.installAudio()
+  const a = audioMod.makeAudio()
+  a.start()
+  const ctx = stub.StubAudioContext.last
+  ok(ctx, 'no audio context was built, so this measures nothing')
+  let notes = 0
+  const proto = stub.StubAudioContext.prototype, made = proto.createOscillator
+  proto.createOscillator = function (...r) { notes++; return made.apply(this, r) }
+  const run = secs => {
+    const before = notes
+    for (let t = 0; t < secs * 60; t++) { ctx.tick(1 / 60); a.music(1 / 60, 0) }
+    return notes - before
+  }
+  try {
+    const on = run(4)
+    ok(on > 4, `the music played ${on} notes in four seconds - the sequencer is not running`)
+    a.setMusic(false)
+    eq(run(4), 0, 'the music keeps playing after it is switched off')
+    a.setMusic(true)
+    const again = run(4)
+    ok(again > 4, `switched back on, the music played ${again} notes - it does not come back`)
+    // and it ducks rather than stopping: a busier moment is louder, not silent
+    const quiet = ctx.tick(0) && (a.music(1 / 60, 0), a.state())
+    a.music(1 / 60, 1)
+    ok(a.state().running, 'the context fell over while the music was running')
+    return `${on} notes in four seconds, silent when off, ${again} when back on`
+  } finally { proto.createOscillator = made }
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

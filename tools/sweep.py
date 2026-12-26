@@ -199,6 +199,8 @@ MUT = [
  ('ROUGH goes back to a bare number', 'src/main.js', "(del.dmg > ORDER.rough ? '  ROUGH' : '  CLEAN')", "(del.dmg > .25 ? '  ROUGH' : '  CLEAN')"),
  ('the sink depth is pinned to a literal again', 'src/car.js', 'get depth() { return this.after * this.rate } }', 'depth: 1.4 }'),
  ('the sea takes the car on a bare number', 'src/main.js', 'if (inCar && me.sinking > SINK.after) {', 'if (inCar && me.sinking > 2) {'),
+ ('the music never plays', 'src/audio.js', 'if (!ctx || !musicGain) return', 'if (!ctx || !musicGain || true) return'),
+ ('the music never comes back once off', 'src/audio.js', 'setMusic(v) { musicOn = !!v },', 'setMusic(v) { musicOn = musicOn && !!v },'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
