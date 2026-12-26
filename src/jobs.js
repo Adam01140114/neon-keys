@@ -66,20 +66,42 @@ export function makeDrop(scene) {
 }
 
 // A junction far enough away to be a drive and near enough to be reachable before the heat cools.
+//
+// THE FIRST VERSION REFLECTED OFF THE SHORE AND SOMETIMES LANDED BACK WHERE IT STARTED. Reflecting
+// a single angle is fine until BOTH axes reflect, which folds the point back through the player -
+// the checks caught a drop 19 metres away, which is not a delivery, it is a nudge, and it is the
+// dead-waypoint failure this job was designed to avoid.
+//
+// So it tries several directions and keeps the first that is both on the island and a real drive,
+// falling back to the best of them. A loop that cannot fail beats a formula that usually works.
+const MIN_DRIVE = 95
 function dropPoint(x, z, seed) {
-  const m = mix(seed, 7, 101)
-  const ang = (m % 628) / 100
-  const far = 150 + (m >> 9) % 110
   const halfW = TOWN.width / 2 - TOWN.pitchX, halfD = TOWN.depth / 2 - TOWN.pitchZ
-  let dx = x + Math.sin(ang) * far, dz = z + Math.cos(ang) * far
-  // REFLECT AT THE SHORE RATHER THAN CLAMP. The sprint learned this the expensive way: clamping
-  // puts every out-of-bounds drop on the same edge point, so orders generated near a coast all
-  // share one destination and the job stops being different each time.
-  if (dx > halfW || dx < -halfW) dx = x - Math.sin(ang) * far
-  if (dz > halfD || dz < -halfD) dz = z - Math.cos(ang) * far
+  // EACH AXIS SNAPS TO ITS OWN PITCH. Using the X pitch for both put drops off the road grid on
+  // Z - they still looked fine, because a drop pad draws wherever you put it.
+  const snap = (v, pitch, half) => Math.max(-half, Math.min(half, Math.round(v / pitch) * pitch))
+  let best = null, bestD = -1
+  for (let i = 0; i < 8; i++) {
+    const m = mix(seed, 7 + i, 101)
+    const ang = (m % 628) / 100
+    const far = MIN_DRIVE + 40 + (m >> 9) % 130
+    const px = x + Math.sin(ang) * far, pz = z + Math.cos(ang) * far
+    if (Math.abs(px) > halfW || Math.abs(pz) > halfD) continue      // off the island, try another
+    const p = { x: snap(px, TOWN.pitchX, halfW), z: snap(pz, TOWN.pitchZ, halfD) }
+    const d = Math.hypot(p.x - x, p.z - z)
+    if (d > bestD) { bestD = d; best = p }
+    if (d >= MIN_DRIVE) return p
+  }
+  // every direction ran into water - take the longest that stayed dry, and if even that is short
+  // (a corner of the island), walk it back toward the middle, which is always a real drive away
+  if (best && bestD >= MIN_DRIVE * .6) return best
+  // Every direction hit water, which only happens in a corner. Head back across the island, with
+  // the seed still choosing where - a fixed fallback would give every cornered order the same
+  // destination, which is the clamping mistake this file already made once.
+  const m = mix(seed, 31, 7)
   return {
-    x: Math.max(-halfW, Math.min(halfW, Math.round(dx / TOWN.pitchX) * TOWN.pitchX)),
-    z: Math.max(-halfD, Math.min(halfD, Math.round(dz / TOWN.pitchZ) * TOWN.pitchZ)),
+    x: snap(-x * (.4 + (m % 40) / 100), TOWN.pitchX, halfW),
+    z: snap(-z * (.4 + ((m >> 6) % 40) / 100), TOWN.pitchZ, halfD),
   }
 }
 

@@ -78,3 +78,14 @@ not an arrest.
 
 Not done, and not pretended otherwise: missions, combat, boats and aircraft, and saving. Buildings and other cars are solid now;
 kerbs and palms are not.
+
+
+## Checking it
+
+```
+npm run check
+```
+
+Eleven checks over the parts that have no symptom when they break - the car
+tuning, the sprint routes, the chop shop drops, the payouts, the font. They run
+headless against a small stub of three.js, so they are fast and need no browser.

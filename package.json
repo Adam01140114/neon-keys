@@ -1,0 +1,10 @@
+{
+  "name": "neon-keys",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "start": "node tools/serve.mjs"
+  }
+}

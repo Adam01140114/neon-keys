@@ -165,3 +165,12 @@ van. The garage's whole promise was void and nothing showed on screen.
 player's live one; `stepCar(c, input, dt, tune)` takes whichever applies.
 **Anything new that drives must be given its own tune, or it silently inherits
 the player's upgrades.**
+
+### There are checks now: `npm run check`
+`tools/check.mjs`, with a deliberately dumb three.js/DOM stub in
+`tools/stub-three.mjs` so the pure parts import without a browser. Written the
+day a bug got through that playing could not have caught (one tuning object for
+every car). **Run it before you commit, and add a check whenever you fix
+something that had no symptom.** Keep the stub dumb - a stub that imitates
+three.js is a second renderer to keep in step, and the checks it passes stop
+meaning anything.

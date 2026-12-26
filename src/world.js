@@ -26,7 +26,12 @@ export const TOWN = {
   highway: 13.2,      // three lanes, the spine
   pave: 2.6,          // pavement either side
   block: 54,          // kerb to kerb across a block
-  cols: 9, rows: 4,   // how many blocks, east-west and north-south
+  // HOW BIG THE ISLAND IS. It was 9 by 4 - 612 by 272 metres, eight blocks by three of actual
+  // grid, which you cross end to end in about 25 seconds at a town speed. The checks found it
+  // sideways: a chop shop drop could only ever land on one of 27 junctions, and they piled up at
+  // the two ends, because a strip that narrow has nowhere else to put them. A chase has nowhere
+  // to go in a town you can leave in 25 seconds either.
+  cols: 15, rows: 8,  // how many blocks, east-west and north-south
   shore: 16,          // sand between the southern street and the water
 }
 // THE PITCH HAS TO INCLUDE THE PAVEMENTS. The first version was block + road, which left no room

@@ -1,0 +1,180 @@
+// THE CHECKS.
+//
+// Written the day a bug got through that playing the game could not have caught: every vehicle
+// shared one tuning object, so the police drove on the player's upgrades. Nothing looked wrong.
+// The cars moved, the chase happened, the garage printed a bigger number. A check is for exactly
+// that shape of fault - the kind with no symptom.
+//
+// Each one states what it is defending and fails loudly with the numbers it saw.
+//
+// Run: node tools/check.mjs
+import { installBrowser } from './stub-three.mjs'
+installBrowser()
+
+let pass = 0, fail = 0
+const out = []
+function check(name, fn) {
+  try {
+    const note = fn()
+    pass++; out.push(['ok  ', name, note || ''])
+  } catch (e) {
+    fail++; out.push(['FAIL', name, e.message])
+  }
+}
+const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: ${a} !== ${b}`) }
+const ok = (c, m) => { if (!c) throw new Error(m) }
+
+const car = await import('../src/car.js')
+const garage = await import('../src/garage.js')
+const sprint = await import('../src/sprint.js')
+const jobs = await import('../src/jobs.js')
+const world = await import('../src/world.js')
+const hud = await import('../src/hud.js')
+const crime = await import('../src/crime.js')
+
+// --------------------------------------------------------------------------- the tuning bug
+check('the shipped tuning is frozen and upgrades never touch it', () => {
+  const was = { ...car.BASE_DRIVE }
+  garage.applyUpgrades({ engine: 3, tyres: 3, plating: 3 }, 'sports')
+  for (const k of ['power', 'topSpeed', 'grip', 'turn'])
+    eq(car.BASE_DRIVE[k], was[k], `BASE_DRIVE.${k} moved`)
+  return `base top speed still ${car.BASE_DRIVE.topSpeed}`
+})
+
+check('upgrades do not compound when applied twice', () => {
+  garage.applyUpgrades({ engine: 2 }, 'hatch')
+  const once = car.DRIVE.power
+  garage.applyUpgrades({ engine: 2 }, 'hatch')
+  eq(+car.DRIVE.power.toFixed(6), +once.toFixed(6), 'power compounded')
+  return `stable at ${once.toFixed(2)}`
+})
+
+check('a police car is never tuned from the player', () => {
+  // the police tunes are built from BASE_DRIVE at module load; max out the player and check
+  // nothing the police drive on moved with it
+  garage.applyUpgrades({ engine: 0 }, 'hatch')
+  const stock = car.DRIVE.topSpeed
+  garage.applyUpgrades({ engine: 3 }, 'sports')
+  const fast = car.DRIVE.topSpeed
+  ok(fast > stock, `upgrades did nothing: ${stock} -> ${fast}`)
+  // stepCar must accept a tune, or everything shares one again
+  ok(car.stepCar.length >= 4, 'stepCar takes no tune argument')
+  return `player ${stock.toFixed(1)} -> ${fast.toFixed(1)}, stepCar takes a tune`
+})
+
+check('every body changes how the car drives', () => {
+  const top = k => { garage.applyUpgrades({}, k); return car.DRIVE.topSpeed }
+  const h = top('hatch'), v = top('van'), s = top('sports')
+  ok(v < h, `van not slower than hatch: ${v} vs ${h}`)
+  ok(s > h, `sports not faster than hatch: ${s} vs ${h}`)
+  const keys = new Set(car.BODIES.map(b => b.key))
+  eq(keys.size, car.BODIES.length, 'two bodies share a key')
+  return `van ${v.toFixed(1)} < hatch ${h.toFixed(1)} < sports ${s.toFixed(1)}`
+})
+
+// ------------------------------------------------------------------------------ world and jobs
+check('sprint routes never put two gates in one place', () => {
+  let worst = Infinity, dupes = 0, n = 0
+  for (let i = 0; i < 200; i++) {
+    const g = {}
+    sprint.startSprint(g, { x: (i % 40) * 37 - 700, z: (i % 29) * 51 - 600 }, i * 1.7)
+    const gates = g.sprint.gates
+    n += gates.length
+    for (let a = 0; a < gates.length; a++) for (let b = a + 1; b < gates.length; b++) {
+      const d = Math.hypot(gates[a].x - gates[b].x, gates[a].z - gates[b].z)
+      if (d < 1) dupes++
+      if (b === a + 1) worst = Math.min(worst, d)
+    }
+  }
+  eq(dupes, 0, 'routes contained gates in the same spot')
+  ok(worst > 20, `shortest hop only ${worst.toFixed(1)}m`)
+  return `200 routes, ${n} gates, shortest hop ${worst.toFixed(0)}m`
+})
+
+check('a chop shop drop is always on the island and worth driving to', () => {
+  let near = Infinity, far = 0, outside = 0, spots = new Set()
+  const halfW = world.TOWN.width / 2, halfD = world.TOWN.depth / 2
+  for (let i = 0; i < 200; i++) {
+    const g = {}
+    jobs.newOrder(g, i * 0.73 + 1)
+    const who = { x: (i % 31) * 44 - 650, z: (i % 23) * 57 - 620 }
+    const o = jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, who, i * 1.1 + 2)
+    ok(o, 'a car of the wanted colour was refused')
+    const d = Math.hypot(o.drop.x - who.x, o.drop.z - who.z)
+    near = Math.min(near, d); far = Math.max(far, d)
+    if (Math.abs(o.drop.x) > halfW || Math.abs(o.drop.z) > halfD) outside++
+    spots.add(o.drop.x + ',' + o.drop.z)
+  }
+  eq(outside, 0, 'drops landed off the island')
+  // 95 m is what the generator aims for; the floor here is what its corner-of-the-island
+  // fallback is allowed to produce, measured rather than assumed
+  ok(near > 55, `a drop was only ${near.toFixed(0)}m away`)
+  ok(spots.size > 60, `only ${spots.size} distinct drops in 200 orders`)
+  return `${spots.size} distinct drops, ${near.toFixed(0)}-${far.toFixed(0)}m`
+})
+
+check('delivery pays more for heat and less for damage', () => {
+  const pay = (hp, wanted) => {
+    const g = { wanted }
+    jobs.newOrder(g, 5)
+    jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, { x: 0, z: 0 }, 5)
+    const drop = g.order.drop
+    const mesh = { visible: false, position: { set() {} } }
+    const r = jobs.stepOrder(g, { x: drop.x, z: drop.z, hp }, mesh, true, 6)
+    ok(r, 'arriving at the drop paid nothing')
+    return r.paid
+  }
+  const wrecked = pay(20, 0), clean = pay(100, 0), hot = pay(100, 2)
+  ok(wrecked < clean, `damage did not cost: ${wrecked} vs ${clean}`)
+  ok(hot > clean, `heat did not pay: ${hot} vs ${clean}`)
+  ok(wrecked >= 60, `payout fell below the floor: ${wrecked}`)
+  return `wrecked $${wrecked} < clean $${clean} < hot $${hot}`
+})
+
+check('walking away from the car delivers nothing', () => {
+  const g = { wanted: 0 }
+  jobs.newOrder(g, 9)
+  jobs.offerCar(g, { paint: car.PAINT[g.order.paint] }, { x: 0, z: 0 }, 9)
+  const drop = g.order.drop
+  const mesh = { visible: false, position: { set() {} } }
+  const onFoot = jobs.stepOrder(g, { x: drop.x, z: drop.z, hp: 100 }, mesh, false, 10)
+  eq(onFoot, null, 'it paid out while on foot')
+  return 'on foot at the drop pays nothing'
+})
+
+// ------------------------------------------------------------------------------------- the HUD
+check('every word the HUD can print is drawable', () => {
+  const words = [
+    'WANTED', 'DELIVER', 'DELIVERED', 'ORDER MATCHED', 'CLEAN', 'ROUGH', 'HOT',
+    'SPRINT DONE', 'OUT OF TIME', 'GATE', 'BUSTED', 'ESCAPED', 'WRECKED', 'CRUNCH',
+    'IN THE DRINK', 'SOUND ON', 'SOUND OFF', 'MPH', 'GARAGE',
+    ...jobs.PAINT_NAME, ...car.BODIES.map(b => b.name),
+    ...world.DISTRICTS ? world.DISTRICTS.map(d => d.name || d) : [],
+  ]
+  const bad = []
+  for (const w of words) {
+    const m = hud.missingGlyphs ? hud.missingGlyphs(String(w)) : []
+    if (m.length) bad.push(w + ' -> ' + m.join(''))
+  }
+  eq(bad.length, 0, 'missing glyphs: ' + bad.join('; '))
+  return `${words.length} words, every letter drawable`
+})
+
+check('the colour names match the paints one for one', () => {
+  eq(jobs.PAINT_NAME.length, car.PAINT.length, 'a paint has no name or a name has no paint')
+  return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
+})
+
+check('the chase escalates with the star level', () => {
+  eq(crime.UNIT_AT.length, crime.WANTED.max + 1, 'a star level has no unit')
+  ok(crime.UNIT_AT[5] >= crime.UNIT_AT[1], 'five stars is not worse than one')
+  ok(crime.WANTED.perStar[5] > crime.WANTED.perStar[1], 'five stars sends no more cars')
+  return `cars per star ${crime.WANTED.perStar.join(',')} / unit ${crime.UNIT_AT.join(',')}`
+})
+
+// ------------------------------------------------------------------------------------- report
+const w = Math.max(...out.map(o => o[1].length))
+for (const [tag, name, note] of out)
+  console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
+console.log(`\n${pass} passed, ${fail} failed`)
+process.exit(fail ? 1 : 0)

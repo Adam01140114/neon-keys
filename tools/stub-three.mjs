@@ -1,0 +1,82 @@
+// A THREE AND A DOM SMALL ENOUGH TO IMPORT THE GAME WITHOUT A BROWSER.
+//
+// The modules worth checking - world generation, sprint routes, drop points, the upgrade maths -
+// are pure functions, but they sit in files that also build meshes, and a file has to import
+// before any of it can be called. This is the smallest fake that lets those imports succeed.
+//
+// It is deliberately DUMB. It draws nothing and asserts nothing; anything a check asks of it
+// gets a shape-correct answer and no behaviour. A stub that starts imitating three.js is a second
+// renderer to keep in step with the first, and the checks it passes stop meaning anything.
+class Col {
+  constructor(c) { this.v = c }
+  clone() { return new Col(this.v) }
+  copy(o) { this.v = o.v; return this }
+  setHex(h) { this.v = h; return this }
+  set(c) { this.v = c; return this }
+}
+class Vec {
+  constructor() { this.x = this.y = this.z = 0 }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this }
+  copy(o) { return this.set(o.x, o.y, o.z) }
+}
+class Obj3 {
+  constructor() {
+    this.children = []; this.position = new Vec(); this.rotation = new Vec()
+    this.scale = new Vec().set(1, 1, 1); this.userData = {}; this.visible = true
+  }
+  add(...o) { this.children.push(...o); return this }
+  remove(o) { const i = this.children.indexOf(o); if (i >= 0) this.children.splice(i, 1); return this }
+  traverse(f) { f(this); for (const c of this.children) c.traverse && c.traverse(f) }
+}
+class Mesh extends Obj3 {
+  constructor(geo, mat) { super(); this.geometry = geo; this.material = mat }
+}
+// CLASSES, NOT FACTORIES. The game writes `new T.BoxGeometry(...)`, and an arrow function is not
+// a constructor - the first run of these checks died on exactly that.
+class Geo { dispose() {} }
+class Mat {
+  constructor(o = {}) { Object.assign(this, o); this.color = new Col(o.color ?? 0xffffff) }
+  dispose() {}
+}
+
+export const THREE = {
+  Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
+  BoxGeometry: Geo, PlaneGeometry: Geo, BufferGeometry: Geo, SphereGeometry: Geo,
+  CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
+  MeshBasicMaterial: Mat, MeshLambertMaterial: Mat, MeshStandardMaterial: Mat,
+  MeshPhongMaterial: Mat, LineBasicMaterial: Mat, SpriteMaterial: Mat,
+  Sprite: Mesh, Line: Mesh, LineSegments: Mesh, Points: Mesh, PointsMaterial: Mat,
+  Color: Col, Vector3: Vec, Vector2: Vec,
+  Texture: class { constructor() { this.needsUpdate = false } },
+  CanvasTexture: class { constructor() { this.needsUpdate = false; this.wrapS = this.wrapT = 0 } },
+  NearestFilter: 1003, RepeatWrapping: 1000, ClampToEdgeWrapping: 1001,
+  DoubleSide: 2, FrontSide: 0, BackSide: 1,
+  AmbientLight: Obj3, DirectionalLight: Obj3, HemisphereLight: Obj3, PointLight: Obj3,
+  Fog: class { constructor(c, n, f) { this.color = new Col(c); this.near = n; this.far = f } },
+  FogExp2: class { constructor(c, d) { this.color = new Col(c); this.density = d } },
+  OrthographicCamera: Obj3, PerspectiveCamera: Obj3,
+  WebGLRenderer: class { constructor() { this.domElement = {} } setSize() {} render() {} setPixelRatio() {} },
+  InstancedMesh: Mesh, Matrix4: class { makeRotationY() { return this } setPosition() { return this } },
+}
+
+// the few DOM calls these modules make, all of them inside functions rather than at import
+const ctx2d = new Proxy({}, { get: (_, k) => (k === 'canvas' ? fakeCanvas : () => ({ data: [] })) })
+const fakeCanvas = { width: 1, height: 1, getContext: () => ctx2d, style: {} }
+
+export function installBrowser() {
+  globalThis.window = globalThis.window || {}
+  globalThis.window.THREE = THREE
+  globalThis.THREE = THREE
+  globalThis.document = globalThis.document || {
+    createElement: () => ({ ...fakeCanvas, getContext: () => ctx2d, classList: { add() {}, remove() {}, toggle() {} }, append() {}, appendChild() {} }),
+    body: { appendChild() {}, append() {}, classList: { add() {}, remove() {}, toggle() {} } },
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+  }
+  globalThis.addEventListener = globalThis.addEventListener || (() => {})
+  globalThis.matchMedia = globalThis.matchMedia || (() => ({ matches: false }))
+  globalThis.localStorage = globalThis.localStorage || {
+    getItem: () => null, setItem() {}, removeItem() {},
+  }
+}
