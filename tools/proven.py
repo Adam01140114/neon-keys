@@ -7,7 +7,9 @@ import subprocess, re, os, sys
 # Takes a few minutes: it runs the whole suite once per mutation.
 os.chdir('/Users/platnm/Documents/NeonKeys')
 src = open('tools/sweep.py').read()
-MUT = eval('[' + re.search(r'MUT = \[(.*?)\n\]', src, re.S).group(1) + ']')
+# the closing bracket goes on its OWN line: the captured text can end with a comment, and a `]`
+# tacked onto the end of that line is commented out - which reads as "'[' was never closed".
+MUT = eval('[' + re.search(r'MUT = \[(.*?)\n\]', src, re.S).group(1) + '\n]')
 names = re.findall(r"check\('([^']+)'", open('tools/check.mjs').read())
 tripped = {n: [] for n in names}
 for mut in MUT:
