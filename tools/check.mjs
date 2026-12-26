@@ -2961,6 +2961,49 @@ check('every car on the road has headlights at night', () => {
   return `${beams.length} beams up at dusk and out by day, traffic wired in`
 })
 
+// THE PHONE'S CONTROLS, WHICH NOTHING HAS EVER CHECKED. The coach has said "A THUMB ON EACH SIDE
+// STEERS" since early on, and no test had pressed one. Six attempts to verify it in a browser all
+// failed - and failed differently each time: at 812 px wide there is no touch emulation, so the
+// events hit a hidden element; then I was on foot; then busted, for stealing the car I was
+// testing in; then in the sea; then the menu was open and the clock stopped. The last run said
+// touch steering does not turn the car, and I nearly wrote that down - the control in the same
+// run said the KEYBOARD does not turn it either, which it plainly does.
+//
+// The rule was four lines inside readInput(), which reads the live keyboard and the live touch
+// state and so cannot be called from here at all. Out in car.js it answers in a millisecond.
+check('a thumb on each side drives the phone', () => {
+  const none = { gas: 0, brake: 0, steer: 0 }
+  const T = car.thumbDrive
+  // one thumb steers its own way, and the throttle holds itself
+  eq(T(none, { l: true, r: false }).steer, -1, 'the left thumb does not steer left')
+  eq(T(none, { l: false, r: true }).steer, 1, 'the right thumb does not steer right')
+  eq(T(none, { l: true, r: false }).gas, 1, 'a thumb down does not drive forward')
+  eq(T(none, { l: false, r: true }).gas, 1, 'a thumb down does not drive forward')
+  // both together brake, and do NOT also drive
+  const both = T(none, { l: true, r: true })
+  eq(both.brake, 1, 'both thumbs do not brake, which is what the on-screen hint promises')
+  eq(both.gas, 0, 'both thumbs brake and accelerate at once')
+  eq(both.steer, 0, 'braking with both thumbs also steers')
+  // no thumbs: still rolling, still straight - there is no pedal on a phone
+  eq(T(none, { l: false, r: false }).steer, 0, 'the car steers with nothing held')
+  eq(T(none, { l: false, r: false }).gas, 1, 'the throttle does not hold itself')
+  // it ADDS to the steering already there rather than replacing it
+  eq(T({ ...none, steer: 1 }, { l: true, r: false }).steer, 0,
+     'the thumb throws away the steering it was handed instead of adding to it')
+  // and it must not quietly edit the object it was given
+  const given = { gas: 0, brake: 0, steer: 0 }
+  T(given, { l: true, r: true })
+  eq(given.brake, 0, 'thumbDrive mutates the input it was handed')
+  // AND main.js MUST ASK, not spell it out again beside it. Putting the four lines back where
+  // they were SURVIVED every assertion above - identical behaviour, and the rule is back behind
+  // a door no check can open. Exactly what DAMAGE.wreck did. The same guard, for the same reason.
+  const main = codeOf('main.js')
+  ok(/thumbDrive\(/.test(main), 'main.js no longer asks thumbDrive how the phone drives')
+  ok(!/TC\.l && TC\.r/.test(main),
+     'main.js works the phone scheme out for itself again, where no check can reach it')
+  return 'left -1, right +1, both brake, throttle holds itself'
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

@@ -171,6 +171,19 @@ export function hurt(c, closing) {
 // It is read here now, where a check can ask about it.
 export const wrecked = c => (c.hp ?? 100) <= DAMAGE.wreck
 
+// THE PHONE SCHEME, out where it can be asked questions. It lived inline in main.js's readInput,
+// which reads the live keyboard and the live touch state and so cannot be called from a check at
+// all - the third rule in this project to hide there, after WANTED.heatPerHit and DAMAGE.wreck.
+// Six attempts to verify it through a browser were beaten by game state: on foot, busted, in the
+// sea, menu open, frozen. The logic is four lines; it does not need a browser, it needs a door.
+//
+// A thumb on one half steers that way. Both halves together brake. The throttle holds itself,
+// because a phone in one hand has no room for a pedal.
+export function thumbDrive(input, { l, r }) {
+  if (l && r) return { ...input, brake: 1, gas: 0 }
+  return { ...input, steer: input.steer + (r ? 1 : 0) - (l ? 1 : 0), gas: 1 }
+}
+
 // What a damaged car looks like. The paint goes down toward soot rather than to a different hue -
 // a car that turns a NEW colour as it is damaged reads as a different car, which is the thing to
 // avoid. Applied to the body only, so the glass and the lights stay themselves.

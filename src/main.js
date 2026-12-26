@@ -16,7 +16,7 @@ import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights } from './props.js'
-import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
+import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
@@ -342,9 +342,7 @@ function readInput() {
   // reverse, and the throttle holds itself - so two thumbs are the whole vehicle and there is no
   // pedal to find. On foot the same two halves turn you, and the throttle still carries you
   // forward, because a twin stick needs more screen than a phone in one hand has.
-  if (TC.l && TC.r) { i.brake = 1; i.gas = 0 }
-  else { i.steer += Number(TC.r) - Number(TC.l); i.gas = 1 }
-  return i
+  return thumbDrive(i, TC)
 }
 
 // ------------------------------------------------------------------------------------- the loop

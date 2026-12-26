@@ -186,6 +186,9 @@ MUT = [
  ('the minimap is pushed off the left edge', 'src/hud.js', 'const R = 31, cx = R + 8', 'const R = 31, cx = R - 20'),
  ('the traffic drives in the dark again', 'src/main.js', 'for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }', 'for (const c of traffic) { c.beam = null }'),
  ('only the first headlight comes on', 'src/props.js', 'for (const b of beams) if (b) b.opacity = dusk * .32', 'if (beams[0]) beams[0].opacity = dusk * .32'),
+ ('the thumbs steer the wrong way', 'src/car.js', 'steer: input.steer + (r ? 1 : 0) - (l ? 1 : 0)', 'steer: input.steer + (l ? 1 : 0) - (r ? 1 : 0)'),
+ ('both thumbs accelerate instead of braking', 'src/car.js', 'if (l && r) return { ...input, brake: 1, gas: 0 }', 'if (l && r) return { ...input, brake: 0, gas: 1 }'),
+ ('the frame loop spells the phone scheme out again', 'src/main.js', '  return thumbDrive(i, TC)', '  if (TC.l && TC.r) { i.brake = 1; i.gas = 0 }\n  else { i.steer += Number(TC.r) - Number(TC.l); i.gas = 1 }\n  return i'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
