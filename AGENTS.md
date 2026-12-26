@@ -74,6 +74,12 @@ load and dump, and say that you did. Also: `put` moves the player's CAR, so it
 takes your car with you and `act()` just puts you back in it - move `foot`
 instead; and teleporting 300 m recycles the traffic car you were aiming at.
 
+**`python3 tools/claims.py` reads commit messages against their diffs** - a
+message that says the game changed with no `src/` in the diff, or that says it
+wrote something down with no `.md`. Over 100 commits it found one real case and
+two false alarms, which is about what a prose-matching tool is worth: run it,
+read the three lines, do not automate on it.
+
 **An edit that does not assert can do nothing and say nothing.** Two notes in
 this file were lost that way - a `replace` whose anchor had changed, wrapped in
 `if old in s else s`, committed with a message describing what it had not
