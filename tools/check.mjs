@@ -2398,11 +2398,16 @@ check('the colour names are written out once', () => {
   // This is the road-test rule applied to a list instead of a function: there is one table.
   const names = jobs.PAINT_NAME
   ok(names.length >= 8, `only ${names.length} colour names`)
-  const needle = names.slice(0, 3).map(n => `'${n}'`).join(', ')
+  // WITH THE WHITESPACE TAKEN OUT, because a copy is a copy however it is spaced. The first
+  // version built its needle as "'RED', 'ORANGE', 'YELLOW'" and went looking for exactly that,
+  // so a paste written without the spaces after the commas walked straight past it - the check
+  // caught the copy I happened to make by hand and not the one the sweep made.
+  const flat = t => t.replace(/\s+/g, '')
+  const needle = flat(names.slice(0, 3).map(n => `'${n}'`).join(','))
   const copies = []
   for (const f of readdirSync(new URL('../src/', import.meta.url))) {
     if (!f.endsWith('.js')) continue
-    const text = codeOf(f)
+    const text = flat(codeOf(f))
     let at = -1, n = 0
     while ((at = text.indexOf(needle, at + 1)) !== -1) n++
     if (n) copies.push(`${f} x${n}`)
