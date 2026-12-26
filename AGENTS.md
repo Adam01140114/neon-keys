@@ -82,6 +82,26 @@ delivering paid "DELIVERED +$480 CLEAN", and a six gate sprint paid "SPRINT
 DONE +$1,320" with every gate at a real junction. Watchdog clean over 888
 frames.
 
+**You can measure the reference instead of remembering it.** The brief was the
+video's art style and for ten steps nobody compared the two - I matched the
+game against my memory of a video I had watched once. YouTube's frames draw to
+a 2D canvas untainted, so the reference's palette can be read as NUMBERS: seek,
+pause, drawImage, getImageData, bucket by colour, average each bucket. Do the
+same to this game by grabbing the WebGL canvas inside a requestAnimationFrame
+(drawImage works there even without preserveDrawingBuffer) and the two palettes
+sit side by side. Warmth, red minus blue, on the three surfaces that cover most
+of the screen, found every mismatch in one pass. Separate his gameplay from the
+real GTA 6 footage and the talking head by fingerprinting his own road and
+grass colours - most frames of that video are not his game.
+
+**If the number does not move when you change the thing you think it measures,
+you are measuring something else.** I was sure the cold colour was the building
+walls, warmed every district's stucco, watched the buildings visibly change -
+and the measured bucket moved by zero. It was the pavement: 480 slabs, seventy
+thousand square units, the biggest surface in the town after the road, and not
+a thing I had thought about once. Ask the scene which material is nearest the
+colour, weighted by area; do not reason about which it must be.
+
 **`git reset --hard HEAD~1` takes your uncommitted work with it.** Obvious
 written down, and I did it anyway: made a throwaway commit to prove a rule
 fires, undid it with reset --hard, and lost the two edits to claims.py sitting

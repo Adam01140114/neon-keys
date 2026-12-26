@@ -3277,6 +3277,42 @@ check('no material is given a property it ignores', () => {
 // mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
 // `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
 // code against an impossible input is not a gap, and a check for it would assert nothing.
+check('the island is lit warm by day, the way the reference is', () => {
+  // MEASURED, NOT CHOSEN. The brief was the reference video's art style, and for ten steps nobody
+  // had compared the two. Reading his frames off a canvas and this game's the same way gave three
+  // numbers - warmth, red minus blue, on the three surfaces that cover most of the screen:
+  //
+  //            his    ours before    ours now
+  //   road      +1          -21          +4
+  //   grass    +47           -3         +47
+  //   pavement +44          -35         +44
+  //
+  // Every one was cool. The causes were a blue noon ambient that outweighed the sun .85 to .58,
+  // a grass constant with no yellow in it, and a blue-grey pavement laid along every street.
+  //
+  // This guards the inputs, not the pixels - a check that needs a GPU is a check that does not
+  // run. If any of these drifts cold again the island goes back to looking like a different game.
+  const warmth = h => { const n = parseInt(h.replace('#', ''), 16)
+    return ((n >> 16) & 255) - (n & 255) }
+  for (const hour of [7, 12, 17]) {
+    const a = skyMod.skyAt(hour).ambCol
+    const hex = '#' + a.toString(16).padStart(6, '0')
+    ok(warmth(hex) > -10, `the ${hour}:00 ambient is ${hex}, warmth ${warmth(hex)} - daylight has gone blue again, `
+       + 'and a blue fill at this strength turns cream stucco blue-grey')
+  }
+  // Night keeps its blue on purpose. If THAT ever goes warm the nights stop reading as night.
+  ok(warmth('#' + skyMod.skyAt(0).ambCol.toString(16).padStart(6, '0')) < 0, 'midnight has gone warm')
+  const grass = pixels.PAL.grass.map(warmth)
+  ok(Math.min(...grass) > 15, `the grass is down to warmth ${Math.min(...grass)} - his is a sunlit yellow-green, `
+     + 'not a forest green')
+  const pave = (codeOf('world.js').match(/box\(w, \.3, d, '(#[0-9a-f]{6})'\)/) || [])[1]
+  ok(pave && warmth(pave) > -5, `the pavement is ${pave} - it is the biggest surface after the road, `
+     + 'so it sets the temperature of the whole town')
+  const noonHex = '#' + skyMod.skyAt(12).ambCol.toString(16).padStart(6, '0')
+  return `noon fill ${noonHex} (${warmth(noonHex) >= 0 ? '+' : ''}${warmth(noonHex)}), `
+    + `grass +${Math.min(...grass)}, pavement ${pave} (${warmth(pave) >= 0 ? '+' : ''}${warmth(pave)}), midnight still blue`
+})
+
 check('the sky moves through the day, not just the lights', () => {
   const hours = [0, 3, 6, 9, 12, 15, 18, 21]
   const at = hours.map(h => skyMod.skyAt(h))
