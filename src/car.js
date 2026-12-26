@@ -165,6 +165,12 @@ export function hurt(c, closing) {
   return d
 }
 
+// IS THIS CAR FINISHED? DAMAGE.wreck sat in the object below for the whole project and no line of
+// code ever read it - the frame loop asked `me.hp <= 0` directly, so the constant that names the
+// threshold governed nothing and moving it to 25 changed nothing. Same shape as WANTED.heatPerHit.
+// It is read here now, where a check can ask about it.
+export const wrecked = c => (c.hp ?? 100) <= DAMAGE.wreck
+
 // What a damaged car looks like. The paint goes down toward soot rather than to a different hue -
 // a car that turns a NEW colour as it is damaged reads as a different car, which is the thing to
 // avoid. Applied to the body only, so the glass and the lights stay themselves.

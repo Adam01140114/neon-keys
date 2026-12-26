@@ -2647,6 +2647,36 @@ check('the police can actually catch you', () => {
   return `busted after ${caught.bustedAt.toFixed(0)} s in the open, closest ${caught.closest.toFixed(1)} m`
 })
 
+// A wreck is one of the two ways this game tells you no, and DAMAGE.wreck - the constant that
+// names the threshold - was read by nothing at all. The frame loop asked `me.hp <= 0` itself, so
+// the number in the tuning object was decoration: set it to 25 and cars still died at 0. That is
+// the second constant to do this, after WANTED.heatPerHit, and both were inline in main.js's frame
+// loop where no check could reach them. The lesson has outgrown the anecdote: a threshold that
+// lives in a tuning object and is spelled out again at the point of use is not a threshold.
+check('a car is wrecked at the threshold the tuning names', () => {
+  const at = hp => ({ hp, body: 'hatch' })
+  // the function has to actually read the constant, which is what the old code did not do
+  const t = car.DAMAGE.wreck
+  ok(car.wrecked(at(t)), `a car at the wreck threshold (${t}) was not wrecked`)
+  ok(!car.wrecked(at(t + 1)), `a car one point above the threshold (${t + 1}) counted as wrecked`)
+  ok(car.wrecked(at(t - 1)) || t === 0, 'a car below the threshold was not wrecked')
+  // a fresh car is never wrecked, whatever the threshold is, or the game ends on the title screen
+  ok(!car.wrecked({ body: 'hatch' }), 'a car with no hp set at all counted as wrecked')
+  ok(!car.wrecked(at(100)), 'a car at full health counted as wrecked')
+  // THE CONSTANT MUST BE READ, not merely agreed with. The first mutation tried here - putting the
+  // literal 0 back in place of DAMAGE.wreck - SURVIVED every assertion above, because the constant
+  // happens to BE 0, so the two behave identically until somebody changes it. That is the bug
+  // itself, dressed as a pass: this check would have waved the regression straight back through.
+  ok(/<=\s*DAMAGE\.wreck/.test(codeOf('car.js')),
+     'car.js no longer reads DAMAGE.wreck, so the threshold is decoration again')
+  // and the frame loop must ASK, rather than spell the comparison out again
+  const main = codeOf('main.js')
+  ok(/wrecked\(/.test(main), 'main.js stopped asking wrecked() whether the car is finished')
+  ok(!/hp\s*<=\s*0/.test(main),
+     'main.js compares hp to 0 itself again, which is how DAMAGE.wreck became decoration the first time')
+  return `wrecked at hp <= ${t}, and main.js asks rather than re-spells it`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)
