@@ -3004,6 +3004,42 @@ check('a thumb on each side drives the phone', () => {
   return 'left -1, right +1, both brake, throttle holds itself'
 })
 
+// THE WIRING BETWEEN THE SCREEN AND thumbDrive, which is the half a headless check cannot reach
+// and the half that was actually broken for seven attempts - not in the game, in my testing. The
+// handlers are on the two halves INSIDE #steer; I spent two ticks dispatching at #steer's parent
+// layer, which listens for nothing, and read the silence as five different bugs in turn.
+//
+// Verified by hand on a touch viewport afterwards: left half sets l alone, right sets r alone,
+// both set both, every release clears. This keeps the pieces that made that possible - rename
+// `.half`, drop a `data-side`, or stop binding pointerdown, and the phone goes dead with every
+// other check still green, because nothing else in this file knows the markup exists.
+check('the screen is wired to the thumbs', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const main = codeOf('main.js')
+  // the two halves, each declaring which side it is
+  for (const side of ['l', 'r'])
+    ok(new RegExp(`class="half"[^>]*data-side="${side}"`).test(html),
+       `index.html has no steering half for side "${side}", so that thumb reaches nothing`)
+  ok(/id="steer"/.test(html), 'the #steer layer is gone, so the halves are not on screen')
+  // and main.js binding to exactly those
+  ok(/querySelectorAll\('#steer \.half'\)/.test(main),
+     "main.js no longer finds the halves with '#steer .half' - the selector the handlers need")
+  // `/onpointerdown/` matched `onpointerdownDISABLED` and let the mutation through: a substring
+  // is not a binding. The assignment has to be the whole name.
+  ok(/\bh\.onpointerdown\s*=/.test(main), 'nothing binds pointerdown, so a thumb never registers')
+  // ...and it has to be the HALVES' release, not the pads'. The first version matched
+  // `onpointercancel` anywhere, found the pad buttons' binding on another line, and passed while
+  // the halves' release was disabled. The pads and the halves bind the same events; only the
+  // handle tells them apart.
+  ok(/\bh\.onpointerup\s*=/.test(main),
+     'nothing releases a steering half, so a thumb stays held for the rest of the drive')
+  ok(/dataset\.side/.test(main), 'the handler stopped reading data-side, so both halves are the same half')
+  // the flags it sets are the ones thumbDrive reads
+  ok(/TC\.l = /.test(main) && /TC\.r = /.test(main), 'the halves no longer set TC.l and TC.r')
+  ok(/thumbDrive\(i, TC\)/.test(main), 'the flags the halves set are not the ones handed to thumbDrive')
+  return 'two halves, bound by pointerdown, setting the flags thumbDrive reads'
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

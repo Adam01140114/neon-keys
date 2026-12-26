@@ -189,6 +189,9 @@ MUT = [
  ('the thumbs steer the wrong way', 'src/car.js', 'steer: input.steer + (r ? 1 : 0) - (l ? 1 : 0)', 'steer: input.steer + (l ? 1 : 0) - (r ? 1 : 0)'),
  ('both thumbs accelerate instead of braking', 'src/car.js', 'if (l && r) return { ...input, brake: 1, gas: 0 }', 'if (l && r) return { ...input, brake: 0, gas: 1 }'),
  ('the frame loop spells the phone scheme out again', 'src/main.js', '  return thumbDrive(i, TC)', '  if (TC.l && TC.r) { i.brake = 1; i.gas = 0 }\n  else { i.steer += Number(TC.r) - Number(TC.l); i.gas = 1 }\n  return i'),
+ ('a steering half loses its side', 'index.html', '<div class="half" data-side="r"></div>', '<div class="half"></div>'),
+ ('nothing binds the thumbs any more', 'src/main.js', '    h.onpointerdown = e => {', '    h.onpointerdownDISABLED = e => {'),
+ ('a held thumb is never released', 'src/main.js', 'h.onpointerup = h.onpointercancel', 'h.onpointerupX = h.onpointercancelX'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
