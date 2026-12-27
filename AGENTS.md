@@ -202,6 +202,17 @@ and `tools/hooks/pre-commit` refuses while that file exists. Install it in a
 fresh clone with `cp tools/hooks/pre-commit .git/hooks/` - hooks are not
 version-controlled, so a clone without that step has no guard.
 
+**A COPY INSIDE A CHECK IS WORSE THAN A COPY IN THE GAME.** The pavement check
+had `PAVE_Y = 0.15` written out - a copy of the slab's position in world.js.
+Thicken the kerb and the check measures against the old height while reporting
+that everything clears it: a guard that has quietly stopped guarding and still
+says OK. Read the value out of the source instead.
+
+That one line carried the SAME bug twice over, because .15 is the pavement's
+centre and its surface is .30 - the centre-versus-top confusion that buried the
+shadows, repeated inside the check written to catch it. The threshold was half
+what it should have been, so a shadow sitting INSIDE the kerb passed.
+
 **TWO NUMBERS IN TWO FILES THAT MUST AGREE IS WHAT A CHECK IS FOR.** Twice in
 one pass. The sun: view.js places the directional light, props.js says which
 way shadows run, and the z disagreed - every shadow in the game lay on the LIT
