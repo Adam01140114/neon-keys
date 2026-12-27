@@ -634,7 +634,26 @@ check('every line the game can say fits on the screen', () => {
   const long = missions.MISSIONS[0].brief
   ok(hud.textWidth(long, 1) <= view.WIDTH - 12,
      'the longest mission line does not fit even at scale 1 - it has to be rewritten')
-  return `${lines.length} spoken lines, all of them on screen`
+  // AND THE MISSION MARKER IS ON THE MAP. missionMark was worked out every frame and never
+  // drawn: you were told to ram the ice cream truck with nothing to say which white van it was,
+  // and to collect the sugar at the trailer park with nothing to say where that is.
+  const hudObj2 = hud.makeHud()
+  const drawWith = mark => {
+    stub.forgetFills()
+    hud.drawHud(hudObj2, {
+      x: 0, z: 0, money: 0, wanted: 0, cool: 0, t: 1, speed: 0, say: null, sayLeft: 0,
+      order: null, orderHot: false, sprint: null, records: {}, peak: 0, clock: null,
+      coach: null, hour: 12, touch: false, place: 'OLD TOWN', heading: 0,
+      districts: world.DISTRICTS, missionMark: mark,
+    })
+    return stub.drawnFills().filter(f => f.c === '#ffc94a').length
+  }
+  eq(drawWith(null), 0, 'something amber is drawn on the map with no mission running')
+  ok(drawWith({ x: 40, z: 40 }) > 0, 'a mission objective draws nothing on the minimap')
+  // and one off the edge of the map still points the way rather than vanishing
+  ok(drawWith({ x: 4000, z: 4000 }) > 0, 'an objective off the edge of the map is not shown at all')
+
+  return `${lines.length} spoken lines on screen, and the objective on the map`
 })
 
 check('a car smokes, then burns, then goes up - and takes its neighbours with it', () => {

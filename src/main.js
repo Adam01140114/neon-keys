@@ -947,7 +947,7 @@ function frame(raw) {
     missionHint: G.missionHint, atGiver: G.atGiver, giverPrompt: G.giverPrompt,
     wheel: G.wheel, wheelPick: G.wheelPick, weapon: G.weapon || DEFAULT_WEAPON,
     onFoot: G.onFoot, aimSx: G.aimSx, aimSy: G.aimSy,
-    hitMark: G.hitMark,
+    hitMark: G.hitMark, missionMark: G.missionMark,
     // `cool` is how long you have been out of sight, and the stars blink off it. It was never
     // passed, so the blinking shipped two hours ago and has never once been seen by anybody.
     cool: G.cool, districts: DISTRICTS })

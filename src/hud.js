@@ -320,6 +320,22 @@ export function drawHud(hud, g) {
     else x.fillRect(px - 1, py - 1, 3, 3)
   }
 
+  // AND THE MISSION, in amber, the same colour as Brian's post. It was being WORKED OUT every
+  // frame and never drawn: you were told to ram the ice cream truck with nothing to say which
+  // white van it was or which way it had gone, and told to collect the sugar at the trailer park
+  // with nothing to say where the trailer park is. The delivery job has had a dot since it was
+  // written; the missions were given the same field and nobody connected it to the map.
+  if (g.missionMark) {
+    const mi = (g.missionMark.x - g.x) / span * S, mj = (g.missionMark.z - g.z) / span * S
+    const mk = Math.min(1, (HW - 4) / Math.max(1e-6, Math.abs(mi)), (HH - 4) / Math.max(1e-6, Math.abs(mj)))
+    const mx = Math.round(cx + mi * mk), my = Math.round(cy + mj * mk)
+    x.fillStyle = '#ffc94a'
+    x.fillRect(mx - 2, my - 2, 5, 5)
+    // hollow while it is off the edge of the map, solid once it is really there, so "that way"
+    // and "here" do not look the same
+    if (mk < 1) { x.fillStyle = '#0d1422'; x.fillRect(mx - 1, my - 1, 3, 3) }
+  }
+
   // THE POLICE, as red dots. A chase in which you cannot tell whether they are behind you or
   // across the block is a chase you survive by luck. The minimap already knows where the streets
   // are; this is the one other thing worth putting on it, and only the one - a map that shows

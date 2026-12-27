@@ -184,6 +184,8 @@ MUT = [
  ('the game never asks what is under the plane', 'src/main.js', "    const wet = surfaceAt(plane.x, plane.z) === 'water'", '    const wet = false'),
  ('the sugar drop is aimed at a lawn in town', 'src/missions.js', 'const BEACH = { x: 0, z: -285 }', 'const BEACH = { x: -26, z: -40 }'),
  ('the falling load is never drawn', 'src/main.js', '  stepPack(packMesh, G.mission && G.mission.pkg)', '  stepPack(packMesh, null)'),
+ ('the mission objective is not on the map', 'src/hud.js', '  if (g.missionMark) {', '  if (false) {'),
+ ('the HUD is never handed the mission marker', 'src/main.js', '    hitMark: G.hitMark, missionMark: G.missionMark,', '    hitMark: G.hitMark,'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
