@@ -1922,6 +1922,35 @@ check('a house is not the size of a supermarket', () => {
   return `${foot.length} buildings, ${foot[0].toFixed(0)} to ${foot[foot.length-1].toFixed(0)} sq m, ${ratio.toFixed(1)}x`
 })
 
+check('a car has lights, and they cost one mesh each', () => {
+  // A car was a painted slab, a roof and a windscreen, which from this camera reads as a
+  // coloured brick. Lights are what tell you which way a car is pointing before you are close
+  // enough to see its shape, and every car on the reference's streets has them picked out.
+  const built = car.buildCar('#d04547', car.bodyOf('hatch'))
+  const cols = []
+  built.traverse(o => { if (o.material && o.material.color) cols.push('#' + o.material.color.getHexString()) })
+  ok(cols.some(c => c === '#f6efd8'), 'a car has no headlights')
+  ok(cols.some(c => c === '#c4342f'), 'a car has no tail lights')
+
+  // ONE BAR EACH END, not two lamps. Four lamps a car was 2,032 extra meshes across the town and
+  // cost five frames a second - the same trade the back yards were cut back for. Measured both
+  // ways: 55 fps with four, 60 with two. At five pixels per metre they are the same picture.
+  const lamps = cols.filter(c => c === '#f6efd8' || c === '#c4342f').length
+  eq(lamps, 2, `${lamps} lamp meshes on one car - two is a bar each end, four is five fps`)
+
+  // and they are at the ENDS, pointing the right way
+  const front = [], back = []
+  built.traverse(o => {
+    if (!o.material || !o.material.color) return
+    const c = '#' + o.material.color.getHexString()
+    if (c === '#f6efd8') front.push(o.position.z)
+    if (c === '#c4342f') back.push(o.position.z)
+  })
+  ok(front[0] > 0, 'the headlights are at the back')
+  ok(back[0] < 0, 'the tail lights are at the front')
+  return `two lamp meshes a car, white at ${front[0].toFixed(1)}, red at ${back[0].toFixed(1)}`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

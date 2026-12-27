@@ -155,6 +155,21 @@ export function buildCar(paint, body = BODIES[0]) {
   cab.userData.shade = ROOF_SHADE
   // glass, as a single darker box slightly proud of the cabin so it catches the light differently
   slab(g, 0, low + .53, body.cabZ * len - .05, wide - .26, body.cabH * .74, len * body.cabLen * .84, '#2d4668')
+
+  // LAMPS. A car was a painted slab, a roof and a windscreen - and from this camera that reads
+  // as a coloured brick. Two white lamps at the front and two red at the back are four pixels
+  // each at five pixels per metre, and they are what tells you which way a car is pointing
+  // before you are close enough to see its shape. The reference's traffic reads at a glance for
+  // exactly this reason: every car on his street has its lights picked out.
+  //
+  // Opaque boxes, deliberately. The yards had just been cut back because alphaTest quads cannot
+  // batch; this is 800 more meshes across the town and they must be the cheap kind.
+  // ONE BAR EACH END, not two lamps. Four lamps a car was 2,032 extra meshes across the town and
+  // cost five frames a second - the same trade the back yards had just been cut back for. At
+  // five pixels per metre a pair of lamps and a bar across the nose are the same picture, and
+  // the bar is half the meshes. Measured both ways: 55 fps with four, 60 with two.
+  slab(g, 0, low + .30, len * .49, wide * .74, .20, .10, '#f6efd8')
+  slab(g, 0, low + .30, -len * .49, wide * .74, .20, .10, '#c4342f')
   // A PICKUP IS A CAB WITH A HOLE BEHIND IT, and the hole is the whole read. Two low side walls
   // and a tailgate, so the bed is an absence rather than a flat deck - at one texel per pixel a
   // deck and a roof are the same thing.

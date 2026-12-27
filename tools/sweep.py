@@ -219,6 +219,8 @@ MUT = [
  ('parked cars stand on the grass verge', 'src/life.js', '    scene.add(drive)', '    void drive'),
  ('the back yards are bare lawn', 'src/props.js', '  const many = YARD.least + (n0 >>> 5) % (YARD.most - YARD.least + 1)', '  const many = 0'),
  ('the yards fill with alphaTest quads', 'src/props.js', '    const g = what < YARD.treeIn ? tree(n) : hedge(n, 2 + (n >>> 23) % 3)', '    const g = tree(n)'),
+ ('cars have no lights', 'src/car.js', "  slab(g, 0, low + .30, len * .49, wide * .74, .20, .10, '#f6efd8')", '  void 0'),
+ ('every car carries four lamp meshes again', 'src/car.js', "  slab(g, 0, low + .30, -len * .49, wide * .74, .20, .10, '#c4342f')", "  slab(g, -wide*.3, low + .30, -len * .49, wide * .3, .20, .10, '#c4342f')\n  slab(g, wide*.3, low + .30, -len * .49, wide * .3, .20, .10, '#c4342f')"),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
