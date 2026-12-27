@@ -1045,6 +1045,22 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   }
   eq(used.size, 3, `the outfits only use ${used.size} of the three bodies`)
 
+  // AND A BUILT PERSON REALLY WEARS THE BODY THEIR OUTFIT NAMES. Checking that three shapes
+  // exist and that the outfits mention all three says nothing about what buildPerson does with
+  // them: the mutation that made every person SHAPES[0] passed all of that happily. Build one of
+  // each and measure.
+  const widthOf = shape => {
+    const i = Array.from({ length: peopleMod.PEOPLE }, (_, k) => k)
+      .find(k => peopleMod.outfitFor(k).shape === shape)
+    const g = peopleMod.buildPerson(i)
+    return peopleMod.partOf(g, 'shirt').geometry.parameters.width
+  }
+  const w = { guy: widthOf('guy'), woman: widthOf('woman'), big: widthOf('big') }
+  eq(new Set(Object.values(w)).size, 3,
+     `the three bodies build to widths ${JSON.stringify(w)} - they are the same person`)
+  ok(w.big > w.guy && w.guy > w.woman,
+     `the bigger person is not the widest: ${JSON.stringify(w)}`)
+
   // A TANK TOP IS ARMS PAINTED SKIN COLOUR - his example, kept literally. There is no vest flag:
   // an outfit that leaves the shirt out gets skin, and that is the whole mechanism.
   ok(!/tank|vestFlag|isVest/i.test(codeOf('people.js').replace(/\/\/.*$/gm, '')),
