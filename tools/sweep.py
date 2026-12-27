@@ -200,7 +200,7 @@ MUT = [
  ('the harbour is built inland', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 300, z: 0, run: 110, shops: 5 }'),
  ('the harbour has one shop, not a row', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 1 }'),
  ('nobody ever crosses the road', 'src/life.js', 'export const CROSS = { span: 13, chance: 11, give: 26 }', 'export const CROSS = { span: 13, chance: 0, give: 26 }'),
- ('a crossing never ends', 'src/life.js', "      if (Math.hypot(w.x - w.cross?.x ?? 0, w.z - (w.cross?.z ?? 0)) > CROSS.give) w.cross = null", '      void CROSS.give'),
+ ('a crossing never ends', 'src/life.js', '      else if (w.cross.went > CROSS.give) w.cross = null', '      else if (false) w.cross = null'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

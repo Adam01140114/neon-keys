@@ -481,8 +481,19 @@ export function stepWalkers(ws, player, dt, t, cars) {
     // are in the road - correctly, and briefly.
     if (w.cross) {
       w.x = nx; w.z = nz
-      if (!onRoad(w.x, w.z) && Math.hypot(w.x - w.cross.x, w.z - w.cross.z) > CROSS.span * .5) w.cross = null
-      if (Math.hypot(w.x - w.cross?.x ?? 0, w.z - (w.cross?.z ?? 0)) > CROSS.give) w.cross = null
+      w.cross.went += w.v * dt
+      // reached the far pavement: done
+      if (!onRoad(w.x, w.z) && w.cross.went > CROSS.span * .5) w.cross = null
+      // OR WALKED FAR ENOUGH THAT THIS IS NOT A CROSSING ANY MORE. A walker that sets off along
+      // a road rather than across it never leaves the tarmac, so the first test never fires and
+      // they walk the carriageway until they die. A budget in metres ends it whatever the
+      // geometry does.
+      //
+      // This was written as a second distance test from the starting point, which did nothing
+      // at all: `w.x - w.cross?.x ?? 0` parses as `(w.x - undefined) ?? 0`, which is NaN, and
+      // NaN is never greater than anything. The mutation that deleted the line survived a sweep
+      // because the line had never run.
+      else if (w.cross.went > CROSS.give) w.cross = null
     } else if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3 || onRoad(nx, nz)) {
       const n2 = mix(Math.round(w.x), Math.round(w.z), w.id)
       // the far pavement, straight ahead across the road
@@ -490,7 +501,7 @@ export function stepWalkers(ws, player, dt, t, cars) {
       const overZ = w.z + Math.cos(w.a) * CROSS.span
       if (n2 % 100 < CROSS.chance && !onRoad(overX, overZ) && surfaceAt(overX, overZ) !== 'water'
           && !(wallFn && wallFn(overX, overZ, .4))) {
-        w.cross = { x: w.x, z: w.z }        // where they stepped off, so the crossing can end
+        w.cross = { x: w.x, z: w.z, went: 0 }   // and how far they have come, so it can end
       } else {
         w.a += (n2 & 1 ? 1 : -1) * Math.PI / 2
       }
