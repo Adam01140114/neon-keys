@@ -387,3 +387,50 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
     addParked(x, z, rot, n)
   }
 }
+
+// THE HARBOUR, and the fish house. The video: "up at the top, a little downtown area, a small
+// harbor with a row of shops and the fish house and marina across the water."
+//
+// We had a district CALLED the marina and nothing in it that a marina has. This is a quay along
+// the eastern shore with a row of low shops facing the water, a fish house at the end of it with
+// its own pitched roof, and bollards and moored boats on the water beside it - the things that
+// make a waterfront read as a waterfront rather than as a street that happens to stop.
+export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }
+
+export function buildHarbour(scene) {
+  const g = new T.Group()
+  const put = (w, h2, d, x, y, z, c) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h2, d), solid(T, { color: c }))
+    m.position.set(x, y, z)
+    g.add(m)
+    return m
+  }
+  // THE QUAY: a stone lip along the water, raised a step above the ground
+  put(9, .7, HARBOUR.run, 11, .35, 0, '#b9b4a6')
+  // bollards along its edge, every eight metres
+  for (let z = -HARBOUR.run / 2 + 6; z < HARBOUR.run / 2; z += 8) put(.5, .9, .5, 14.4, .9, z, '#6f767f')
+
+  // A ROW OF SHOPS facing the water, each one a different front - the thing the video calls out
+  const fronts = ['#d8484a', '#e8973a', '#2f7fd8', '#4aa35c', '#a86fd0']
+  for (let i = 0; i < HARBOUR.shops; i++) {
+    const z = -HARBOUR.run / 2 + 14 + i * 18
+    put(10, 5.4, 12, -2, 2.7, z, '#cbc8c1')              // the shop
+    put(10.4, .5, 13, -2, 5.5, z, '#8d949c')             // its parapet
+    put(.3, 1.6, 9, 3.2, 1.9, z, '#2b4a66')              // glass on the water side
+    put(1.1, .2, 9.4, 3.9, 3.5, z, fronts[i % fronts.length])   // and an awning over it
+  }
+
+  // THE FISH HOUSE at the end: bigger, pitched roof, and a sign board on the front
+  const fx = -4, fz = HARBOUR.run / 2 + 6
+  put(16, 6.2, 14, fx, 3.1, fz, '#c9c6be')
+  for (let i = 0; i < 5; i++) {                           // a pitch, as stacked slabs
+    const t = i / 5
+    put(16 - t * 13, .7, 14 - t * 11, fx, 6.4 + i * .62, fz, '#51708f')
+  }
+  put(11, 1.5, .3, fx, 5.2, fz - 7.2, '#1d6f86')          // the sign board
+  put(9.4, .9, .34, fx, 5.2, fz - 7.35, '#e9ecf2')        // and its lettering block
+
+  g.position.set(HARBOUR.x, 0, HARBOUR.z)
+  scene.add(g)
+  return g
+}

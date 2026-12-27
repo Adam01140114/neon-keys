@@ -19,7 +19,7 @@ import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWan
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
-import { shadowMat, LAMP, applyLights } from './props.js'
+import { shadowMat, LAMP, applyLights, buildHarbour } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, SINK, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
 import { makeDrop, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
@@ -91,6 +91,7 @@ let inPlane = false
 let outline = null
 try { outline = makeOutline(T, WIDTH, HEIGHT) } catch (e) { outline = null }
 
+buildHarbour(scene)   // the quay, its row of shops and the fish house
 const packMesh = makePack(scene)
 const dropMark = makeDropMark(scene)
 const tracers = makeTracers(scene)

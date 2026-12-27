@@ -197,6 +197,8 @@ MUT = [
  ('a door opens the same distance whatever the car', 'src/crime.js', 'export const doorReach = key => bumpRadius(key) + DOOR_GAP', 'export const doorReach = key => 3.6'),
  ('the exotic is as common as anything else', 'src/car.js', "  { key: 'exotic', name: 'EXOTIC', common: 1,", "  { key: 'exotic', name: 'EXOTIC', common: 8,"),
  ('the rarest car may not exist at all this session', 'src/life.js', '    const body = i === WALKERS.rarest ? rarestBody() : bodyByWeight(mix(i, 17, 5))', '    const body = bodyByWeight(mix(i, 17, 5))'),
+ ('the harbour is built inland', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 300, z: 0, run: 110, shops: 5 }'),
+ ('the harbour has one shop, not a row', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 1 }'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

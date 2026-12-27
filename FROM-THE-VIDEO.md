@@ -13,8 +13,7 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` pixel art done as "fake 2D": real 3D, fixed orthographic camera
 - `HAVE` renders at a small resolution and blows it up, every pixel a crisp square
 - `HAVE` the camera moves ONE PIXEL AT A TIME so nothing shimmers
-- `PART` lighting picks about three colours per object - lit, kind of lit, shadow.
-  Ours is a Lambert gradient; his is banded.
+- `HAVE` lighting picks three colours per object - lit, kind of lit, shadow
 - `HAVE` shadows are PURPLE, not grey, because outside shadows are lit by the blue sky
 - `TODO` every object has its own BLACK OUTLINE - "a big part of the pixel art style"
 
@@ -31,13 +30,12 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `TODO` houses on the BACK STREETS behind the highway
 - `HAVE` a TRAILER PARK, one storey
 - `HAVE` a DOWNTOWN, 3 to 6 storeys
-- `PART` a HARBOUR with a row of shops, a FISH HOUSE, and a MARINA across the water
-  (we have a MARINA district, no harbour or fish house)
+- `HAVE` a HARBOUR with a row of shops and a FISH HOUSE, on the marina's shore
 - `HAVE` trees as 2D SPRITES THAT FACE THE CAMERA, not 3D models
 
 ## 6. Vehicles
 
-- `PART` a vehicle lineup from normal traffic up to a Bugatti (we have four bodies)
+- `HAVE` a vehicle lineup from normal traffic up to an exotic - six bodies
 - `HAVE` every vehicle has health, and the harder you hit, the more it loses
 - `HAVE` a damaged car SMOKES and goes slower
 - `HAVE` at zero health it CATCHES FIRE and eventually BLOWS UP

@@ -1668,6 +1668,36 @@ check('the light lands in three tones, not a smooth gradient', () => {
   return `three tones at ${d.join('/')} over ${walk.length} steps, all solids through one helper`
 })
 
+check('the marina has a harbour in it', () => {
+  // "Up at the top, a little downtown area, a small harbor with a row of shops and the fish
+  // house and marina across the water."
+  //
+  // We had a district CALLED the marina and nothing in it that a marina has - a name on the
+  // minimap and a street like every other street.
+  const scene = new stub.THREE.Scene()
+  const g = propsMod.buildHarbour(scene)
+  ok(g, 'the harbour built nothing')
+  ok(g.children.length > 20, `the harbour is ${g.children.length} pieces - not a waterfront`)
+
+  // it is IN the marina, and on the shore: land under it, water a little way out
+  eq(world.districtAt(propsMod.HARBOUR.x).name, 'MARINA', 'the harbour is not in the marina district')
+  ok(world.surfaceAt(propsMod.HARBOUR.x, propsMod.HARBOUR.z) !== 'water', 'the quay is built on the sea')
+  ok(world.surfaceAt(propsMod.HARBOUR.x + 24, propsMod.HARBOUR.z) === 'water',
+     'there is no water beside the harbour, which makes it a car park')
+
+  // a ROW of shops, which is what the video asks for - not one shop
+  ok(propsMod.HARBOUR.shops >= 4, `${propsMod.HARBOUR.shops} shops is not a row`)
+
+  // and the fish house is the tallest thing there, so it reads as the one building that matters
+  let tallest = 0
+  for (const c of g.children) {
+    const p2 = c.geometry && c.geometry.parameters
+    if (p2) tallest = Math.max(tallest, c.position.y + (p2.height || 0) / 2)
+  }
+  ok(tallest > 8, `the tallest thing on the quay is ${tallest.toFixed(1)}m - the fish house is not`)
+  return `${g.children.length} pieces, ${propsMod.HARBOUR.shops} shops, tallest ${tallest.toFixed(1)}m`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
