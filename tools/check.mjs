@@ -915,13 +915,22 @@ check('the sugar keeps the plane\'s speed, so you have to let go early', () => {
   ok(Math.abs(spot.x) < .001, 'the load drifted sideways from a straight run')
 
   // and simulating the fall agrees with the prediction, which is what makes a HUD lead marker
-  // honest rather than decorative
-  const pkg = plane.release(p)
+  // honest rather than decorative.
+  //
+  // ON A DIAGONAL, deliberately. Flown due north the plane's sideways velocity is already zero,
+  // so a release that threw away the x component entirely still agreed with the prediction and
+  // the mutation for it survived. A heading of 45 degrees puts real speed on both axes.
+  const diag = { x: 0, z: 0, y: plane.PLANE.height, a: Math.PI / 4, v: plane.PLANE.speed }
+  const diagSpot = plane.landingSpot(diag)
+  ok(diagSpot.x > 30 && diagSpot.z > 30, 'the diagonal test is not diagonal')
+  const pkg = plane.release(diag)
   let guard = 0
   while (!pkg.landed && guard++ < 10000) plane.stepPackage(pkg, 1 / 120)
   ok(pkg.landed, 'the dropped load never came down')
-  const err = Math.hypot(pkg.x - spot.x, pkg.z - spot.z)
-  ok(err < spot.z * .12, `the load landed ${err.toFixed(1)} m from where landingSpot promised`)
+  const err = Math.hypot(pkg.x - diagSpot.x, pkg.z - diagSpot.z)
+  ok(err < lead * .12, `the load landed ${err.toFixed(1)} m from where landingSpot promised`)
+  ok(Math.abs(pkg.x) > 30, `the load carried ${pkg.x.toFixed(1)} m sideways - it lost the `
+     + "plane's sideways speed on the way out of the hatch")
 
   // SLOWER MEANS LESS LEAD, which is the skill: how early you let go depends on your speed
   const slow = { x: 0, z: 0, y: plane.PLANE.height, a: 0, v: plane.PLANE.speed * .4 }
