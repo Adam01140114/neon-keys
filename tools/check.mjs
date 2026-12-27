@@ -1522,6 +1522,30 @@ check('the missions you have finished are remembered', () => {
   return `${Object.keys(saveMod.FIELDS).length} saved fields, missions and weapon among them`
 })
 
+check('nothing is worked out every frame and read by nobody', () => {
+  // THE GENERAL FORM of the bug that has bitten four times today, each time with the module
+  // finished and correct and the main.js side missing. A field assigned on the game state and
+  // mentioned nowhere else is work done every frame for nothing - and more often than not it is
+  // a feature that was built and never connected.
+  //
+  // It found three on the first run. G.bullets was dead. G.lead and G.landing worked out exactly
+  // where a drop would land, for a marker I meant to draw and never did - and the video settles
+  // that one against drawing it, because judging the lead IS the mission.
+  const files = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
+  const main = codeOf('main.js')
+  const assigned = new Set([...main.matchAll(/\bG\.(\w+)\s*=(?!=)/g)].map(m => m[1]))
+  const lonely = []
+  for (const f of assigned) {
+    let uses = 0
+    for (const name of files) uses += (codeOf(name).match(new RegExp(`\\b[gG]\\.${f}\\b`, 'g')) || []).length
+    // one mention is the assignment itself, and nobody has ever read it
+    if (uses <= 1) lonely.push(f)
+  }
+  eq(lonely.length, 0, 'fields worked out every frame and read by nobody, which is usually a '
+     + 'feature that was built and never connected: ' + lonely.join(', '))
+  return `${assigned.size} fields on the game state, every one of them read somewhere`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

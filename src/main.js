@@ -12,7 +12,7 @@ import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, D
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, inPoliceRange, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
-import { PLANE, stepPlane, buildPlane, landingSpot, leadDistance, canExit } from './plane.js'
+import { PLANE, stepPlane, buildPlane, canExit } from './plane.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, makePack, stepPack, makeDropMark, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
@@ -617,9 +617,12 @@ function frame(raw) {
     // the fire button lets the load go
     if (AIM.firing && !G.heldFire && G.mission) G.mission.wantDrop = true
     G.heldFire = AIM.firing
-    // and the HUD wants to know how far ahead a drop would land
-    G.lead = plane.flying ? leadDistance(plane.y) : 0
-    G.landing = plane.flying ? landingSpot(plane, plane.y) : null
+    // NO LEAD INDICATOR, DELIBERATELY. These two lines worked out where a drop would land and
+    // handed it to nobody - I wrote them meaning to draw a marker on the ground. Then the video
+    // settles it: "since the package keeps some of the plane speed when you drop it, you have to
+    // let go a little early, so there's a tiny bit of skill involved". A marker showing exactly
+    // where it will land is the one change that removes that skill entirely. Judging it is the
+    // mission. They are gone rather than drawn.
   } else G.plane = null
 
   const who = inPlane ? plane : (inCar ? me : foot)
@@ -772,7 +775,6 @@ function frame(raw) {
   bullets = stepBullets(bullets, shootable, dt)
   if (bullets.length < before) addShake(G, SHAKE_HIT * .4)
   stepShake(G, dt)
-  G.bullets = bullets
   stepTracers(tracers, bullets)
   stepFlash(flash, G.muzzle, now)
 
