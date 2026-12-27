@@ -3027,6 +3027,20 @@ check('the streets are furnished, not just lit', () => {
   // frond, a bin is three pixels. Trees have to be the commonest thing growing.
   ok((n.tree || 0) > (n.palm || 0), `${(n.tree || 0)} trees against ${(n.palm || 0)} palms`)
   ok((n.tree || 0) > (n.bin || 0) * 2, `only ${(n.tree || 0)} trees against ${(n.bin || 0)} bins`)
+
+  // AND THE YARDS ARE PLANTED TOO. The buildings ring the edge of a block and the inside was
+  // left as bare lawn - a flat green rectangle in the middle of every block in the town, which
+  // from this camera is a great deal of nothing.
+  const inner = []
+  s.traverse(o => {
+    if (!(o.userData && o.userData.prop)) return
+    // how far from the nearest block centre: the frontage props sit out near the edge
+    const bx = world.blockX(o.position.x), bz = world.blockZ(o.position.z)
+    const off = Math.max(Math.abs(o.position.x - bx), Math.abs(o.position.z - bz))
+    if (off < world.TOWN.block / 2 - 14) inner.push(o.userData.prop)
+  })
+  ok(inner.length > 400, `only ${inner.length} things growing inside the blocks - the yards are bare`)
+  ok(new Set(inner).size >= 2, 'every yard holds the same one thing')
   for (const k of ['bin', 'bench', 'hedge', 'palm'])
     ok(share(k) > 2, `${k}: only ${n[k] || 0} in the whole town (${share(k).toFixed(1)}%) - effectively not there`)
   return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')

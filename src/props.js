@@ -316,8 +316,33 @@ export function neonFor(n, w) {
 // ------------------------------------------------------------------------------- dressing a block
 // Called once per block by world.js. Everything is hashed off the block so a street is the same
 // street every time you drive down it.
+// how full a back yard is, and how far in from the block edge it starts - far enough that
+// nothing lands inside the ring of buildings round the outside
+const YARD = { least: 3, most: 6, clear: 15 }
+
 export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
   const n0 = mix(c + 90, r + 90, 17)
+
+  // THE YARD IN THE MIDDLE. The buildings ring the edge of a block and the inside was left as
+  // bare lawn - a flat green rectangle in the middle of every block in the town, which from this
+  // camera is a lot of nothing. The reference's blocks are full: trees over the back gardens,
+  // hedges between them, things in the yards.
+  //
+  // The ring of buildings sits a building's depth in from the edge, so anything inside INNER is
+  // in open ground and cannot land in a wall. No wall test is needed, and none is available
+  // here - this file does not know what a building is.
+  const INNER = b / 2 - YARD.clear
+  const many = YARD.least + (n0 >>> 5) % (YARD.most - YARD.least + 1)
+  for (let i = 0; i < many; i++) {
+    const n = mix(n0 + i * 31, c * 7 + r, 53)
+    const ox = (((n >>> 3) % 1000) / 1000 - .5) * 2 * INNER
+    const oz = (((n >>> 13) % 1000) / 1000 - .5) * 2 * INNER
+    const what = n % 10
+    const g = what < 6 ? tree(n) : hedge(n, 2 + (n >>> 23) % 3)
+    g.position.set(bx + ox, 0, bz + oz)
+    g.rotation.y = ((n >>> 19) % 4) * Math.PI / 2
+    scene.add(g)
+  }
 
   // palms along the kerb, on the pavement, spaced so they never stand in a junction
   for (let side = 0; side < 4; side++) {

@@ -217,6 +217,7 @@ MUT = [
  ('the streets go back to bins instead of trees', 'src/props.js', '              : what < 12 ? tree(n)', '              : what < 9 ? tree(n)'),
  ('every building is the same size again', 'src/world.js', "        const fit = kind0 === 2 ? { w: .58, d: .68 }        // house: small, on the back streets", "        const fit = kind0 === 2 ? { w: 1, d: 1 }"),
  ('parked cars stand on the grass verge', 'src/life.js', '    scene.add(drive)', '    void drive'),
+ ('the back yards are bare lawn', 'src/props.js', '  const many = YARD.least + (n0 >>> 5) % (YARD.most - YARD.least + 1)', '  const many = 0'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
