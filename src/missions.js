@@ -17,9 +17,17 @@
 
 import { buildCar, bodyOf } from './car.js'
 
+// three comes off the window, as it does in every other module here: the game loads it from a
+// CDN with no build step, so there is no bare 'three' specifier for node to resolve
+const T = window.THREE
+
 // WHO GIVES THEM. "I wanted to add a main character from GTA 6, so I added Brian. In chapter 1 of
 // the real game, you pretty much do errands for this guy and work for him. So it's pretty similar."
-export const BRIAN = { x: -18, z: 96, r: 6, name: 'BRIAN' }
+// WHERE HE STANDS, and it is not a guess. The first coordinates I picked for him were inside a
+// building: the game shoved the player 10 m clear every time, so you could never be at his door
+// and the mission could never be taken. These were found by asking the running game to place the
+// player on a grid and keeping the spots it did not move you out of - roadside, on the strip.
+export const BRIAN = { x: 42, z: 0, r: 6, name: 'BRIAN' }
 
 // what the chase van is, and it is a van: his is an ice cream truck
 const TRUCK = { paint: '#f2f0e6', body: 'van', name: 'ICE CREAM TRUCK' }
@@ -28,7 +36,9 @@ const TRUCK = { paint: '#f2f0e6', body: 'van', name: 'ICE CREAM TRUCK' }
 // is the whole difficulty of the mission, and it lives here rather than inside the stepper.
 export const CHASE = {
   hits: 3,          // rams before he gives up
-  flee: 1.06,       // how much faster than ordinary traffic he runs
+  speed: 13.5,      // m/s he runs at - a shade over the fastest ordinary traffic, so he is
+                    // catchable in anything but gets away from you if you stop to look at him
+  turn: 2,          // rad/s he can swing the van around while running
   pay: 400,         // what the rent comes to
   shove: 4,         // metres: how close counts as a ram
 }
@@ -41,7 +51,11 @@ export const MISSIONS = [
     brief: 'BRIAN: GUY ON THE BACK STREET IS SHORT ON RENT. GO ASK HIM NICELY.',
     pay: CHASE.pay,
     steps: [
-      { type: 'goto', x: -52, z: 34, r: 7,
+      // HIS DOOR, and it was picked for a CAR, not a walker. The first spot was clear on foot
+      // and the car was shoved 9 m clear of it every time, so the knock never landed and the
+      // mission stopped dead on its first step. A car is wider than a person: a destination you
+      // drive to has to be tested by driving to it.
+      { type: 'goto', x: -70, z: 58, r: 8,
         hint: 'KNOCK ON HIS DOOR',
         say: 'DRIVE TO HIS PLACE' },
       // "So you go knock on his door and he takes off in his ice cream truck."
@@ -52,6 +66,27 @@ export const MISSIONS = [
     done: 'HE PAID UP',
   },
 ]
+
+// BRIAN'S DOOR, drawn. A mission giver you cannot see is a mission you cannot start: the drop
+// pads learned this already - a flat marker on the ground does not separate from ground seen from
+// above - so this is a post you can pick out from across the street. Amber, because green is the
+// delivery pads and cyan is the garage, and a third colour saying "something happens here" is
+// cheaper to learn than a third shape.
+export function makeGiverMark(scene) {
+  const g = new T.Group()
+  const lit = new T.MeshBasicMaterial({ color: 0xffc94a })
+  const post = new T.Mesh(new T.BoxGeometry(.7, 6.2, .7), lit)
+  post.position.y = 3.1
+  g.add(post)
+  const ring = new T.Mesh(new T.PlaneGeometry(BRIAN.r * 2, BRIAN.r * 2),
+    new T.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: .20 }))
+  ring.rotation.x = -Math.PI / 2
+  ring.position.y = .36
+  g.add(ring)
+  g.position.set(BRIAN.x, 0, BRIAN.z)
+  scene.add(g)
+  return g
+}
 
 const missionById = id => MISSIONS.find(m => m.id === id) || null
 
@@ -107,6 +142,22 @@ function spawnTruck(scene, at) {
     x: at.x, z: at.z + 2, a: 0, v: 0, vx: 0, vz: 0, live: true, mesh,
     body: TRUCK.body, paint: TRUCK.paint, hp: 100, fleeing: true, mission: true,
   }
+}
+
+// DRIVING THE RUNNER, and it lives in this module for a reason. It was eight lines in the frame
+// loop, and it multiplied by TRAFFIC.speed - which is a RANGE, [7, 13], not a number. Every
+// position the truck ever had was NaN, it never moved, and nothing caught it: a check cannot
+// reach code typed into the middle of a frame. Playing the mission caught it in one go. Anything
+// with a rule in it belongs in a module where a check can call it.
+export function driveTruck(truck, player, dt) {
+  if (!truck || !truck.live || !truck.fleeing) return truck
+  const away = Math.atan2(truck.x - player.x, truck.z - player.z)
+  let d = ((away - truck.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+  d = Math.max(-CHASE.turn * dt, Math.min(CHASE.turn * dt, d))
+  truck.a += d
+  truck.x += Math.sin(truck.a) * CHASE.speed * dt
+  truck.z += Math.cos(truck.a) * CHASE.speed * dt
+  return truck
 }
 
 // THE STEPPER, and it knows nothing about which mission is running - only about step types.

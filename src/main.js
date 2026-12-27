@@ -9,8 +9,8 @@
 import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
-import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars, TRAFFIC } from './life.js'
-import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, MISSIONS, BRIAN, CHASE } from './missions.js'
+import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
+import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
@@ -73,6 +73,7 @@ dropMesh = makeDrop(scene)
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
+makeGiverMark(scene)   // Brian's door, or there is no way to find the missions
 for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }
 const walkers = makeWalkers(scene)
 const hud = makeHud()
@@ -176,10 +177,16 @@ addEventListener('visibilitychange', () => { if (document.hidden) save() })
 // it can work, because a player pressing E at a car door has exactly one intention.
 
 function act() {
-  // BRIAN FIRST. Standing at his place with no mission running, the action key takes the job -
-  // the same key that gets you in and out of a car, because a second verb for one building is a
-  // key the player has to be told about.
-  if (!inCar && !G.mission && atGiver(G)) {
+  // BRIAN FIRST, AND FROM THE CAR. The action key takes the job when you are at his place with
+  // no mission running - the same key that gets you in and out of a car, because a second verb
+  // for one building is a key the player has to be told about.
+  //
+  // It does NOT require being on foot. It did, and playing it showed why that is wrong: you
+  // drive up, press the key, and the car door opens instead - you are standing in the street
+  // with nothing said, and nothing tells you to press it again. The game is half driving and
+  // his missions begin by driving to a marker. Once a mission is running this is false again,
+  // so the key goes back to being the car door.
+  if (!G.mission && atGiver(G)) {
     const next = MISSIONS.find(m => !(G.missionsDoneIds || []).includes(m.id))
     if (next) { startMission(G, next.id, G.t); return }
   }
@@ -581,18 +588,13 @@ function frame(raw) {
   const mRun = G.mission
   if (mRun && mRun.truck && mRun.truck.live) {
     const tk = mRun.truck
-    if (tk.fleeing) {
-      const away = Math.atan2(tk.x - me.x, tk.z - me.z)
-      tk.a += Math.max(-dt * 2, Math.min(dt * 2, ((away - tk.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI))
-      const sp = TRAFFIC.speed * CHASE.flee
-      tk.x += Math.sin(tk.a) * sp * dt; tk.z += Math.cos(tk.a) * sp * dt
-    }
+    driveTruck(tk, me, dt)
     tk.mesh.position.set(tk.x, 0, tk.z); tk.mesh.rotation.y = tk.a
   }
   const said = stepMission(G, dt, now, scene)
   if (said) G.say = { text: said, until: now + 2.2 }
   G.missionHint = missionHint(G)
-  G.atGiver = !inCar && !G.mission && atGiver(G)
+  G.atGiver = !G.mission && atGiver(G)
   G.giverPrompt = giverPrompt()
   G.missionMark = missionMark(G)
 

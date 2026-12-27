@@ -106,6 +106,9 @@ const STAR = [0b0001000, 0b0001000, 0b1111111, 0b0111110, 0b0011100, 0b0110110, 
 // enough to count at a glance while you are driving
 const BLINK_HZ = 6
 
+// how much clear screen a spoken line keeps either side of itself
+const SAY_PAD = 6
+
 function star(x, px, py, lit) {
   x.fillStyle = lit ? '#f5c83c' : '#2a3042'
   for (let r = 0; r < 7; r++) for (let b = 0; b < 7; b++)
@@ -193,10 +196,16 @@ export function drawHud(hud, g) {
   // deliberately the only thing drawn at scale 2 outside the money - a game that shouts in four
   // places at once has nothing left to raise its voice with.
   if (g.say && g.sayLeft > 0) {
-    const w2 = textWidth(g.say, 2)
+    // IT DROPS TO SCALE 1 WHEN IT DOES NOT FIT. Everything the game said used to be short -
+    // CRUNCH, BUSTED, a payout - and scale 2 always fitted. Then the missions arrived with real
+    // dialogue, and Brian's first line ran off BOTH edges of the screen: the player could not
+    // read the sentence telling them what the mission was. Rather than trim the writing to the
+    // font, the banner picks the biggest scale the line fits at. SAY_PAD keeps it off the edges.
+    const scale = textWidth(g.say, 2) + SAY_PAD * 2 <= WIDTH ? 2 : 1
+    const w2 = textWidth(g.say, scale)
     x.fillStyle = 'rgba(12,18,32,.74)'
-    x.fillRect(213 - w2 / 2 - 5, 54, w2 + 10, 16)
-    text(x, g.say, 213 - w2 / 2, 58, '#7af0a0', 2)
+    x.fillRect(213 - w2 / 2 - 5, 54, w2 + 10, scale === 2 ? 16 : 11)
+    text(x, g.say, 213 - w2 / 2, 58, '#7af0a0', scale)
   }
 
   // ------------------------------------------------------- the standing order, top left

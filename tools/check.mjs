@@ -509,6 +509,61 @@ check('the rent mission runs the chase the video describes', () => {
   return `knock, ${missions.CHASE.hits} rams (a scrape is one), $${missions.CHASE.pay} collected`
 })
 
+check('the truck actually runs, and every number it moves by is a number', () => {
+  // THE BUG THIS EXISTS FOR. The chase drive was eight lines typed into the frame loop and it
+  // multiplied by TRAFFIC.speed - which is a RANGE, [7, 13], not a scalar. Every position the
+  // truck ever had was NaN. It never moved, it drew nowhere, and the whole mission was
+  // unfinishable. No check could see it, because no check can call code typed into a frame.
+  //
+  // So the rule is the general one: anything with a rule in it lives in a module. This calls
+  // the shipped driveTruck and insists on three things - it moves, it moves AWAY, and every
+  // number it produces is finite.
+  const truck = { x: 0, z: 0, a: 0, live: true, fleeing: true }
+  const player = { x: 0, z: -10 }          // behind it
+  for (let i = 0; i < 60; i++) missions.driveTruck(truck, player, 1 / 60)
+  ok(Number.isFinite(truck.x) && Number.isFinite(truck.z) && Number.isFinite(truck.a),
+     `the truck drove to a non-number: x=${truck.x} z=${truck.z} a=${truck.a}`)
+  const moved = Math.hypot(truck.x, truck.z)
+  ok(moved > 1, `the truck moved ${moved.toFixed(2)} m in a second - it is not running`)
+  // and it ran AWAY from the player, not toward
+  const gap0 = 10, gap1 = Math.hypot(truck.x - player.x, truck.z - player.z)
+  ok(gap1 > gap0, `the truck ran toward the player: ${gap0} m became ${gap1.toFixed(1)} m`)
+  // a truck that has given up stays put
+  const done = { x: 5, z: 5, a: 0, live: true, fleeing: false }
+  missions.driveTruck(done, player, 1)
+  eq(done.x, 5, 'a truck that gave up is still driving away')
+  // the speed it runs at is a scalar, which is the whole point
+  eq(typeof missions.CHASE.speed, 'number', 'CHASE.speed is not a number')
+  return `runs at ${missions.CHASE.speed} m/s, away from you, with finite numbers`
+})
+
+check('every line the game can say fits on the screen', () => {
+  // Brian's first line ran off BOTH edges: the sentence telling the player what the mission was
+  // could not be read. Everything the game said before the missions was short - CRUNCH, BUSTED,
+  // a payout - so scale 2 always fitted and nothing ever tested it.
+  //
+  // This walks every string the missions can put on screen and insists the banner fits it. It
+  // does not insist the writing be short: the banner drops to scale 1 when it has to.
+  const lines = []
+  for (const m of missions.MISSIONS) {
+    lines.push(m.brief, m.done)
+    for (const st of m.steps) { if (st.say) lines.push(st.say); if (st.hint) lines.push(st.hint) }
+  }
+  lines.push(missions.giverPrompt())
+  const tooWide = []
+  for (const line of lines) {
+    // the widest the banner will ever draw it: scale 2 if that fits, else scale 1
+    const w = hud.textWidth(line, 2) <= view.WIDTH - 12 ? hud.textWidth(line, 2) : hud.textWidth(line, 1)
+    if (w > view.WIDTH - 12) tooWide.push(`${line} (${w}px of ${view.WIDTH})`)
+  }
+  eq(tooWide.length, 0, 'lines that run off the screen: ' + tooWide.join('; '))
+  // and the fallback is real: a line too wide for scale 2 must still fit at scale 1
+  const long = missions.MISSIONS[0].brief
+  ok(hud.textWidth(long, 1) <= view.WIDTH - 12,
+     'the longest mission line does not fit even at scale 1 - it has to be rewritten')
+  return `${lines.length} spoken lines, all of them on screen`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

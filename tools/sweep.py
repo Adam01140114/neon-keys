@@ -120,6 +120,10 @@ MUT = [
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
+ ('a long spoken line never drops to a smaller font', 'src/hud.js', '    const scale = textWidth(g.say, 2) + SAY_PAD * 2 <= WIDTH ? 2 : 1', '    const scale = 2'),
+ ('the truck runs at a speed that is not a number', 'src/missions.js', '  speed: 13.5,', '  speed: [7, 13],'),
+ ('the truck runs toward you instead of away', 'src/missions.js', '  const away = Math.atan2(truck.x - player.x, truck.z - player.z)', '  const away = Math.atan2(player.x - truck.x, player.z - truck.z)'),
+ ('a truck that gave up keeps running', 'src/missions.js', '  if (!truck || !truck.live || !truck.fleeing) return truck', '  if (!truck || !truck.live) return truck'),
  ('a long scrape counts as a ram every frame', 'src/missions.js', '    if (near && !run.touching) {', '    if (near) {'),
  ('the chase ends on the first touch', 'src/missions.js', '      if (run.hits >= s.hits) {', '      if (run.hits >= 1) {'),
  ('a finished mission pays nothing', 'src/missions.js', '    g.money += m.pay', '    g.money += 0'),
