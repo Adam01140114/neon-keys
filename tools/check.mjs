@@ -609,10 +609,13 @@ check('a car smokes, then burns, then goes up - and takes its neighbours with it
   eq(wreck.stepBurn(b, [b], 100 + wreck.BURN.fuse - .1), null, 'it blew up before its fuse ran out')
   ok(wreck.isBurning(b), 'it stopped burning on its own')
 
-  // and it never walks backwards: healing a burning car does not put the fire out
-  b.hp = 100
+  // IT NEVER WALKS BACKWARDS. Repairing a burning car does not put the fire out - and the test
+  // for that has to repair it to a SMOKING level, not to full. At full health nothing downgrades
+  // it either way, so the check passed with the guard deleted and proved nothing. At 20 hp the
+  // grader would happily write it back to merely smoking if it were allowed to.
+  b.hp = Math.max(1, wreck.BURN.smokeAt - 14)
   wreck.gradeDamage(b, 101)
-  eq(wreck.isBurning(b), true, 'repairing a burning car put the fire out')
+  eq(wreck.isBurning(b), true, 'patching up a burning car downgraded it to smoking')
 
   // THE CHAIN. One car goes up beside three others: the near ones catch, the far one does not.
   const hot = car(0, 0, 0)
