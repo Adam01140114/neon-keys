@@ -48,6 +48,7 @@ const missions = await import('../src/missions.js')
 const wreck = await import('../src/wreck.js')
 const guns = await import('../src/guns.js')
 const plane = await import('../src/plane.js')
+const peopleMod = await import('../src/people.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
@@ -1019,6 +1020,62 @@ check('the camera keeps a flying thing on the screen', () => {
   ok(/groundAimFor\([\s\S]{0,120}who\.y/.test(codeOf('main.js')),
      'the camera does not aim for the height of what it is following')
   return `at ${y} m the aim shifts ${moved.toFixed(1)} m toward the camera, and nothing on the ground moves`
+})
+
+check('a townsperson is a blank body plus one line of outfit', () => {
+  // "I added three of these blank bodies: a regular guy, a woman, and a bigger person. [...] So
+  // now, a new outfit is pretty much just one line of text. And every person in the town is just
+  // one of these three bodies with a different configuration, which is how I ended up with 34
+  // different towns people."
+  eq(peopleMod.SHAPES.length, 3, 'there are not three blank bodies')
+  eq(peopleMod.SHAPES.map(s2 => s2.key).join(' '), 'guy woman big',
+     'the three bodies are not a regular guy, a woman and a bigger person')
+  ok(peopleMod.PEOPLE >= 34, `only ${peopleMod.PEOPLE} townspeople - the video has 34`)
+
+  // the three bodies really are different shapes, not one shape three times
+  const widths = new Set(peopleMod.SHAPES.map(s2 => s2.w))
+  eq(widths.size, 3, 'the three bodies are the same width')
+
+  // every shape gets used by the outfits, and every outfit names a shape that exists
+  const used = new Set()
+  for (let i = 0; i < peopleMod.PEOPLE; i++) {
+    const fit = peopleMod.outfitFor(i)
+    ok(peopleMod.SHAPES.some(s2 => s2.key === fit.shape), `outfit ${i} wears an unknown body`)
+    used.add(fit.shape)
+  }
+  eq(used.size, 3, `the outfits only use ${used.size} of the three bodies`)
+
+  // A TANK TOP IS ARMS PAINTED SKIN COLOUR - his example, kept literally. There is no vest flag:
+  // an outfit that leaves the shirt out gets skin, and that is the whole mechanism.
+  ok(!/tank|vestFlag|isVest/i.test(codeOf('people.js').replace(/\/\/.*$/gm, '')),
+     'there is a special case for vests instead of leaving the shirt out')
+  let bare = 0
+  for (let i = 0; i < peopleMod.PEOPLE; i++) if (!peopleMod.outfitFor(i).shirt) bare++
+  ok(bare > 0, 'nobody in town is in their shirtsleeves - the no-shirt path is never taken')
+  // and such a person really is built with skin on the torso
+  const skinSet = new Set(peopleMod.SKIN)
+  for (let i = 0; i < peopleMod.PEOPLE; i++) {
+    if (peopleMod.outfitFor(i).shirt) continue
+    const g = peopleMod.buildPerson(i)
+    const shirt = peopleMod.partOf(g, 'shirt')
+    ok(skinSet.has('#' + shirt.material.color.getHexString?.() || ''),
+       'a person with no shirt is not wearing their own skin')
+    break
+  }
+
+  // hats and hair are separate pieces that go ON the head, and a hat sits above the hair
+  let withHat = 0, withHair = 0, withSpecs = 0
+  for (let i = 0; i < peopleMod.PEOPLE; i++) {
+    const g = peopleMod.buildPerson(i)
+    const head = peopleMod.partOf(g, 'head')
+    const hat = peopleMod.partOf(g, 'hat'), hair = peopleMod.partOf(g, 'hair')
+    if (hat) { withHat++; ok(hat.position.y > head.position.y, `outfit ${i} wears its hat below its head`) }
+    if (hair) { withHair++; ok(hair.position.y > head.position.y, `outfit ${i} wears its hair below its head`) }
+    if (peopleMod.partOf(g, 'specs')) withSpecs++
+  }
+  ok(withHat > 2 && withHair > 8 && withSpecs > 2,
+     `${withHat} hats, ${withHair} heads of hair, ${withSpecs} pairs of sunglasses - too few to notice`)
+  return `3 bodies, ${peopleMod.PEOPLE} townspeople, ${withHat} hats, ${withHair} hairstyles, ${withSpecs} sunglasses`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {
@@ -2089,7 +2146,12 @@ check('the crowd is not one person repeated', () => {
   const w = lifeMod.makeWalkers(s)
   const shirt = {}, skin = {}, people = new Set()
   for (const p of w) {
-    const a = String(p.g.children[1].material.color), b = String(p.g.children[2].material.color)
+    // BY NAME, not by index. This read children[1] and children[2], which were the shirt and
+    // the head of the old single-shape walker - and became the shoes and the shirt the moment
+    // people gained legs, hair and hats. It reported four shirt colours in a town of 34 outfits
+    // while the crowd was more varied than it had ever been.
+    const a = String(peopleMod.partOf(p.g, 'shirt').material.color)
+    const b = String(peopleMod.partOf(p.g, 'head').material.color)
     shirt[a] = (shirt[a] || 0) + 1; skin[b] = (skin[b] || 0) + 1; people.add(a + '|' + b)
   }
   // the colours are private to life.js, so assert the SHAPE of the mix rather than the values

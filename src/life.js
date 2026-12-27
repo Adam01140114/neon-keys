@@ -14,6 +14,7 @@
 import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
 import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, separate } from './car.js'
 import { mix, pick } from './pixels.js'
+import { buildPerson } from './people.js'
 import { shadowMat, walkerShadow } from './props.js'
 
 const T = window.THREE
@@ -89,29 +90,21 @@ export function makeTraffic(scene) {
 }
 
 export function makeWalkers(scene) {
-  const SKIN = ['#e8b48c', '#c98a5e', '#8c5a3c', '#f0cba6']
-  const SHIRT = ['#e85a5a', '#3f8fd8', '#f0c93f', '#5ac46f', '#e7e3da', '#a86fd0']
+  // EVERY PERSON IS A BLANK BODY PLUS ONE LINE OF CONFIGURATION, which is the video's whole
+  // arrangement for its townspeople. This used to build one shape in one of six shirt colours,
+  // so the island was twenty-six copies of the same man in different tops - no women, nobody
+  // bigger than anybody else, no hats, no hair, no sunglasses. See people.js.
   const out = []
   for (let i = 0; i < WALKERS.count; i++) {
-    const g = new T.Group()
     const n = mix(i, 3, 9)
-    const body = new T.Mesh(new T.BoxGeometry(.55, .95, .4),
-      new T.MeshLambertMaterial({ color: pick(SHIRT, n) }))
-    body.position.y = .95
-    const head = new T.Mesh(new T.BoxGeometry(.45, .45, .42),
-      new T.MeshLambertMaterial({ color: pick(SKIN, n >>> 4) }))
-    head.position.y = 1.66
-    const legs = new T.Mesh(new T.BoxGeometry(.5, .5, .36),
-      new T.MeshLambertMaterial({ color: '#36405c' }))
-    legs.position.y = .25
-    // the same flat cast shadow every prop gets, so a person is lit like the palm beside them
-    // the SHARED shadow material, so a person's shadow fades with the palm's at dusk rather
-    // than hanging about on an unlit pavement
-    const sh = walkerShadow()   // see props.js: the sun used to be written out here
-    g.add(legs, body, head, sh)
+    const g = buildPerson(n)
+    // the same flat cast shadow every prop gets, so a person is lit like the palm beside them,
+    // and it fades with the palm's at dusk rather than hanging about on an unlit pavement
+    g.add(walkerShadow())   // see props.js: the sun used to be written out here
     g.visible = false
     scene.add(g)
-    out.push({ g, x: 0, z: 0, a: 0, v: 0, live: false, bob: n % 100, id: i })
+    out.push({ g, x: 0, z: 0, a: 0, v: 0, live: false, bob: n % 100, id: i,
+               who: g.userData.person })
   }
   return out
 }
