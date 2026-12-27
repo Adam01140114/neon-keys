@@ -104,14 +104,14 @@ export const litDivisor = d => Math.max(2, (d && d.lit) || 4)
 
 const DISTRICTS = [
   { name: 'DOWNTOWN', map: '#b06ad0', floors: [3, 6],
-    wall: ['#c6c7cb', '#c2c4ca', '#c8c9cc'],          roof: ['#7d8794', '#8d949c', '#6f7a88', '#5f7a95', '#c2bdae', '#5a6270', '#7a8a7e'] },
-  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#cbc6bd', '#c9c4bb', '#c9c5be'],           roof: ['#995847', '#965643', '#8d5c49', '#8d949c', '#c4b9a4', '#5f7a95', '#6e7a6a'] },
-  { name: 'THE STRIP', lit: 2, map: '#d6568f',   wall: ['#ccc8c0', '#cbc6bc', '#cbc3bb', '#c9c5c5'], roof: ['#a15743', '#a46347', '#8f5f7a', '#979ea4', '#c7bca6', '#53728f', '#6b6f78'] },
-  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#c9c6be', '#c8c4bc', '#c7c3bc'],           roof: ['#925c49', '#8d5c49', '#885a47', '#878d91', '#bfb4a0', '#5c7690', '#707a6c'] },
-  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#cbc8c1', '#c9c8c5', '#cac5bf'],           roof: ['#9b5e49', '#965643', '#9aa2a8', '#c6bba6', '#56748f', '#6f7a6b', '#8a6a52'] },
+    wall: ['#c6c7cb', '#c2c4ca', '#c8c9cc', '#bfc6c2', '#cac3c6', '#c0c2b9'],          roof: ['#7d8794', '#8d949c', '#6f7a88', '#5f7a95', '#c2bdae', '#5a6270', '#7a8a7e'] },
+  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#cbc6bd', '#c9c4bb', '#c9c5be', '#c6c2c6', '#cbc0b4', '#bfc4bc'],           roof: ['#995847', '#965643', '#8d5c49', '#8d949c', '#c4b9a4', '#5f7a95', '#6e7a6a'] },
+  { name: 'THE STRIP', lit: 2, map: '#d6568f',   wall: ['#ccc8c0', '#cbc6bc', '#cbc3bb', '#c9c5c5', '#cbbfc2', '#c3c7c1'], roof: ['#a15743', '#a46347', '#8f5f7a', '#979ea4', '#c7bca6', '#53728f', '#6b6f78'] },
+  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#c9c6be', '#c8c4bc', '#c7c3bc', '#c4c6c0', '#cbc1b8', '#c1c3c7'],           roof: ['#925c49', '#8d5c49', '#885a47', '#878d91', '#bfb4a0', '#5c7690', '#707a6c'] },
+  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#cbc8c1', '#c9c8c5', '#cac5bf', '#c2c7c3', '#ccc3bc', '#c3c2c8'],           roof: ['#9b5e49', '#965643', '#9aa2a8', '#c6bba6', '#56748f', '#6f7a6b', '#8a6a52'] },
   { name: 'TRAILER PARK', map: '#6ad0c0', floors: [1, 1],
-    wall: ['#cdc9be', '#c9c6bc', '#cbc7bd'],          roof: ['#9aa2a8', '#8d949c', '#a3a9ad', '#c9beaa', '#8a6a52', '#5f7a95', '#737d70'] },
-  { name: 'MARINA', map: '#4a86c4',      wall: ['#cbcac7', '#c9c8c6', '#c7c7c4'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8', '#c6bca8', '#8a6a52', '#6f7a6b', '#4e6678'] },
+    wall: ['#cdc9be', '#c9c6bc', '#cbc7bd', '#c5c8c0', '#cdc2b6', '#c2c4c9'],          roof: ['#9aa2a8', '#8d949c', '#a3a9ad', '#c9beaa', '#8a6a52', '#5f7a95', '#737d70'] },
+  { name: 'MARINA', map: '#4a86c4',      wall: ['#cbcac7', '#c9c8c6', '#c7c7c4', '#c1c7c9', '#cbc5c0', '#c4c8c3'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8', '#c6bca8', '#8a6a52', '#6f7a6b', '#4e6678'] },
 ]
 // EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
 // this did. It used to take the column number MODULO the number of districts, so every district

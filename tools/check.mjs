@@ -1900,7 +1900,21 @@ check('the roofs of a district are a range, not one roof repeated', () => {
     const r = parseInt(h.slice(1, 3), 16)
     ok(r * 1.21 <= 255, `${d.name}'s roof ${h} clips in full sun`)
   }
-  return `${world.DISTRICTS.length} districts, ${world.DISTRICTS[0].roof.length}+ roof colours each`
+  // AND THE WALLS, which cost nothing to vary - a colour is free where a mesh is not. They were
+  // three shades of one pale stucco per district, which is the colour the morning's measurement
+  // against the reference settled on and a street of it is still one wall repeated.
+  for (const d of world.DISTRICTS) {
+    ok(d.wall.length >= 5, `${d.name} has only ${d.wall.length} wall colours`)
+    // the stucco stays: the mean must not drift from what the colour match settled on
+    const mean = d.wall.reduce((a, h) => {
+      const n = parseInt(h.slice(1), 16)
+      return a + (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3
+    }, 0) / d.wall.length
+    ok(mean > 190 && mean < 205,
+       `${d.name}'s walls average ${mean.toFixed(0)} - the stucco has drifted from the match`)
+  }
+  return `${world.DISTRICTS.length} districts, ${world.DISTRICTS[0].roof.length} roofs and `
+       + `${world.DISTRICTS[0].wall.length} walls each`
 })
 
 check('a house is not the size of a supermarket', () => {
