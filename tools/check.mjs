@@ -764,7 +764,25 @@ check('a bullet cannot jump through somebody between two frames', () => {
   const went = pistol2.speed * (flown / 60)
   ok(Math.abs(went - pistol2.range) < pistol2.range * .1,
      `the bullet carried ${went.toFixed(0)} m, and the pistol's range is ${pistol2.range} m`)
-  return `hits at 12 m, stops at the first body, spares the shooter, dies at its range`
+  // SOMEBODY ALREADY DOWN IS NOT SHOT AGAIN. They are lying in the road with their mesh hidden;
+  // bullets that still find them would rack up crimes against a body nobody can see.
+  const downed = { x: 0, z: 8, hp: 40, down: true }
+  let b5 = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
+  for (let i = 0; i < 40 && b5.length; i++) b5 = guns.stepBullets(b5, [downed], 1 / 60)
+  eq(downed.hp, 40, 'a bullet hit somebody who was already down')
+
+  // A PUNCH REACHES AS FAR AS A FIST, which is the one thing that separates it from a gun.
+  const far2 = { x: 0, z: 30, hp: 100 }
+  eq(guns.punch({ x: 0, z: 0 }, 0, [far2], 0), null, 'a punch landed on somebody 30 m away')
+  const close2 = { x: 0, z: 1.5, hp: 100 }
+  ok(guns.punch({ x: 0, z: 0 }, 0, [close2], 0), 'a punch missed somebody standing in front of you')
+
+  // AND KNOCKING SOMEBODY DOWN NEEDS THEM TO BE OUT. It is called after every landed punch, so
+  // if it fells whoever it is handed, one tap would drop a healthy pedestrian.
+  eq(guns.knockDown({ hp: 80 }), false, 'a punch felled somebody on 80 health')
+  eq(guns.knockDown({ hp: 0 }), true, 'somebody on no health was not knocked down')
+  eq(guns.knockDown({ hp: 0, down: true }), false, 'somebody already down was knocked down again')
+  return `hits at 12 m, stops at the first body, spares the shooter and the fallen, dies at range`
 })
 
 check('the police draw at three stars, and not before', () => {
@@ -990,6 +1008,13 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   ok(p.v > plane.PLANE.liftAt, `held at full throttle the plane only reached ${p.v.toFixed(1)} m/s`)
   ok(p.flying, 'the plane never left the water')
   ok(p.y > plane.PLANE.height * .8, `it climbed to ${p.y.toFixed(1)} m, not its cruise height`)
+  // AND IT HAS A TOP SPEED. Held at full throttle for a minute it must settle at PLANE.speed,
+  // not keep accelerating - a plane that climbs past its own cruise figure makes the drop lead
+  // meaningless, because the lead is worked out from how fast it is actually going.
+  for (let i = 0; i < 3600; i++) plane.stepPlane(p, { gas: 1, steer: 0 }, 1 / 60)
+  ok(p.v <= plane.PLANE.speed + .001,
+     `a minute at full throttle reached ${p.v.toFixed(1)} m/s, past its top speed of ${plane.PLANE.speed}`)
+
   // steering turns it, and only while it has speed
   const before = p.a
   for (let i = 0; i < 60; i++) plane.stepPlane(p, { gas: 1, steer: 1 }, 1 / 60)
