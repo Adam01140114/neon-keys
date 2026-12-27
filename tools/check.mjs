@@ -239,6 +239,25 @@ check('the colour names match the paints one for one', () => {
   return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
 })
 
+check('a theft in front of a crowd is seen', () => {
+  // THE COST IS IN WHO SAW YOU, not in what you took - the line the whole crime system turns on,
+  // and it lived inside main.js's act() where no check could reach it. A mutation that deleted
+  // the pedestrian half of the rule outright left the entire suite green: you could lift a car in
+  // front of a crowd and walk away clean. Lifted into crime.js so this can ask.
+  const W = crime.WANTED.seen
+  const cop = d => [{ live: true, x: d, z: 0 }]
+  const ped = d => [{ live: true, x: d, z: 0 }]
+  ok(!crime.witnessed(0, 0, [], [], W), 'an empty street saw a theft')
+  ok(crime.witnessed(0, 0, cop(W * .5), [], W), `a police car ${W * .5} m away missed a theft`)
+  ok(!crime.witnessed(0, 0, cop(W * 1.5), [], W), 'a police car half a street away saw a theft')
+  // and the pedestrian, at half the range: the half that went missing
+  ok(crime.witnessed(0, 0, [], ped(W * .25), W), 'a pedestrian standing beside the car saw nothing')
+  ok(!crime.witnessed(0, 0, [], ped(W * .9), W), 'a pedestrian at nearly police range saw a theft')
+  // a dead walker is not a witness
+  ok(!crime.witnessed(0, 0, [], [{ live: false, x: 1, z: 0 }], W), 'a walker that is not alive saw a theft')
+  return `police to ${W} m, pedestrians to ${W * .5} m, empty street sees nothing`
+})
+
 check('the chase escalates with the star level', () => {
   eq(crime.UNIT_AT.length, crime.WANTED.max + 1, 'a star level has no unit')
   ok(crime.UNIT_AT[5] >= crime.UNIT_AT[1], 'five stars is not worse than one')

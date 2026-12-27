@@ -134,6 +134,17 @@ export function stepFoot(p, input, dt) {
 // 3.6 written into it as well - a third copy, in the one place that exists to catch copies.
 export const DOOR_REACH = 3.6
 
+// WHO SAW YOU TAKE IT. The cost of a theft is in the witnesses, not the car, and this rule lived
+// inside main.js's act() where nothing could reach it - a mutation that deleted the pedestrian
+// half entirely left the whole suite green. You could lift a car in front of a crowd and walk.
+//
+// A police car sees you from WANTED.seen; a pedestrian from half that, because a person on a
+// pavement noticing a theft across four lanes is not the same as a patrol car watching it.
+export function witnessed(x, z, police, walkers, seen = WANTED.seen) {
+  if (police.some(p => p.live && Math.hypot(p.x - x, p.z - z) < seen)) return true
+  return walkers.some(w => w.live && Math.hypot(w.x - x, w.z - z) < seen * .5)
+}
+
 export function carNear(x, z, lists, reach = DOOR_REACH) {
   let best = null, bd = reach
   for (const list of lists) for (const c of list) {

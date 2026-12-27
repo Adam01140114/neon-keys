@@ -11,7 +11,7 @@ import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
-import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, WANTED } from './crime.js'
+import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
@@ -247,10 +247,8 @@ function act() {
   }
   inCar = true
   foot.g.visible = false
-  // seen? every police car within sight, and every pedestrian within half that, is a witness
-  let seen = police.some(p => p.live && Math.hypot(p.x - me.x, p.z - me.z) < WANTED.seen)
-  if (!seen) seen = walkers.some(w => w.live && Math.hypot(w.x - me.x, w.z - me.z) < WANTED.seen * .5)
-  if (seen) G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerCar)
+  // seen? the rule lives in crime.js so a check can reach it - see witnessed()
+  if (witnessed(me.x, me.z, police, walkers)) G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerCar)
   const filled = offerCar(G, got, me, G.t)
   if (filled) G.say = { text: 'ORDER MATCHED  DELIVER IT', until: G.t + 2.6 }
 }
