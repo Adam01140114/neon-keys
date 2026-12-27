@@ -2983,6 +2983,19 @@ check('the streets are furnished, not just lit', () => {
   ok(total > 900, `only ${total} pieces of street furniture in the whole town`)
   const share = k => 100 * (n[k] || 0) / total
   ok(share('lamp') < 70, `lamps are ${share('lamp').toFixed(0)}% of the street furniture - a lamp forest`)
+
+  // THE STREETS ARE PLANTED, not merely lit. A lamp was reserved at BOTH ends of every frontage,
+  // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's
+  // streets are green, with lamps standing between the trees rather than the other way round.
+  // A share threshold could not see this: lamps were under 70% the whole time.
+  const green = (n.tree || 0) + (n.palm || 0) + (n.hedge || 0)
+  ok(green > (n.lamp || 0), `${green} pieces of vegetation against ${(n.lamp || 0)} lamps - the `
+     + 'town is lit rather than planted')
+
+  // AND A CANOPY IS WHAT READS at five pixels per metre: a palm is a trunk and a few pixels of
+  // frond, a bin is three pixels. Trees have to be the commonest thing growing.
+  ok((n.tree || 0) > (n.palm || 0), `${(n.tree || 0)} trees against ${(n.palm || 0)} palms`)
+  ok((n.tree || 0) > (n.bin || 0) * 2, `only ${(n.tree || 0)} trees against ${(n.bin || 0)} bins`)
   for (const k of ['bin', 'bench', 'hedge', 'palm'])
     ok(share(k) > 2, `${k}: only ${n[k] || 0} in the whole town (${share(k).toFixed(1)}%) - effectively not there`)
   return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')
