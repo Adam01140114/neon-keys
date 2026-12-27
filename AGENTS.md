@@ -140,6 +140,18 @@ asking why. .34 and .36 clear the top: light hidden by the kerb went from 4.0%
 of a night frame to 0.6%. I read .15 as "the height of the pavement" three
 times in one day. Flat things on this island must clear .30, not .15.
 
+**His ground is flat and ours is speckled, and the speckle is not the
+problem.** A patch of his road read at native resolution with smoothing off is
+81% ONE exact colour; the same patch here is 48% its main shade. That looks
+like a clear cause for our frame needing nine colour buckets to cover half of
+it where his needs three - so I halved the road and grass grain, and the
+dominant share moved from 48% to 49%. Nothing. The spread is shadows, roof
+variety and above all COMPOSITION: his road fills 28.6% of frame because his
+town is low and spread out, ours fills 11.7% because the blocks are dense.
+Reverted. Also worth knowing: measuring that patch by upscaling to 1920 first
+reported 896 distinct colours where there are 41 - canvas smoothing was
+inventing every one of them. Read pixel art at its own resolution.
+
 **A matching ratio is not a matching picture.** The shadows were measured at
 0.67 against his 0.68 and reported as a match - and they covered six times as
 much of the road as his did. One number about strength says nothing about how
