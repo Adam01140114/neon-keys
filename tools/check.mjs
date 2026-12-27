@@ -268,7 +268,15 @@ check('a window is panes, not a painted stripe', () => {
   ok(glass.w < frame.w && glass.h < frame.h,
      `the pane is ${glass.w}x${glass.h} inside a frame of ${frame.w}x${frame.h} - it fills the `
      + 'tile, so every pane is frameless and the wall is striped again')
-  return `${t.repeat.x} panes per wall, pane ${glass.w}x${glass.h} inside ${frame.w}x${frame.h}`
+  // AND THE GLASS IS HIS. His daylight panes read #2d464e; ours rendered #496479, lighter and
+  // markedly bluer, and swapping the source back to that blue survived as a mutation because
+  // nothing here looked at the colour at all - only at the panes being panes.
+  const dark = (codeOf('world.js').match(/WINDOW_DARK = new T\.MeshLambertMaterial\(\{ map: windowTex\('(#[0-9a-f]{6})'/) || [])[1]
+  ok(dark, 'cannot find the unlit window glass in world.js')
+  const db = parseInt(dark.slice(5, 7), 16)
+  ok(db < 100, `the unlit window glass is ${dark} - its blue is ${db} against his 77, which is `
+     + 'the bright blue this had before his facade was measured')
+  return `${t.repeat.x} panes per wall, pane ${glass.w}x${glass.h} in ${frame.w}x${frame.h}, glass ${dark}`
 })
 
 check('every tool that rewrites a source file takes the lock', () => {

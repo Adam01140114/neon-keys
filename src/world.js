@@ -108,8 +108,14 @@ const TRIM = '#f4efe2'
 // it does not care what the sun is doing - and its colour is lerped from glass to lamplight as
 // the sun goes down, so by day it reads as ordinary dark glass.
 export const WINDOW = { lit: new T.MeshBasicMaterial({ map: windowTex('#3c5878', '#c9c2b2') }) }
-// the same panes unlit, for the buildings nobody is home in
-const WINDOW_DARK = new T.MeshLambertMaterial({ map: windowTex('#3c5878', '#c9c2b2') })
+// THE SAME PANES UNLIT, for the buildings nobody is home in - and this glass is HIS. A patch of
+// his facade in daylight reads #2d464e in the panes; ours rendered #496479, markedly bluer and
+// lighter. Divided by this game's render factors his colour is #253d4d at source.
+//
+// The LIT material keeps its own, brighter glass: it is MeshBasicMaterial, so whatever colour it
+// carries is exactly what it shows at midnight, and his daylight pane would be a window with the
+// light off.
+const WINDOW_DARK = new T.MeshLambertMaterial({ map: windowTex('#253d4d', '#c9c2b2') })
 
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
 // row through the middle, widened. Asking "is this a road" as a function rather than storing a
