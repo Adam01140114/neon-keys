@@ -247,6 +247,17 @@ The exception is the check that reads the sweep's own anchors, which stands
 down while a mutation is applied and so cannot be reached by one - it was
 proved by hand instead, and `tools/check.mjs` says so beside it.
 
+WHAT THE WATCHDOG IS FOR, and it earned its keep on 26 December: it found three
+faults that 157 headless checks and 320 mutations all missed. Police cars drove
+into the sea while chasing - 332 frames of 753 in one pursuit - because they
+were born on dry land and nothing kept them there afterwards. Cars shoved off
+their lane by a collision never came back, because a car only moves along its
+heading, so 82 of them ended up driving in the grass. And a car that burned to
+nothing left the player steering an invisible wreck.
+
+None of those is one system misbehaving. Each is two systems meeting, which is
+the one thing a unit check cannot see.
+
 The first ten minutes, played start to finish on a save cleared to nothing:
 $1,250 and a title screen with no records on it; the shop asks for a red car
 and the town has one; taking it sets the job, puts the drop 230 m away and
