@@ -130,6 +130,21 @@ the road each with its own headlights on the tarmac - which they ramp into from
 nothing at five in the afternoon through a fifth of full beam at seven. Run `npm run check` for the current
 count; it has only ever gone up.
 
+Thirteen systems were probed for rules nothing was guarding: break the rule
+deliberately, run the suite, see whether anything goes red. Seven came back
+clean - the save, the escape payout, the records, the watchdog itself, the
+delivery payout, the sprint, the lane spawn. Six did not, and every gap sat
+immediately beside a check testing the neighbouring property:
+
+- whether a theft is SEEN, next to a check on how the chase escalates
+- the camera's follow, and its pixel snap, in a file whose checks tested neither
+- two of the three upgrades doing nothing, next to two checks that both use the engine
+- opposing traffic sharing one lane, next to a check that only caught every car on the centre line
+- the sun's direction, next to checks on whether shadows exist and how high they sit
+
+A green area is not a covered one. Ask what its checks actually assert, then
+probe the thing beside it.
+
 Every check in the suite has been watched failing, bar one. `tools/proven.py`
 runs each deliberate regression in `tools/sweep.py` and records which checks it
 trips, and it names exactly one that no mutation has ever reached: the check
