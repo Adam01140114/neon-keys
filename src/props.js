@@ -343,15 +343,23 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
       // A LAMP AT EACH END OF EVERY FRONTAGE, before anything else gets a say. Lighting is not
       // decoration you roll for - a street either has lights down it or it does not, and this one
       // did not, because a lamp was one of eight things that might turn up in a given spot.
-      const ends = i === 0 || i === count - 1
+      // A LAMP AT EVERY END WAS TOO MANY LAMPS. Street lighting wants to run down a street rather
+      // than be rolled for, which is why the ends were reserved for it - but reserving BOTH ends
+      // of every frontage put 846 lamps in the town against 510 pieces of vegetation, and the
+      // reference's streets are green with lamps between the trees rather than the other way
+      // round. One end per frontage is still a lit street; the other end is planted.
+      const ends = i === 0 || (i === count - 1 && ((n >>> 17) & 1) === 0)
       // the middle slots, rebalanced. A palm is still the commonest thing on a kerb, but a bin and
       // a bench are now ordinary street furniture rather than a 1-in-10 roll on a slot that half
       // the frontages did not have.
+      // AND MORE OF IT IS A TREE. A leafy canopy is the thing that reads at five pixels per
+      // metre - a palm is a trunk and a few pixels of frond, and a bin is three pixels. The
+      // reference's streets are lined with canopies; ours were lined with bins and benches.
       const what = n % 20
       const g = ends ? streetLamp(n)
-              : what < 6 ? palm(n)
-              : what < 10 ? tree(n)
-              : what < 12 ? streetLamp(n)
+              : what < 5 ? palm(n)
+              : what < 12 ? tree(n)
+              : what < 13 ? streetLamp(n)
               : what < 15 ? bin(n)
               : what < 17 ? bench(n)
               : hedge(n)

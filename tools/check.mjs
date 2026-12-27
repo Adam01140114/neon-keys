@@ -1863,6 +1863,34 @@ check('the streets have cars parked along them', () => {
   return `${parked.length} parked, ${kinds.size} shapes, none afloat or in the road`
 })
 
+check('the roofs of a district are a range, not one roof repeated', () => {
+  // A ROOF IS A THIRD OF WHAT YOU SEE from this camera, and ours were three browns and a slate
+  // per district - which reads as one roof laid over the whole town. The reference's streets put
+  // terracotta beside grey, blue-grey, cream and dark, and that variety is most of what makes
+  // his blocks look like buildings rather than a texture.
+  for (const d of world.DISTRICTS) {
+    ok(d.roof.length >= 6, `${d.name} has only ${d.roof.length} roof colours`)
+    // and they have to be a RANGE, not six shades of the same brown: measure the spread of hue
+    const hues = d.roof.map(h => {
+      const n = parseInt(h.slice(1), 16)
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b)
+      if (mx === mn) return 0
+      const c = mx - mn
+      let hue = mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4
+      return hue * 60
+    })
+    const spread = Math.max(...hues) - Math.min(...hues)
+    ok(spread > 90, `${d.name}'s roofs span only ${spread.toFixed(0)} degrees of hue`)
+  }
+  // nothing so bright it will clip once the sun multiplies it
+  for (const d of world.DISTRICTS) for (const h of d.roof) {
+    const r = parseInt(h.slice(1, 3), 16)
+    ok(r * 1.21 <= 255, `${d.name}'s roof ${h} clips in full sun`)
+  }
+  return `${world.DISTRICTS.length} districts, ${world.DISTRICTS[0].roof.length}+ roof colours each`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
