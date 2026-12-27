@@ -1771,6 +1771,28 @@ check('the police do not drive into the sea', () => {
   return `thirty seconds driven at open water, never afloat`
 })
 
+check('every line the delivery job can ask for reads as English', () => {
+  // The HUD built its line as orderName(order) + ' CAR'. That reads properly for a colour -
+  // WANTED RED CAR - and badly for a shape: WANTED PICKUP CAR. Adding a box truck to the lineup
+  // turned it into WANTED BOX TRUCK CAR, which is the moment it stopped being a quirk.
+  const said = []
+  for (const b of car.BODIES) said.push(jobs.orderWanted({ body: b.key }))
+  for (let i = 0; i < jobs.PAINT_NAME.length; i++) said.push(jobs.orderWanted({ paint: i }))
+  for (const line of said) {
+    ok(line && !/undefined|null/.test(line), `the job asks for "${line}"`)
+    ok(!/\bCAR CAR\b/.test(line), `the job asks for "${line}"`)
+    // a noun glued to a noun: TRUCK CAR, PICKUP CAR, VAN CAR
+    ok(!/\b(TRUCK|PICKUP|VAN|HATCH|EXOTIC)\s+CAR\b/.test(line), `the job asks for "${line}"`)
+    ok(/^(A|AN|SOMETHING)\b/.test(line), `"${line}" does not begin like a thing you can be sent for`)
+  }
+  // and every body carries its own phrase, so adding one later cannot reintroduce this
+  for (const b of car.BODIES) ok(b.want, `the ${b.name} has no phrase to be asked for by`)
+  // the whole line as the HUD builds it
+  ok(/'WANTED {2}' \+ orderWanted\(G\.order\)/.test(codeOf('main.js')),
+     'the HUD still glues its own noun onto the end of the order')
+  return `${said.length} ways to be sent for a car, all of them English`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

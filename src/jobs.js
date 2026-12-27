@@ -145,6 +145,19 @@ export function orderName(order) {
   return PAINT_NAME[order.paint]
 }
 
+// THE WHOLE PHRASE, not a word for somebody else to glue a noun onto. The HUD built its line as
+// orderName(order) + ' CAR', which reads properly for a colour - "WANTED RED CAR" - and badly
+// for a shape: "WANTED PICKUP CAR", and once a box truck joined the lineup, "WANTED BOX TRUCK
+// CAR". Each body carries the words it wants to be asked for by.
+export function orderWanted(order) {
+  if (!order) return null
+  if (order.body) {
+    const b = BODIES.find(x => x.key === order.body)
+    return b ? (b.want || b.name) : 'A CAR'
+  }
+  return `A ${PAINT_NAME[order.paint]} CAR`
+}
+
 // Called when a car is stolen. Returns the order if this car fills it.
 export function offerCar(g, car, who, t) {
   const o = g.order

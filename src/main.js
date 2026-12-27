@@ -21,7 +21,7 @@ import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights, buildHarbour } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, SINK, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
-import { makeDrop, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
+import { makeDrop, offerCar, stepOrder, orderName, orderWanted, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
@@ -930,7 +930,7 @@ function frame(raw) {
     clock: G.sprint ? sprintLeft(G, now) : null,
     order: G.order ? (G.order.taken
       ? 'DELIVER  ' + Math.round(Math.hypot(me.x - G.order.drop.x, me.z - G.order.drop.z)) + 'M'
-      : 'WANTED  ' + orderName(G.order) + ' CAR') : null,
+      : 'WANTED  ' + orderWanted(G.order)) : null,
     orderHot: !!(G.order && G.order.taken),
     drop: G.order && G.order.taken ? G.order.drop : null,
     gate: G.sprint ? G.sprint.gates[G.sprint.at] : null,
