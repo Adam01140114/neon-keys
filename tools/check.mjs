@@ -45,6 +45,7 @@ const garage = await import('../src/garage.js')
 const sprint = await import('../src/sprint.js')
 const jobs = await import('../src/jobs.js')
 const missions = await import('../src/missions.js')
+const wreck = await import('../src/wreck.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
@@ -582,6 +583,59 @@ check('every line the game can say fits on the screen', () => {
   ok(hud.textWidth(long, 1) <= view.WIDTH - 12,
      'the longest mission line does not fit even at scale 1 - it has to be rewritten')
   return `${lines.length} spoken lines, all of them on screen`
+})
+
+check('a car smokes, then burns, then goes up - and takes its neighbours with it', () => {
+  // THE WHOLE VEHICLE CHAPTER, in his order: "Once the car loses enough health, it starts smoking
+  // and doesn't go as fast. And then, if you hit zero, it catches fire and eventually blows up.
+  // [...] The explosion can also cause other cars to catch fire. So, you can set off a whole
+  // chain reaction."
+  const car = (x = 0, z = 0, hp = 100) => ({ x, z, hp, live: true, vx: 0, vz: 0 })
+
+  // whole -> smoking, at the named threshold and not before
+  const a1 = car(0, 0, wreck.BURN.smokeAt + 1)
+  wreck.gradeDamage(a1, 0)
+  eq(wreck.isSmoking(a1), false, 'a car above the smoke threshold is already smoking')
+  const a2 = car(0, 0, wreck.BURN.smokeAt)
+  wreck.gradeDamage(a2, 0)
+  eq(wreck.isSmoking(a2), true, 'a car at the smoke threshold is not smoking')
+  ok(wreck.speedFactor(a2) < 1, "a smoking car is not slowed - he says it doesn't go as fast")
+  eq(wreck.speedFactor(a1), 1, 'an undamaged car is being slowed')
+
+  // zero -> burning, with a fuse that has to run before it goes
+  const b = car(0, 0, 0)
+  wreck.gradeDamage(b, 100)
+  eq(wreck.isBurning(b), true, 'a car at zero health did not catch fire')
+  eq(wreck.stepBurn(b, [b], 100 + wreck.BURN.fuse - .1), null, 'it blew up before its fuse ran out')
+  ok(wreck.isBurning(b), 'it stopped burning on its own')
+
+  // and it never walks backwards: healing a burning car does not put the fire out
+  b.hp = 100
+  wreck.gradeDamage(b, 101)
+  eq(wreck.isBurning(b), true, 'repairing a burning car put the fire out')
+
+  // THE CHAIN. One car goes up beside three others: the near ones catch, the far one does not.
+  const hot = car(0, 0, 0)
+  wreck.ignite(hot, 0)
+  const near = car(2, 0), mid = car(0, wreck.BURN.blast - 1), far = car(0, wreck.BURN.blast + 25)
+  const all = [hot, near, mid, far]
+  const caught = wreck.stepBurn(hot, all, wreck.BURN.fuse)
+  ok(caught, 'the fuse ran out and nothing happened')
+  eq(wreck.isGone(hot), true, 'the car that exploded is not gone')
+  eq(wreck.isBurning(near), true, 'a car two metres from a blast did not catch fire')
+  ok(far.hp === 100, `a car ${wreck.BURN.blast + 25} m away took ${100 - far.hp} damage`)
+  eq(wreck.isBurning(far), false, 'a car well outside the blast caught fire')
+  // thrown outward, not inward
+  ok(near.vx > 0, 'the blast pulled a car toward it instead of throwing it clear')
+  // damage falls off with distance: the near one is hurt worse than the mid one
+  ok(near.hp < mid.hp, `the blast hurt the far car (${mid.hp}) more than the near one (${near.hp})`)
+
+  // AND THE CHAIN RUNS ITSELF. The car that just caught fire is on its own fuse now, and when it
+  // goes it reaches further than the first blast did - which is the whole point of a chain.
+  const second = wreck.stepBurn(near, all, wreck.BURN.fuse + wreck.BURN.fuse + .1)
+  ok(second, 'the car that caught fire never went up - the chain stops at one')
+  return `smokes at ${wreck.BURN.smokeAt} hp, burns at 0, ${wreck.BURN.fuse}s fuse, `
+       + `${wreck.BURN.blast} m blast that chains`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {

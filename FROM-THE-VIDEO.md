@@ -61,14 +61,15 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 
 ## 8-9. Crime, police and weapons
 
-- `TODO` every crime is worth POINTS; points make stars. Punching a civilian in
+- `HAVE` every crime is worth POINTS; points make stars. Punching a civilian in
   front of someone is 12 points, "just enough for one star".
-- `TODO` at one star a cop pulls up and RUNS AT YOU, and ARRESTS you if you stand still
+- `HAVE` a cop who reaches you ARRESTS you if you stand still (BUST.slow / BUST.hold). He
+  arrives by car rather than on foot.
 - `TODO` more stars, less grace - they start SHOOTING
 - `TODO` guns drawn in 16 DIRECTIONS per body type; the game shows whichever is
   closest to the cursor
-- `PART` stars BLINK and then go away if you stay out of sight
-- `TODO` a SIXTH STAR, as in GTA 6: once you hit six the cops never stop looking,
+- `HAVE` stars BLINK and then go away if you stay out of sight
+- `HAVE` a SIXTH STAR, as in GTA 6: once you hit six the cops never stop looking,
   dead or alive
 - `TODO` player weapons beyond fists - a pistol and others
 - `TODO` a WEAPON WHEEL to switch between them
@@ -82,10 +83,10 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 
 ## 11. Missions
 
-- `TODO` a MISSION SYSTEM handling dialogue and objective types, so a new mission
+- `HAVE` a MISSION SYSTEM handling dialogue and objective types, so a new mission
   is relatively easy
-- `TODO` BRIAN, a mission giver you do errands for (GTA 6 chapter 1)
-- `TODO` MISSION ONE - collect rent: knock on a man's door, he takes off in an
+- `HAVE` BRIAN, a mission giver you do errands for (GTA 6 chapter 1)
+- `HAVE` MISSION ONE - collect rent: knock on a man's door, he takes off in an
   ICE CREAM TRUCK, chase and RAM the van until he gives up and pays
 - `TODO` MISSION TWO - pick up a load of "powdered sugar" at the TRAILER PARK,
   bring it to the SEAPLANE at the end of the pier, FLY across the island and
@@ -95,3 +96,17 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 ## What he says he has NOT done
 
 Expand the map, things to buy, heists and robberies. Not required here.
+
+
+---
+
+## Progress, 26 December 2026
+
+Done since the transcript was pulled: the points-based wanted system with the
+sixth star that never cools, running pedestrians down, stars that blink while
+they cool and a HUD that can show all six, the mission system with Brian and
+the ice cream truck chase, and a speech banner that fits what it is given.
+
+Next, in order: the vehicle crash system (smoke, fire, explosion, parts, chain
+reactions), then weapons and cops that shoot, then the seaplane and mission
+two, then the map's districts, then tree sprites and black outlines.

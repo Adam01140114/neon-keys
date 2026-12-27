@@ -10,6 +10,7 @@ import { makeView, aimAt, resize, PPM } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
+import { BURN, gradeDamage, stepBurn, ignite, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
@@ -500,6 +501,10 @@ function frame(raw) {
       audio.crunch(worst)
       hurt(me, worst * 24)
       paintDamage(me.mesh, me.hp)
+      // SMOKE, FIRE, AND PANELS ON THE ROAD. A heavy hit sheds a part; enough damage and the car
+      // smokes and will not run; at zero it is alight with a fuse on it.
+      if (worst > DAMAGE.shed) shedPart(me, scene, me.paint)
+      gradeDamage(me, now)
       // WRECKED: you are out, on foot, and the car stays where it died. Not a game over - the
       // town is full of other cars and the point of a wreck is that you have to go and find one.
       // THE MESSAGE HAS TO SAY SO. For most of this project it read just "WRECKED", which to
@@ -591,6 +596,28 @@ function frame(raw) {
     driveTruck(tk, me, dt)
     tk.mesh.position.set(tk.x, 0, tk.z); tk.mesh.rotation.y = tk.a
   }
+  // THE BURN CLOCK, and the chain reaction. Every car that is alight is on a fuse; when one goes
+  // up it damages and throws everything near it, and anything left weak enough catches fire too -
+  // which lights the next fuse, which is how "you can set off a whole chain reaction" happens
+  // without anything here knowing what a chain is.
+  const burnable = [me, ...traffic, ...police.map(p => p)]
+  for (const c of burnable) {
+    if (!c || !c.live && c !== me) continue
+    const caught = stepBurn(c, burnable, now)
+    if (caught) {
+      audio.crunch(1)
+      if (c === me) { G.say = { text: 'YOUR CAR BLEW UP', until: now + 2 } }
+      if (c.mesh) c.mesh.visible = false
+      c.live = false
+    }
+  }
+  for (const c of burnable) {
+    if (!c) continue
+    if (!c.plume && (isSmoking(c) || isBurning(c))) c.plume = makePlume(scene)
+    if (c.plume) stepPlume(c.plume, c, now)
+    if (isGone(c) && c.plume) c.plume.visible = false
+  }
+
   const said = stepMission(G, dt, now, scene)
   if (said) G.say = { text: said, until: now + 2.2 }
   G.missionHint = missionHint(G)

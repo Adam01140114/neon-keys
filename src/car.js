@@ -12,6 +12,8 @@
 // Flat materials, no specular, no smooth normals: a shaded gradient across a bonnet is what would
 // break the limited-palette look, so the lighting in view.js is deliberately weak and ambient-heavy.
 
+import { speedFactor } from './wreck.js'
+
 const T = window.THREE
 
 // Bodywork a Florida hire fleet would actually carry, plus the ones you steal for fun.
@@ -190,7 +192,11 @@ export function newCar(x, z, heading = 0, paint = PAINT[0], body = 'hatch') {
 // no crime. It was written out by hand TWICE in main.js's frame loop, three lines apart, directly
 // beneath a comment about constants that describe a consequence and are never read. Two copies of
 // a threshold are two thresholds, and they drift.
-export const DAMAGE = { from: 7, scale: .055, wreck: 0, shunt: .08 }
+export const DAMAGE = {
+  from: 7, scale: .055, wreck: 0,
+  shunt: .08,       // the softest hit the game will call a crunch
+  shed: .24,        // and the hit that tears a panel off - three times a crunch, not a new number
+}
 
 // THE SEA, as three numbers that were three separate literals in two files and are related to
 // each other. `after` is how long you have to get out; `rate` is how fast the car goes under; and
@@ -266,7 +272,12 @@ export function stepCar(c, input, dt, tune) {
   if (gas) c.v += DRIVE.power * gas * dt
   if (brake) c.v -= DRIVE.brake * brake * dt
   c.v -= c.v * DRIVE.drag * dt
-  c.v = Math.max(-DRIVE.topSpeed * .35, Math.min(DRIVE.topSpeed, c.v))
+  // A SMOKING CAR DOES NOT GO AS FAST. His words exactly: "once the car loses enough health, it
+  // starts smoking and doesn't go as fast". The limp is on the top speed rather than the power,
+  // so a wounded car still pulls away from a stop and simply cannot run - which is what makes
+  // being chased in one frightening rather than merely slow.
+  const top = DRIVE.topSpeed * speedFactor(c)
+  c.v = Math.max(-top * .35, Math.min(top, c.v))
   if (!gas && !brake && Math.abs(c.v) < .35) c.v = 0      // or it creeps for ever
 
   // steering, which only exists while the car is actually moving
