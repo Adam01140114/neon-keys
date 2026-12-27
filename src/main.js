@@ -960,7 +960,7 @@ function frame(raw) {
 // when the page is loaded with ?watch, and an ordinary visitor never sees it at all.
 if (location.search.includes('watch')) import('./watch.js').then(({ makeWatchdog }) => {
   watchdog = makeWatchdog(G, {
-    surfaceAt, pushOut,
+    surfaceAt, pushOut, maxWanted: WANTED.max,
     // worked out the long way round from the parts, so it cannot agree with DRIVE by sharing code
     tuning: () => {
       const b = bodyOf(me.body).drive

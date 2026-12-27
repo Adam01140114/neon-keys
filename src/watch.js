@@ -13,7 +13,10 @@
 // just done. Not "the payout is right" - that is a check. "Nobody is standing inside a wall" is
 // the shape, because no sequence of inputs should ever make it false.
 export function makeWatchdog(g, deps) {
-  const { surfaceAt, pushOut, tuning } = deps
+  // maxWanted comes in rather than being typed here: this read `> 5` and the sixth star has
+  // been real since this morning, so the watchdog would have cried foul on correct play at
+  // the top of a chase. A watchdog that is wrong about the rules teaches you to ignore it.
+  const { surfaceAt, pushOut, tuning, maxWanted = 6 } = deps
   const fails = Object.create(null)
   let frames = 0, since = 0
   const note = k => { fails[k] = (fails[k] || 0) + 1 }
@@ -40,7 +43,21 @@ export function makeWatchdog(g, deps) {
     }
 
     if (g.money < 0) note('money went negative')
-    if (g.wanted < 0 || g.wanted > 5) note('the wanted level left 0-5')
+    if (g.wanted < 0 || g.wanted > maxWanted) note(`the wanted level left 0-${maxWanted}`)
+
+    // THE PLANE, which did not exist when this file was written. It can go NaN like anything
+    // else, and a plane below the sea or buried in the island is a thing you can fly into and
+    // never come out of.
+    if (g.plane) {
+      for (const k of ['x', 'z', 'y', 'v', 'a'])
+        if (!Number.isFinite(g.plane[k])) note('the plane went NaN on ' + k)
+      if (g.plane.y < -1) note('the plane is below the ground')
+      if (g.plane.y > 200) note('the plane left the sky')
+    }
+
+    // A MISSION THAT CANNOT BE FINISHED. Every one of those found today looked exactly like
+    // this from the outside: a mission running, and nothing anywhere to go to.
+    if (g.mission && g.missionHint && !g.missionMark) note('a mission is running with nowhere to go')
     if (g.sprint && g.sprint.at > g.sprint.gates.length) note('the sprint passed its last gate and kept going')
 
     // THE CAR YOU ARE DRIVING MATCHES WHAT YOU BOUGHT AND WHAT YOU STOLE. DRIVE is mutated from

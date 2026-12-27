@@ -4334,6 +4334,23 @@ check('the watchdog actually barks', () => {
                                             tuning: () => ({ actual: 33, expected: 39.9 }) })
   outOfStep.tick(1)
   ok(!outOfStep.report().clean, 'the watchdog said nothing about a car tuned differently from what you bought')
+  // THE SIXTH STAR IS NOT A FAULT. The rule read `> 5`, and the sixth star has been real since
+  // this morning - so the watchdog would have cried foul on correct play at the top of a chase,
+  // the one moment you least want a false alarm. A watchdog that is wrong about the rules
+  // teaches you to ignore it, which is worse than not having one.
+  const atMax = bark({ wanted: crime.WANTED.max })
+  ok(atMax.clean, `the watchdog calls ${crime.WANTED.max} stars a fault: ${JSON.stringify(atMax.fails)}`)
+  ok(!bark({ wanted: crime.WANTED.max + 1 }).clean, 'a wanted level past the top went unnoticed')
+
+  // AND IT WATCHES THE PLANE AND THE MISSIONS, neither of which existed when it was written
+  ok(!bark({ plane: { x: NaN, z: 0, y: 10, v: 0, a: 0 } }).clean, 'a plane at NaN went unnoticed')
+  ok(!bark({ plane: { x: 0, z: 0, y: -40, v: 0, a: 0 } }).clean, 'a plane underground went unnoticed')
+  ok(bark({ plane: { x: 0, z: 0, y: 24, v: 40, a: 1 } }).clean, 'an ordinary flight is called a fault')
+  // a mission running with nowhere to go, which is what every unfinishable state found today
+  // looked like from the outside
+  ok(!bark({ mission: { id: 'rent' }, missionHint: 'DO A THING', missionMark: null }).clean,
+     'a mission with nowhere to go went unnoticed')
+
   return `${Object.keys(cases).length + 1} faults, every one of them noticed; quiet on a clean world`
 })
 
