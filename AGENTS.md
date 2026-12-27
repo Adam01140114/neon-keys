@@ -130,12 +130,15 @@ value back from the day table EVERY FRAME, so both of my pictures were the
 same picture. Hiding the MESHES gives 16.5%. Before trusting a before/after,
 check that the "after" is something the game will leave alone.
 
-**Two things sit above the ground here, and a third was hiding under one.**
-Pavement slabs are at y .15, road at .02-.03, markings just above that. Shadows
-defaulted to .03 - so every shadow that fell on a kerb or a frontage was drawn
-underneath the pavement and did not exist, and only shadows on bare grass were
-ever visible. If something flat is invisible, compare its y against the slab it
-lands on before assuming the colour is wrong.
+**A POSITION IS NOT A HEIGHT WHEN THE THING HAS THICKNESS.** The pavement is
+`box(w, .3, d)` at y .15, and that .15 is the box's CENTRE - its top surface is
+at .30. Shadows defaulted to .03 and were buried under it; I raised them to .17
+and they were still inside the kerb; the lamp pools went to .18 and were still
+inside it. Each time the number moved and the thing stayed underground, and
+each time an A/B said the gain was tiny and I believed the gain instead of
+asking why. .34 and .36 clear the top: light hidden by the kerb went from 4.0%
+of a night frame to 0.6%. I read .15 as "the height of the pavement" three
+times in one day. Flat things on this island must clear .30, not .15.
 
 **His neon could not be measured, so his neon did not change anything here.**
 Three detectors in a row caught something else: bright-and-saturated found his
