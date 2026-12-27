@@ -697,7 +697,15 @@ function frame(raw) {
     const caught = stepBurn(c, burnable, now)
     if (caught) {
       audio.crunch(1)
-      if (c === me) { G.say = { text: 'YOUR CAR BLEW UP', until: now + 2 } }
+      // AND IF IT WAS YOURS, GET OUT OF IT. Hiding the mesh and clearing `live` left the player
+      // sitting in an invisible, destroyed car, still steering it: there is no prompt, nothing
+      // to look at, and the only clue is a line of text that has already faded. The crash path
+      // next door has said "WRECKED, TAKE ANOTHER CAR" and put you on the pavement since long
+      // before fires existed - a car that burns to nothing should do no less.
+      if (c === me) {
+        G.say = { text: 'YOUR CAR BLEW UP  TAKE ANOTHER', until: now + 3 }
+        if (inCar) act()
+      }
       if (c.mesh) c.mesh.visible = false
       c.live = false
     }

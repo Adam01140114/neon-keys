@@ -662,6 +662,16 @@ check('a car smokes, then burns, then goes up - and takes its neighbours with it
   // goes it reaches further than the first blast did - which is the whole point of a chain.
   const second = wreck.stepBurn(near, all, wreck.BURN.fuse + wreck.BURN.fuse + .1)
   ok(second, 'the car that caught fire never went up - the chain stops at one')
+  // AND IF IT WAS THE PLAYER'S CAR, THEY GET OUT OF IT. Hiding the mesh and clearing `live`
+  // left the player sitting in an invisible, destroyed car, still steering it - no prompt,
+  // nothing to look at, and the only clue a line of text that has already faded. The crash path
+  // next door has put you on the pavement since long before fires existed.
+  const main2 = codeOf('main.js')
+  ok(/if \(c === me\)[\s\S]{0,260}if \(inCar\) act\(\)/.test(main2),
+     'a car that burns to nothing leaves the player sitting inside it')
+  ok(/YOUR CAR BLEW UP {2}TAKE ANOTHER/.test(main2),
+     'the player is not told to go and find another car')
+
   // THE PLUME SHOWS ON THE PLAYER'S CAR. It did not: the visibility test read `car.live`, and
   // the player's car has no `live` field - only traffic and police carry one - so it came out
   // undefined and the smoke appeared on every car except the one you are driving.
