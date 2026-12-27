@@ -33,6 +33,11 @@ export const PAL = {
   // Ours was #45f2e6, far brighter and far more saturated.
   neonCyan: '#24b5a4',
   neonPink: '#ff4d8d',
+  // UNVERIFIED, and left alone on purpose. His cyan was pinned to #24b5a4 off a big flat sign
+  // and his pink matches ours already, but no frame gives a clean amber or green SIGN: scanning
+  // for a saturated amber returns his yellow cars, and for a saturated green his HUD money text
+  // at #a6ee69 - the same colour this game's money was matched to. Guessing from those would be
+  // fitting the neon to a taxi.
   neonAmber:'#ffb23f',
 }
 
