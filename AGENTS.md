@@ -189,16 +189,24 @@ pavement, #739e44 grass - so his palette was settled before the detail was, and
 nothing here rests on a frame from the wrong build. Worth re-checking if anyone
 samples new timestamps.
 
-**His neon could not be measured, so his neon did not change anything here.**
-Three detectors in a row caught something else: bright-and-saturated found his
-lit WINDOWS, a cyan filter on 144 pixels found a sign at #25b5a5, and widening
-it to 6,575 pixels across eight night frames found his night FOLIAGE - dark
-teal-greens that pass every cyan test ever written. His signs are a few pixels
-each in a compressed stream and they cannot be separated from a town full of
-blue-lit leaves. The one clean reading was the pink, at #f75a85 against our
-#ff4d8d, which matches - so the family is right and there is nothing here worth
-acting on. A measurement you cannot trust does not get to move a constant,
-however much work went into taking it.
+**His neon took four attempts, and the answer was in the first one.** Three
+detectors found something else: bright-and-saturated found his lit WINDOWS, a
+cyan filter on 144 pixels found a sign at #25b5a5, and widening it to 6,575
+pixels across eight night frames found his night FOLIAGE - dark teal-greens
+that pass any cyan test. I left the constant alone and wrote that a measurement
+you cannot trust does not get to move one.
+
+Then a DAYLIGHT frame turned up DOT'S DINER on a roadside pylon: 2,953 pixels
+of one exact colour, #24b5a4, agreeing with that 144-pixel night reading to a
+single unit - which also proves his neon is unlit, the same at midnight as at
+noon. The thin sample had been right; it simply could not carry the weight
+alone. Ours was #45f2e6, which is what a cyan looks like when nobody has
+checked.
+
+The lesson is not "trust small samples". It is that a reading you distrust is
+worth KEEPING rather than discarding - when a better one arrives, agreement
+between two independent samples is far stronger than either alone. Look for a
+big flat instance of the thing before concluding it cannot be measured.
 
 **Built a fence, measured it, deleted it.** His lots are fenced, so I fenced
 the empty lots here: posts and two rails at the dimensions a real fence has,
