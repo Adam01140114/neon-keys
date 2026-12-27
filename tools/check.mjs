@@ -1860,7 +1860,19 @@ check('the streets have cars parked along them', () => {
 
   // and a range of colours, as the video says
   ok(new Set(parked.map(c => c.paint)).size >= 6, 'every parked car is the same colour')
-  return `${parked.length} parked, ${kinds.size} shapes, none afloat or in the road`
+  // AND EACH ONE STANDS ON A DRIVEWAY. Without the slab a parked car sits on the grass verge
+  // looking dropped; the reference's cars sit on paving running back from the kerb, and that is
+  // what makes a row of them read as parked at houses rather than placed.
+  const pads = []
+  scene.traverse ? scene.traverse(o => { if (o.geometry && o.geometry.parameters
+    && Math.abs(o.geometry.parameters.height - .06) < .001) pads.push(o) }) : null
+  ok(pads.length >= parked.length, `${pads.length} driveways for ${parked.length} parked cars`)
+  // the slab is under the car, not beside it
+  for (const c of parked.slice(0, 20)) {
+    const near = pads.some(p2 => Math.hypot(p2.position.x - c.x, p2.position.z - c.z) < 1)
+    ok(near, `the car at ${c.x.toFixed(0)}, ${c.z.toFixed(0)} is parked on nothing`)
+  }
+  return `${parked.length} parked on ${pads.length} driveways, ${kinds.size} shapes`
 })
 
 check('the roofs of a district are a range, not one roof repeated', () => {

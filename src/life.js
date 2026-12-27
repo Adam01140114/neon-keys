@@ -13,7 +13,7 @@
 
 import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
 import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, rarestBody, separate } from './car.js'
-import { mix, pick } from './pixels.js'
+import { mix, pick, solid } from './pixels.js'
 import { buildPerson } from './people.js'
 import { shadowMat, walkerShadow } from './props.js'
 
@@ -575,6 +575,8 @@ export function stepWalkers(ws, player, dt, t, cars) {
 // of 4.05 m from a centre line is INSIDE a road 8.8 m wide, so every candidate was rejected as
 // standing in the carriageway and nothing was placed at all.
 const PARKED = { count: 170, apart: 7.5 }
+// the slab a parked car stands on: a shade wider than a car and a little longer
+const DRIVE_PAD = { w: 3.1, d: 6.4 }
 
 export function makeParked(scene) {
   const out = []
@@ -601,6 +603,19 @@ export function makeParked(scene) {
     const body = bodyByWeight(n >>> 5)
     if (wallFn && wallFn(x, z, bumpRadius(body.key))) continue
     if (out.some(o => Math.hypot(o.x - x, o.z - z) < PARKED.apart)) continue
+    // A DRIVEWAY UNDER IT. Without one a parked car stands on the grass verge looking like it
+    // was dropped there; the reference's cars sit on paving that runs back from the kerb, and
+    // that strip is what makes a row of them read as "parked at houses" rather than "placed".
+    //
+    // It is drawn HERE, by the same loop that places the car, because a driveway worked out
+    // anywhere else is a second answer to where a car parks - and this project has spent a day
+    // finding out what two answers to one question cost.
+    const drive = new T.Mesh(new T.BoxGeometry(DRIVE_PAD.w, .06, DRIVE_PAD.d),
+      solid(T, { color: '#9c9791' }))
+    drive.position.set(x, .33, z)
+    drive.rotation.y = northSouth ? 0 : Math.PI / 2
+    scene.add(drive)
+
     const paint = pick(PAINT, n >>> 13)
     const g = buildCar(paint, body)
     g.position.set(x, 0, z)
