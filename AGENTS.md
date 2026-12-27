@@ -123,6 +123,14 @@ Both still sat in the list looking like tests. After re-anchoring anything,
 run it: a mutation that does not bite is not a test, and the anchor check
 cannot tell you that - it only knows the text is present.
 
+**Count the thing, not meshes that could be the thing.** The crossing check
+asked "is there a bar left of this junction?" - and the north arm's bars span
+either side of the centre line, so they answered for the west arm and dropping
+the west arm entirely changed nothing. It also counted zero-width bars, because
+3,552 meshes are still 3,552 meshes when they are invisible. Go through the
+position the thing must actually occupy, worked out from the same arithmetic
+the game uses, and check it has a size.
+
 **A check written to kill a surviving mutation can pass without killing it.**
 The markings-give-way logic survived its mutation, so I wrote a check for it,
 watched it go green, and committed. It was asking "does this slab CONTAIN the
