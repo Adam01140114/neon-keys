@@ -121,6 +121,7 @@ MUT = [
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
  ('a long spoken line never drops to a smaller font', 'src/hud.js', '    const scale = textWidth(g.say, 2) + SAY_PAD * 2 <= WIDTH ? 2 : 1', '    const scale = 2'),
+ ("the player's own car never shows smoke", 'src/wreck.js', '  plume.visible = on && car.live !== false', '  plume.visible = on && car.live'),
  ('a smoking car is not slowed at all', 'src/wreck.js', "export const speedFactor = c => (c.burn === SMOKING || c.burn === BURNING) ? BURN.limp : 1", 'export const speedFactor = c => 1'),
  ('a car catches fire with health to spare', 'src/wreck.js', '  if (hp <= 0) return ignite(c, t)', '  if (hp <= 40) return ignite(c, t)'),
  ('the fuse never runs out', 'src/wreck.js', '  if (t < car.fuseAt) return null', '  if (true) return null'),

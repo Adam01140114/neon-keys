@@ -637,6 +637,16 @@ check('a car smokes, then burns, then goes up - and takes its neighbours with it
   // goes it reaches further than the first blast did - which is the whole point of a chain.
   const second = wreck.stepBurn(near, all, wreck.BURN.fuse + wreck.BURN.fuse + .1)
   ok(second, 'the car that caught fire never went up - the chain stops at one')
+  // THE PLUME SHOWS ON THE PLAYER'S CAR. It did not: the visibility test read `car.live`, and
+  // the player's car has no `live` field - only traffic and police carry one - so it came out
+  // undefined and the smoke appeared on every car except the one you are driving.
+  const plume = { visible: null, position: { set() {} }, userData: { smoke: [], fire: [] } }
+  const mine = { x: 0, z: 0, hp: 10, burn: 'smoking' }        // no `live`, like the player's car
+  wreck.stepPlume(plume, mine, 0)
+  eq(plume.visible, true, "a smoking car with no `live` field drew no smoke - that is the player's")
+  wreck.stepPlume(plume, { ...mine, live: false }, 0)
+  eq(plume.visible, false, 'a dead car is still smoking')
+
   return `smokes at ${wreck.BURN.smokeAt} hp, burns at 0, ${wreck.BURN.fuse}s fuse, `
        + `${wreck.BURN.blast} m blast that chains`
 })

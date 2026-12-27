@@ -138,7 +138,11 @@ export function makePlume(scene) {
 export function stepPlume(plume, car, t) {
   if (!plume) return
   const on = car.burn === SMOKING || car.burn === BURNING
-  plume.visible = on && car.live
+  // `live !== false`, NOT `live`. The player's car has no `live` field at all - only traffic and
+  // police carry one - so `on && car.live` came out undefined and the plume never showed for the
+  // one car the player is actually looking at. Smoke on everyone else's car and none on yours is
+  // the worst possible version of this feature.
+  plume.visible = on && car.live !== false
   if (!on) return
   plume.position.set(car.x, 0, car.z)
   const fire = car.burn === BURNING
