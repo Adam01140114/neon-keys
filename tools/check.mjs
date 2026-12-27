@@ -3670,6 +3670,14 @@ check('shadows fall away from the light that is actually there', () => {
   })
   eq(wrong.length, 0, `${wrong.length} shadow meshes are turned to ${[...new Set(wrong)].slice(0, 3)
      .join(', ')} instead of ${want.toFixed(3)} - they are not reading the sun at all`)
+  // AND NOBODY MAY WRITE THE SUN OUT BY HAND. crime.js and life.js each carried four identical
+  // lines with .62 and .78 in them - the old sun - so when SUN was corrected every WALKER's
+  // shadow in the game kept pointing the wrong way while the buildings' turned. They sat at
+  // y .04 as well, under a kerb that walkers stand on.
+  const handWritten = ['crime.js', 'life.js', 'world.js', 'main.js'].filter(f =>
+    /atan2\(\s*\.\d+\s*,\s*\.\d+\s*\)/.test(codeOf(f)))
+  eq(handWritten.length, 0, `${handWritten.join(', ')} writes the sun's bearing out as numbers `
+     + 'instead of reading SUN - it will not follow when the sun moves')
   // AND THE LIGHTS THEMSELVES MUST COME FROM THE DAY TABLE. view.js created them from literals -
   // 0xbfd4ff ambient, which is the blue sky.js stopped using when the island was matched to the
   // reference. It never showed, because apply() overwrites both on the first frame, but a
@@ -3710,6 +3718,13 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
     let n = o.parent; while (n) { if (n.userData?.building) { rotated++; break } n = n.parent } } })
   eq(rotated, 0, `${rotated} shadows hang on a building group - a shop turned to face south `
      + 'would throw its shadow north, into the sun')
+  // AND THE WALKERS' SHADOW, which this check could not see: it inspects what buildWorld makes,
+  // and the player on foot and the pedestrians are built elsewhere. Sinking that one back under
+  // the kerb survived as a mutation for exactly that reason - the shadow nearest the camera for
+  // most of the game, and nothing here was looking at it.
+  const ws = propsMod.walkerShadow()
+  ok(ws.position.y > PAVE_Y, `a walker's shadow sits at y ${ws.position.y} and the pavement top `
+     + `is ${PAVE_Y} - it is drawn under the kerb that walkers stand on`)
   return `${buildings} buildings, ${shadows} shadows, none under the pavement, none parented to a building`
 })
 

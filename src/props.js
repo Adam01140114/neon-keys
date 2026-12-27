@@ -48,6 +48,20 @@ export const shadowMat = new T.MeshBasicMaterial({
 // defaulted to .03, which was buried; raising them to .17 felt like the fix and was still inside
 // the kerb, which is why doing it bought almost nothing and the pools stayed clipped. .34 clears
 // the top. A position is not a height when the thing has thickness.
+// A PERSON'S SHADOW. Four identical lines lived in BOTH crime.js (the player on foot) and
+// life.js (every pedestrian), each with the sun written out as .62 and .78 - so when SUN was
+// corrected, every walker's shadow in the game kept pointing the old, wrong way while the
+// buildings' turned. They also sat at y .04, under the pavement, and walkers stand on pavements.
+//
+// One function now, reading SUN like everything else.
+export function walkerShadow() {
+  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)
+  sh.rotation.x = -Math.PI / 2
+  sh.rotation.z = -Math.atan2(SUN.x, SUN.z)
+  sh.position.set(SUN.x * 2.2, .34, SUN.z * 2.2)
+  return sh
+}
+
 export function shadow(group, r, h, y = .34) {
   const len = r + h * SUN.long
   const m = new T.Mesh(new T.PlaneGeometry(r * 1.6, len), shadowMat)

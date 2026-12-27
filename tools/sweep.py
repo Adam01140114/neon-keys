@@ -119,6 +119,8 @@ MUT = [
  # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
+ ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
+ ('walker shadows sink under the kerb', 'src/props.js', "  sh.position.set(SUN.x * 2.2, .34, SUN.z * 2.2)", "  sh.position.set(SUN.x * 2.2, .04, SUN.z * 2.2)"),
  ('the frame gets wider and the HUD does not', 'src/view.js', 'export const WIDTH = 426, HEIGHT = 240', 'export const WIDTH = 512, HEIGHT = 240'),
  ('the first frame is lit by a stale literal', 'src/view.js', '  const noon = skyAt(12)', '  const noon = { sunCol: 0xfff1cf, sunPow: .55, ambCol: 0xbfd4ff, ambPow: .85 }'),
  ('shadows fall towards the sun', 'src/props.js', "export const SUN = { x: .82, z: -.57, long: 2.35 }", "export const SUN = { x: -.82, z: .57, long: 2.35 }"),
