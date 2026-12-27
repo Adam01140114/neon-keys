@@ -123,6 +123,15 @@ Both still sat in the list looking like tests. After re-anchoring anything,
 run it: a mutation that does not bite is not a test, and the anchor check
 cannot tell you that - it only knows the text is present.
 
+**`nk.foot` is where you are on foot; `nk.me` is the car; `nk.you` is just the
+district.** Three goes wasted writing `nk.you.x`, getting undefined, and
+reading the silence as "the steal is broken" rather than "my probe is wrong".
+And a traffic car DRIVES AWAY: teleport beside one, wait even 800 ms, and it is
+twenty metres off, well outside the 3.6 m door reach. Tap the key in the same
+tick as the teleport. The loop itself is fine - E at 1.2 m gets you in, the
+star lands, a police car comes out, and twelve seconds of driving pays the
+escape.
+
 **Count the thing, not meshes that could be the thing.** The crossing check
 asked "is there a bar left of this junction?" - and the north arm's bars span
 either side of the centre line, so they answered for the west arm and dropping
