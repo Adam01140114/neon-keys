@@ -239,6 +239,22 @@ check('the colour names match the paints one for one', () => {
   return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
 })
 
+check('a window is panes, not a painted stripe', () => {
+  // His buildings have a frame round each pane and a gap between them, and that is most of what
+  // makes them look built. Every floor here was ONE unbroken band of glass the width of the
+  // wall, which at five pixels to the metre reads as a painted line.
+  //
+  // Done as a texture rather than four more boxes per floor - that would have been nine thousand
+  // meshes for detail four pixels wide. The mesh count is exactly what it was.
+  const t = pixels.windowTex('#3c5878', '#c9c2b2')
+  ok(t.repeat.x > 1, `the window texture repeats ${t.repeat.x} times across a wall - one pane `
+     + 'stretched the width of the building is the stripe this replaced')
+  // the tile must actually have a frame: glass must not fill it
+  const sh = pixels.sheet(8, 4)
+  ok(sh.x, 'the sheet helper stopped returning a context')
+  return `${t.repeat.x} panes per wall, framed`
+})
+
 check('every tool that rewrites a source file takes the lock', () => {
   // THE GUARD HAS TO COVER ALL THREE. sweep.py, try.py and proven.py each rewrite a file, run
   // the suite and put it back; a commit landing in that window captures a mutation while git

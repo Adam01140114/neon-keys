@@ -90,6 +90,30 @@ export function grain(sh, x0, y0, w, h, cols, n, density = 0.5) {
   }
 }
 
+// WINDOW PANES, because his are windows and ours were a stripe. Every floor of every building
+// here was ONE unbroken band of glass the width of the wall - at five pixels to the metre that
+// reads as a painted line, not as a row of windows. His have a frame round each pane and a gap
+// between them, which is most of what makes his buildings look built.
+//
+// A TEXTURE, NOT MORE MESHES. Splitting each band into four panes would have added some nine
+// thousand boxes to the town for detail that is four pixels wide; one small tile repeated along
+// the band costs nothing and says the same thing. 8 x 4 at one pane per tile: glass, with a
+// frame down the right edge and along the top and bottom.
+export function windowTex(glass, frame, panes = 5) {
+  const sh = sheet(8, 4)
+  sh.x.fillStyle = frame
+  sh.x.fillRect(0, 0, 8, 4)
+  sh.x.fillStyle = glass
+  sh.x.fillRect(0, 1, 6, 2)
+  // AND THE REPEAT, which the first version left out: wrapping was switched on and the count
+  // never set, so one pane was stretched the whole width of the wall and the band looked exactly
+  // as striped as before. A box face spans 0-1 in UV however wide it is, so the count here is
+  // panes per wall rather than panes per metre - close enough across 11 to 16 m frontages.
+  const t = tex(sh, panes)
+  t.repeat.set(panes, 1)
+  return t
+}
+
 // GROUND TILES. One texture per surface, tiled across the world. 32x32 at one metre per 8 pixels,
 // so a tile is 4 m - small enough that the speckle reads, big enough that the repeat does not.
 export function groundTex(kind) {

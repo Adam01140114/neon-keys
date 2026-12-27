@@ -119,7 +119,9 @@ MUT = [
  # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
- ('no window ever lights up',   'src/world.js',  'export const WINDOW = { lit: new T.MeshBasicMaterial({ color: 0x3c5878 }) }', 'export const WINDOW = { lit: null }'),
+ ('the windows go back to one long stripe', 'src/pixels.js', 'export function windowTex(glass, frame, panes = 5)', 'export function windowTex(glass, frame, panes = 1)'),
+ ('the window panes lose their frames', 'src/pixels.js', '  sh.x.fillRect(0, 1, 6, 2)', '  sh.x.fillRect(0, 0, 8, 4)'),
+ ('no window ever lights up',   'src/world.js',  "export const WINDOW = { lit: new T.MeshBasicMaterial({ map: windowTex('#3c5878', '#c9c2b2') }) }", 'export const WINDOW = { lit: null }'),
  ('you cannot be arrested on foot', 'src/crime.js', 'if (g.wanted <= 0) { g.pinned = 0; return null }', 'if (g.wanted <= 0 || !g.inCar) { g.pinned = 0; return null }'),
  ('the town is built with a dice roll', 'src/world.js', 'const floors = 1 + (n >>> 3) % 3', 'const floors = 1 + Math.floor(Math.random() * 3)'),
 

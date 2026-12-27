@@ -13,7 +13,7 @@
 // taken now and one taken after a change differ ONLY by the change, which is the only way an art
 // direction can be judged.
 
-import { mix, pick, PAL, groundTex, sheet, tex, grain } from './pixels.js'
+import { mix, pick, PAL, groundTex, sheet, tex, grain, windowTex } from './pixels.js'
 import { dressBlock, palm, neonFor, SUN, shadow } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
@@ -107,7 +107,9 @@ const TRIM = '#f4efe2'
 // is then two writes rather than seven hundred. Unlit by design - a window with a light on behind
 // it does not care what the sun is doing - and its colour is lerped from glass to lamplight as
 // the sun goes down, so by day it reads as ordinary dark glass.
-export const WINDOW = { lit: new T.MeshBasicMaterial({ color: 0x3c5878 }) }
+export const WINDOW = { lit: new T.MeshBasicMaterial({ map: windowTex('#3c5878', '#c9c2b2') }) }
+// the same panes unlit, for the buildings nobody is home in
+const WINDOW_DARK = new T.MeshLambertMaterial({ map: windowTex('#3c5878', '#c9c2b2') })
 
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
 // row through the middle, widened. Asking "is this a road" as a function rather than storing a
@@ -228,9 +230,11 @@ function building(n, w, d, dist) {
   const litWindows = (n >>> 23) % 100 < 46
   for (let f = 0; f < floors; f++) {
     const y = 3.1 + f * 1.9
-    const band = litWindows
-      ? new T.Mesh(new T.BoxGeometry(w * .78, .9, d + .2), WINDOW.lit)
-      : box(w * .78, .9, d + .2, '#3c5878')
+    // A PANE EVERY 2.2 m, so the band reads as windows rather than as a stripe. The texture
+    // repeats along the wall; the mesh count is exactly what it was.
+    const bw = w * .78
+    const mat = litWindows ? WINDOW.lit : WINDOW_DARK
+    const band = new T.Mesh(new T.BoxGeometry(bw, .9, d + .2), mat)
     g.add(at(band, 0, y, 0))
   }
 
