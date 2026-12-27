@@ -214,6 +214,7 @@ MUT = [
  ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
  ('the camera stops following you', 'src/view.js', '  cam.position.set(ex, ey, ez)', '  cam.position.set(0, ey, 0)'),
  ('the camera stops snapping to the pixel grid', 'src/view.js', '    const su = Math.round(u * PPM) / PPM', '    const su = u'),
+ ('a mutating tool stops taking the lock', 'tools/try.py', "_LOCK.write_text(str(os.getpid()))", "pass"),
  ('the watchdog never reports a fault', 'src/watch.js', "const note = k => { fails[k] = (fails[k] || 0) + 1 }", "const note = k => {}"),
  ('the watchdog stops watching the water', 'src/watch.js', "if (foot && !g.inCar && surfaceAt(foot.x, foot.z) === 'water') note('the player is standing on water')", "if (false) note('the player is standing on water')"),
  ('the watchdog never ticks', 'src/watch.js', '    if (since < .1) return', '    if (true) return'),

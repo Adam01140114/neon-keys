@@ -239,6 +239,31 @@ check('the colour names match the paints one for one', () => {
   return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
 })
 
+check('every tool that rewrites a source file takes the lock', () => {
+  // THE GUARD HAS TO COVER ALL THREE. sweep.py, try.py and proven.py each rewrite a file, run
+  // the suite and put it back; a commit landing in that window captures a mutation while git
+  // reports a clean tree. The hook refuses while .sweep-running exists - which helps only if the
+  // tool that is mutating actually wrote it. It went in guarding sweep.py alone, and the other
+  // two were left open; this is here so the next tool added to the family is not.
+  // IT HAS TO WRITE THE FILE, not merely mention it. Written as "does the source contain
+  // .sweep-running", this passed while a mutation removed the write and left the path sitting
+  // in a dead assignment - the lock named and never taken. Ask for the write and the removal.
+  const need = ['sweep.py', 'try.py', 'proven.py']
+  const missing = need.filter(f => {
+    const src = readFileSync(new URL('./' + f, import.meta.url), 'utf8')
+    return !(/\.sweep-running/.test(src)
+          && /LOCK\.write_text/.test(src)
+          && /LOCK\.exists\(\) and _?LOCK\.unlink\(\)/.test(src))
+  })
+  eq(missing.length, 0, `${missing.join(', ')} rewrites source files without taking the lock - `
+     + 'a commit during one of its runs will capture a mutation and git will not say a word')
+  // and the hook has to actually refuse on it
+  const hook = readFileSync(new URL('./hooks/pre-commit', import.meta.url), 'utf8')
+  ok(/\.sweep-running/.test(hook) && /exit 1/.test(hook),
+     'tools/hooks/pre-commit no longer refuses on the lock file')
+  return `${need.length} mutating tools, all taking the lock, hook refuses on it`
+})
+
 check('the camera follows you, and lands on the pixel grid', () => {
   // BOTH OF THESE SURVIVED. The camera could be pinned at the origin - the player drives away
   // and the view never moves, which is not a game - and the whole suite stayed green. So could
