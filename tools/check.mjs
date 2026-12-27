@@ -3626,6 +3626,13 @@ check('the island is lit warm by day, the way the reference is', () => {
   const seaRed = Math.min(...pixels.PAL.sea.map(red))
   ok(seaRed >= 32, `the sea's reddest shade is only ${seaRed} - it has gone back to blue, where `
      + 'his is a green teal')
+  // AND THE NEON, measured off DOT'S DINER on a roadside pylon in one of his daylight frames -
+  // 2,953 pixels of one exact colour, #24b5a4, confirmed by a night sample that agreed to a unit.
+  // Ours was #45f2e6, which is what a cyan looks like when nobody has checked.
+  const nc = pixels.PAL.neonCyan
+  const ncG = parseInt(nc.slice(3, 5), 16)
+  ok(ncG < 210, `the neon cyan is ${nc} - its green is ${ncG} against his 181, which is the `
+     + 'electric cyan this had before anyone measured his')
   const sandG = Math.max(...pixels.PAL.sand.map(h => parseInt(h.slice(5, 7), 16)))
   ok(sandG <= 190, `the sand's bluest shade is ${sandG} - it is bleaching back towards white `
      + 'instead of his golden tan')

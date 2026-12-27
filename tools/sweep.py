@@ -212,6 +212,7 @@ MUT = [
  ('the strip stops being lit', 'src/world.js', "{ name: 'THE STRIP', lit: 2,", "{ name: 'THE STRIP', lit: 4,"),
  ('every district goes dark', 'src/world.js', 'const lit = districtAt(x).lit || 4', 'const lit = districtAt(x).lit || 99'),
  ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
+ ('the neon goes back to electric cyan', 'src/pixels.js', "neonCyan: '#24b5a4'", "neonCyan: '#45f2e6'"),
  ('the sand goes back to bleached white', 'src/pixels.js', "'#cab98e'", "'#e3d6a9'"),
  ('the sea goes back to blue', 'src/pixels.js', "'#289099'", "'#179aa6'"),
  ('the daylight goes blue again',  'src/sky.js',   'amb: [0xe0d6c4, .85]', 'amb: [0xbfd4ff, .85]'),

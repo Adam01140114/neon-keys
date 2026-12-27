@@ -25,7 +25,13 @@ export const PAL = {
   sand:     ['#cab98e', '#d0bf98', '#bfad81', '#d0c3a4'],
   grass:    ['#5f8a45', '#68964b', '#587d40', '#72a252'],
   road:     ['#515061', '#585768', '#4b4a5a', '#616173'],
-  neonCyan: '#45f2e6',
+  // MEASURED OFF HIS SIGN, finally. Earlier attempts found his lit windows and then his night
+  // foliage, and I left the neon alone rather than move a constant on a reading I could not
+  // trust. A daylight frame has DOT'S DINER on a roadside pylon: 2,953 pixels of one exact
+  // colour, #24b5a4. His night strip gave #25b5a5 from 144 pixels months of frames apart - the
+  // same colour, so his neon is unlit like ours and the thin sample had been right all along.
+  // Ours was #45f2e6, far brighter and far more saturated.
+  neonCyan: '#24b5a4',
   neonPink: '#ff4d8d',
   neonAmber:'#ffb23f',
 }
