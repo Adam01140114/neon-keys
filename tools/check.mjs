@@ -3485,6 +3485,17 @@ check('the island is lit warm by day, the way the reference is', () => {
   const pave = (codeOf('world.js').match(/box\(w, \.3, d, '(#[0-9a-f]{6})'\)/) || [])[1]
   ok(pave && warmth(pave) > -5, `the pavement is ${pave} - it is the biggest surface after the road, `
      + 'so it sets the temperature of the whole town')
+  // THE WATER AND THE BEACH. His sea is a green-leaning teal and his sand a golden tan; ours were
+  // a bluer sea and a sand so pale it read as bleached paper. The sea's tell is its RED channel -
+  // the old one had 23 of it against the new 40 - because green-minus-blue barely moves between
+  // the two once the warm daylight has multiplied the green up.
+  const red = h => parseInt(h.slice(1, 3), 16)
+  const seaRed = Math.min(...pixels.PAL.sea.map(red))
+  ok(seaRed >= 32, `the sea's reddest shade is only ${seaRed} - it has gone back to blue, where `
+     + 'his is a green teal')
+  const sandG = Math.max(...pixels.PAL.sand.map(h => parseInt(h.slice(5, 7), 16)))
+  ok(sandG <= 190, `the sand's bluest shade is ${sandG} - it is bleaching back towards white `
+     + 'instead of his golden tan')
   const noonHex = '#' + skyMod.skyAt(12).ambCol.toString(16).padStart(6, '0')
   return `noon fill ${noonHex} (${warmth(noonHex) >= 0 ? '+' : ''}${warmth(noonHex)}), `
     + `grass +${Math.min(...grass)}, pavement ${pave} (${warmth(pave) >= 0 ? '+' : ''}${warmth(pave)}), midnight still blue`
