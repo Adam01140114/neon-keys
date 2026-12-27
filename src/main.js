@@ -10,9 +10,9 @@ import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, 
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
-import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
+import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, inPoliceRange, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
-import { PLANE, stepPlane, buildPlane, landingSpot, leadDistance } from './plane.js'
+import { PLANE, stepPlane, buildPlane, landingSpot, leadDistance, canExit } from './plane.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
@@ -110,7 +110,6 @@ let bullets = []
 // how hard the screen kicks, named because the frame loop may not type numbers the player feels
 const SHAKE_SHOT = SHAKE.perShot
 const SHAKE_HIT  = SHAKE.perHit
-const POLICE_REACH = 34        // metres a police officer will take a shot from
 
 const AIM = { sx: WIDTH / 2, sy: HEIGHT / 2 - 20, firing: false }
 const cvs = document.querySelector('canvas')
@@ -234,7 +233,7 @@ function act() {
   // GETTING IN AND OUT OF THE PLANE, on the same key as a car. It only lets go on the water,
   // because stepping out at cruise height would drop you onto the island from 24 metres.
   if (inPlane) {
-    if (plane.y > PLANE.onWater) { G.say = { text: 'NOT UP HERE', until: G.t + 1.2 }; return }
+    if (!canExit(plane)) { G.say = { text: 'NOT UP HERE', until: G.t + 1.2 }; return }
     inPlane = false
     foot.x = plane.x + 3; foot.z = plane.z
     return
@@ -742,7 +741,7 @@ function frame(raw) {
     for (const p of police) {
       if (!p.live) continue
       const d = Math.hypot(p.x - who.x, p.z - who.z)
-      if (d > POLICE_REACH || !ready(p, POLICE_GUN, now)) continue
+      if (!inPoliceRange(d) || !ready(p, POLICE_GUN, now)) continue
       p.lastShot = now
       const a = Math.atan2(who.x - p.x, who.z - p.z)
       bullets.push(...shoot({ x: p.x, z: p.z, owner: p }, a, POLICE_GUN, now, G.copShots = (G.copShots || 0) + 1))

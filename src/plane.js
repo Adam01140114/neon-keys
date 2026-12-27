@@ -33,6 +33,11 @@ export const PLANE = {
 }
 
 // `r` is how big the falling load is - the beach X has its own radius, this is the crate
+// CAN YOU GET OUT? Only on the water. Stepping out at cruise drops you onto the island from
+// twenty-four metres, and the test for it lived in the frame loop where no check could reach it -
+// the probe that deleted it survived.
+export const canExit = plane => (plane.y ?? 0) <= PLANE.onWater
+
 export const PACK = { r: 1.1, drag: .04 }
 
 // HOW LONG A PACKAGE DROPPED FROM `height` STAYS IN THE AIR. Plain projectile fall, no drag on

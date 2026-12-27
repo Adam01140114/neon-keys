@@ -461,6 +461,16 @@ check('a mission is data, and the stepper knows nothing about which one is runni
     missions.MISSIONS.pop()
   }
 
+  // ONE AT A TIME. Taking a second job while one is running would leave the first unfinishable
+  // and its truck driving round town for ever - and nothing checked it until a probe deleted
+  // the guard and survived.
+  const busy = { player: { x: 0, z: 0 }, money: 0, t: 0, mission: null, missionsDoneIds: [] }
+  missions.startMission(busy, 'rent', 0)
+  const first = busy.mission
+  ok(first, 'the first mission did not start')
+  eq(missions.startMission(busy, 'rent', 1), null, 'a second mission was handed out mid-job')
+  eq(busy.mission, first, 'taking a second job replaced the one in progress')
+
   // and the shipped one is reachable: Brian hands it over when you stand at his door
   const g2 = { player: { x: missions.BRIAN.x, z: missions.BRIAN.z }, money: 0, t: 0, mission: null }
   eq(missions.atGiver(g2), true, "standing on Brian's spot did not count as being at his door")
@@ -636,6 +646,18 @@ check('a car smokes, then burns, then goes up - and takes its neighbours with it
   // damage falls off with distance: the near one is hurt worse than the mid one
   ok(near.hp < mid.hp, `the blast hurt the far car (${mid.hp}) more than the near one (${near.hp})`)
 
+  // A CAR THAT IS ALREADY GONE TAKES NOTHING MORE. It has blown up; there is nothing left to
+  // damage, throw or set alight, and counting it again would let one wreck be re-exploded by
+  // every blast in a chain. The probe that deleted that guard survived a sweep.
+  const dead = car(1, 0)
+  dead.burn = 'gone'
+  dead.hp = 0
+  const second2 = car(0, 0, 0)
+  wreck.ignite(second2, 0)
+  wreck.stepBurn(second2, [second2, dead], wreck.BURN.fuse)
+  eq(dead.vx, 0, 'a car that had already blown up was thrown by the next blast')
+  eq(dead.burn, 'gone', 'a destroyed car was set on fire again')
+
   // AND THE CHAIN RUNS ITSELF. The car that just caught fire is on its own fuse now, and when it
   // goes it reaches further than the first blast did - which is the whole point of a chain.
   const second = wreck.stepBurn(near, all, wreck.BURN.fuse + wreck.BURN.fuse + .1)
@@ -764,7 +786,14 @@ check('the police draw at three stars, and not before', () => {
   eq(guns.ready(who, 'pistol', .01), false, 'a pistol fired twice in a hundredth of a second')
   eq(guns.ready(who, 'pistol', 9), true, 'a pistol never became ready again')
   ok(guns.ready(who, 'smg', .2), 'an SMG is no faster than a pistol')
-  return `draw at ${3} stars, shotgun throws ${pellets.length} pellets, rates honoured`
+  // AND THEY ONLY SHOOT FROM A REASONABLE DISTANCE. This was a bare 34 typed into the frame
+  // loop, and the probe that deleted the whole range test survived a sweep - the police could
+  // have been firing at you from the far end of the island and nothing would have minded.
+  ok(guns.inPoliceRange(5), 'the police will not shoot at somebody five metres away')
+  ok(guns.inPoliceRange(guns.POLICE_REACH), 'their stated reach is already out of range')
+  ok(!guns.inPoliceRange(guns.POLICE_REACH + 1), 'they shoot from beyond their stated reach')
+  ok(!guns.inPoliceRange(400), 'the police shoot at you from 400 m')
+  return `draw at ${3} stars, reach ${guns.POLICE_REACH} m, shotgun throws ${pellets.length} pellets`
 })
 
 check('the weapon wheel picks by pointing, and slows the world rather than stopping it', () => {
@@ -971,6 +1000,12 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   // let go of the throttle and it comes down
   for (let i = 0; i < 1200; i++) plane.stepPlane(p, { gas: 0, steer: 0 }, 1 / 60)
   ok(!p.flying, 'the plane never comes back down')
+
+  // YOU CANNOT STEP OUT AT CRUISE. Twenty-four metres onto the island. The test lived in the
+  // frame loop where nothing could call it, and the probe that deleted it survived a sweep.
+  eq(plane.canExit({ y: 0 }), true, 'you cannot get out of a plane sitting on the water')
+  eq(plane.canExit({ y: plane.PLANE.height }), false, 'you can step out of a plane at cruise height')
+  eq(plane.canExit({ y: plane.PLANE.onWater + .5 }), false, 'you can step out once it is airborne')
 
   // THE MISSION, and it is locked until the rent is collected
   const sugar = missions.MISSIONS.find(m => m.id === 'sugar')

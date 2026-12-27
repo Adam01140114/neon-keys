@@ -50,6 +50,12 @@ const POLICE_DRAW_AT = 3
 export const POLICE_GUN = 'pistol'
 export const canShoot = (wanted, at = POLICE_DRAW_AT) => (wanted || 0) >= at
 
+// AND HOW FAR THEY WILL SHOOT FROM. This was a bare 34 in the frame loop, where nothing could
+// call it: the probe that deleted the range test entirely survived a sweep, so the police could
+// have been shooting at you from the far end of the island and no check would have minded.
+export const POLICE_REACH = 34
+export const inPoliceRange = d => d <= POLICE_REACH
+
 // A SHOT. Returns the bullets it made - a list, because a shotgun makes several and nothing else
 // about the system needs to know that a shotgun exists.
 export function shoot(from, aim, weapon, t, seed = 0) {
