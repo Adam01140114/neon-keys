@@ -496,6 +496,24 @@ check('a mission is data, and the stepper knows nothing about which one is runni
     }
   }
 
+  // AND IF A MISSION SAYS A COMPASS DIRECTION, THAT IS THE DIRECTION. North on this map is -z:
+  // the minimap draws N at the top and maps +z down the screen. "FLY IT SOUTH" sent you north
+  // for as long as the mission existed, because a compass word does not look like a claim about
+  // coordinates until something treats it as one.
+  const WAYS = { NORTH: [0, -1], SOUTH: [0, 1], EAST: [1, 0], WEST: [-1, 0] }
+  for (const m of missions.MISSIONS) {
+    for (let i = 1; i < m.steps.length; i++) {
+      const st = m.steps[i], prev = m.steps[i - 1]
+      if (st.x === undefined || prev.x === undefined) continue
+      const word = Object.keys(WAYS).find(k => (st.hint || '').includes(k) || (st.say || '').includes(k))
+      if (!word) continue
+      const [wx, wz] = WAYS[word]
+      const went = (st.x - prev.x) * wx + (st.z - prev.z) * wz
+      ok(went > 0, `a step says ${word} and goes the other way, from ${prev.x},${prev.z} `
+         + `to ${st.x},${st.z} - north is -z on this map`)
+    }
+  }
+
   // and the drop in particular is on sand, with sand round it, because it is a beach
   const drop = missions.MISSIONS.find(m => m.id === 'sugar').steps[2]
   eq(world.surfaceAt(drop.x, drop.z), 'sand', 'the beach drop is not on a beach')

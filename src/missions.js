@@ -57,14 +57,19 @@ export const CHASE = {
 // side by side. The trailer park runs from x 220 to 360; this is a back street inside it.
 const SUGAR = { x: 292, z: 34 }
 export const PIER  = { x: 110, z: 100 }     // off the end, where a seaplane would moor
-// THE DROP, and it is ON SAND. The first coordinates were a guess and landed in the middle of
-// OLD TOWN - on grass, between two buildings - while the objective said "the south beach" and
-// the big red X drew itself over a rooftop. Nothing failed: the mission worked perfectly, aimed
-// at a lawn. Found by drawing the X and looking at where it went.
+// THE DROP, and it is on sand, and it is SOUTH.
 //
-// These came from sweeping the island for sand with sand all round it, so an eighteen-metre X
-// lies on the beach rather than half of it in the sea.
-const BEACH = { x: 0, z: -285 }
+// The first coordinates were a guess and landed in the middle of OLD TOWN, on grass between two
+// buildings, while the objective said "the south beach" and the big red X drew itself over a
+// rooftop. Nothing failed: the mission worked perfectly, aimed at a lawn.
+//
+// Moving it to sand fixed half of it. The other half is that the sand I picked was at z -285,
+// and NORTH on this map is -z - the minimap draws its N at the top and maps +z down the screen.
+// So "FLY IT SOUTH" sent you north, and that was true of the very first version too. Nobody
+// reads a compass word as a claim about coordinates until something checks it.
+//
+// Sand on all eight sides, 405 m from the pier, and genuinely south of it.
+const BEACH = { x: -250, z: 285 }
 
 export const MISSIONS = [
   {
