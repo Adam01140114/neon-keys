@@ -51,7 +51,11 @@ export const CHASE = {
 // MISSION TWO'S THREE PLACES. The trailer park where the load is, the end of the pier where the
 // seaplane sits, and the spot on the beach it has to come down on. Like Brian's door, these are
 // spots the running game agreed a car could occupy, not numbers read off a map.
-const SUGAR = { x: -70, z: 46 }      // the trailer park's own street
+// IN THE TRAILER PARK, which is where the objective says it is. It was at x -70, which is OLD
+// TOWN - the game named a district and sent you to a different one, and the only reason nobody
+// noticed is that the words and the coordinates were written at different times and never read
+// side by side. The trailer park runs from x 220 to 360; this is a back street inside it.
+const SUGAR = { x: 292, z: 34 }
 export const PIER  = { x: 110, z: 100 }     // off the end, where a seaplane would moor
 // THE DROP, and it is ON SAND. The first coordinates were a guess and landed in the middle of
 // OLD TOWN - on grass, between two buildings - while the objective said "the south beach" and

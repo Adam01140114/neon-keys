@@ -482,6 +482,20 @@ check('a mission is data, and the stepper knows nothing about which one is runni
          `${m.id}'s ${st.type} step sends you to open water at ${st.x}, ${st.z}`)
     }
   }
+  // IF A MISSION NAMES A DISTRICT, THAT IS THE DISTRICT IT SENDS YOU TO. "Collect the sugar at
+  // the trailer park" pointed at OLD TOWN - the words and the coordinates were written at
+  // different times and never read side by side, which is all it takes.
+  const names = world.DISTRICTS.map(d => d.name)
+  for (const m of missions.MISSIONS) {
+    for (const st of m.steps) {
+      if (st.x === undefined) continue
+      const said = names.find(n => (st.hint || '').includes(n) || (st.say || '').includes(n))
+      if (!said) continue
+      eq(world.districtAt(st.x).name, said,
+         `a step says "${st.hint}" and sends you to ${world.districtAt(st.x).name}`)
+    }
+  }
+
   // and the drop in particular is on sand, with sand round it, because it is a beach
   const drop = missions.MISSIONS.find(m => m.id === 'sugar').steps[2]
   eq(world.surfaceAt(drop.x, drop.z), 'sand', 'the beach drop is not on a beach')
