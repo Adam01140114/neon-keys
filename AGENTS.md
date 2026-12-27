@@ -189,6 +189,23 @@ pavement, #739e44 grass - so his palette was settled before the detail was, and
 nothing here rests on a frame from the wrong build. Worth re-checking if anyone
 samples new timestamps.
 
+**MUTATE A RULE AND SEE IF ANYTHING NOTICES - it is the only way to find what
+the suite does not cover.** A green suite tells you nothing about the rules it
+never looks at. Picking core mechanics and deliberately breaking them found
+three real gaps in one pass: the witness rule (delete the pedestrian half and
+you can steal a car in front of a crowd), the camera's follow (pin it at the
+origin and the view never moves), and the camera's PIXEL SNAP (drop it and
+every edge in the world crawls between frames - the snap is the pixel art).
+All three left the whole suite green.
+
+The same pass found save, escape payout, records and the watchdog already well
+guarded. Keep those mutations anyway: coverage that is implicit becomes
+explicit, and the next person changing the save schema is told.
+
+Best hunting ground is the files with fewest mutations - view.js had three and
+gave up two gaps. And probe the WATCHDOG itself: "watchdog clean over N frames"
+is worth nothing if note() can quietly swallow every fault.
+
 **His camera MIGHT be closer than ours, and after five attempts I still cannot
 measure it.** A blob of his yellow car is 8.1% of frame width against 2.6% for
 ours, which looked like a 3x zoom difference and would explain a lot - his road
