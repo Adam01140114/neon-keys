@@ -107,6 +107,11 @@ export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]
 //
 // `common` is a weight, not a probability, so adding a body does not mean rebalancing the
 // others. A sports car is one in twelve-and-a-half; a hatchback is two in five.
+// the rarest body in the lineup, whatever it happens to be - so adding a rarer one later does
+// not need this looked at again
+export const rarestBody = () =>
+  BODIES.slice().sort((a, b) => (a.common ?? 1) - (b.common ?? 1))[0]
+
 export function bodyByWeight(n) {
   const total = BODIES.reduce((sum, b) => sum + (b.common ?? 1), 0)
   let at = n % total

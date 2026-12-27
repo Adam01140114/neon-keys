@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
-import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, separate } from './car.js'
+import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, rarestBody, separate } from './car.js'
 import { mix, pick } from './pixels.js'
 import { buildPerson } from './people.js'
 import { shadowMat, walkerShadow } from './props.js'
@@ -27,7 +27,8 @@ export const TRAFFIC = {
   gap: 12,            // how close a car will get to the one ahead before lifting off
   stop: 6,            // and where it stops rather than creeping the last few metres in
 }
-export const WALKERS = { count: 26, near: 70, far: 95, speed: [1.1, 1.9], apart: .9 }
+// `rarest` is the traffic slot always given the rarest body; see makeTraffic
+export const WALKERS = { count: 26, rarest: 0, near: 70, far: 95, speed: [1.1, 1.9], apart: .9 }
 
 // The grid lines a car can drive along. Asking for the nearest one is how a car finds its lane and
 // how it knows where the next junction is.
@@ -78,8 +79,14 @@ export function makeTraffic(scene) {
     // the shape is spread by a different stride from the colour, so the pool does not pair one
     // colour to one shape for ever - a red van and a red hatch both exist
     // weighted, so the nice ones are rare - the stride this replaced made a sports car exactly
-    // as common as a hatchback, which is the one thing the video says it should not be
-    const body = bodyByWeight(mix(i, 17, 5))
+    // as common as a hatchback, which is the one thing the video says it should not be.
+    //
+    // THE LAST SLOT IS THE RAREST BODY, ALWAYS. The pool is built once at startup and a car's
+    // shape never changes after that, so a weight of one in twenty-nine over twenty-two slots
+    // means about half of all sessions contain no exotic at all - not rare, absent. Rare has to
+    // mean hard to find, or the thing is not in the game. One guaranteed slot leaves it the
+    // rarest car on the island by a wide margin, and leaves it findable.
+    const body = i === WALKERS.rarest ? rarestBody() : bodyByWeight(mix(i, 17, 5))
     const g = buildCar(PAINT[i % PAINT.length], body)
     g.visible = false
     scene.add(g)

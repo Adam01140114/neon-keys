@@ -1086,6 +1086,18 @@ check('the nicer a car is, the rarer it is', () => {
      'every vehicle is about the same size, so the lineup does not read as a range')
   // the quickest thing on the island is also the rarest, or it is not worth crossing it for
   const quickest = car.BODIES.slice().sort((a, b) => b.drive.topSpeed - a.drive.topSpeed)[0]
+  // AND THE RAREST BODY IS ACTUALLY IN THE TOWN. The traffic pool is built once at startup and a
+  // car's shape never changes after that - so a weight of one in twenty-nine over twenty-two
+  // slots means about half of all sessions contain no exotic at all. That is not rare, it is
+  // absent, and the difference is whether the thing is in the game.
+  const pool = lifeMod.makeTraffic(new stub.THREE.Scene())
+  const bodies = new Set(pool.map(c => c.body))
+  eq(bodies.has(car.rarestBody().key), true,
+     `the ${car.rarestBody().name} is not in a pool of ${pool.length} - rare has become absent`)
+  // and still rare: one or two of them, not a fleet
+  const rareCount = pool.filter(c => c.body === car.rarestBody().key).length
+  ok(rareCount <= 3, `${rareCount} of ${pool.length} cars are the rarest body`)
+
   eq(quickest.common, Math.min(...car.BODIES.map(b => b.common ?? 1)),
      `the ${quickest.name} is the fastest and not the rarest`)
   return `${car.BODIES.length} shapes, ${(100 * hatch).toFixed(0)}% hatch down to ${(100 * sports).toFixed(0)}% sports`
