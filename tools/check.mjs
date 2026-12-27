@@ -1074,6 +1074,20 @@ check('the nicer a car is, the rarer it is', () => {
   }
   // and the traffic actually uses it, rather than the stride it replaced
   ok(/bodyByWeight\(/.test(codeOf('life.js')), 'the traffic does not pick its bodies by weight')
+
+  // AND THE LINEUP HAS A TOP AND A BOTTOM. "They range from normal traffic all the way to a
+  // Bugatti." Four bodies was a range from a hatchback to a slightly quicker hatchback.
+  ok(car.BODIES.length >= 6, `${car.BODIES.length} bodies is not a lineup`)
+  const tops = car.BODIES.map(b => b.drive.topSpeed)
+  ok(Math.max(...tops) / Math.min(...tops) > 1.6,
+     `the fastest body is only ${(Math.max(...tops) / Math.min(...tops)).toFixed(2)}x the slowest`)
+  const lens = car.BODIES.map(b => b.len)
+  ok(Math.max(...lens) / Math.min(...lens) > 1.6,
+     'every vehicle is about the same size, so the lineup does not read as a range')
+  // the quickest thing on the island is also the rarest, or it is not worth crossing it for
+  const quickest = car.BODIES.slice().sort((a, b) => b.drive.topSpeed - a.drive.topSpeed)[0]
+  eq(quickest.common, Math.min(...car.BODIES.map(b => b.common ?? 1)),
+     `the ${quickest.name} is the fastest and not the rarest`)
   return `${car.BODIES.length} shapes, ${(100 * hatch).toFixed(0)}% hatch down to ${(100 * sports).toFixed(0)}% sports`
 })
 
@@ -2321,14 +2335,24 @@ check('a person shoved clear of a car can still get into it', () => {
   // the BIGGEST body, since the push comes from the car's own radius now - a margin that holds
   // for a hatchback and not for a van is no margin. The 3.6 was written out here too until a
   // sweep pointed out that a check against a copied constant cannot see the constant change.
-  let worst = 0, worstName = ''
+  // AND THE REACH SCALES WITH THE CAR, as the push does. A flat 3.6 for everything left a
+  // hatchback two metres of slack and a 7.4 m box truck 0.28 m - the longer the vehicle, the
+  // less room between where you are put and where you can reach. The gap is the constant now,
+  // not the reach, so every body gets the same slack whatever its length.
+  let tightest = 99, worstName = ''
   for (const b of car.BODIES) {
     const push = car.bumpRadius(b.key) + .5
-    if (push > worst) { worst = push; worstName = b.name }
-    ok(push < crime.DOOR_REACH, `${b.name} pushes you ${push.toFixed(2)}m out but a door only opens within ${crime.DOOR_REACH}m`)
+    const reach = crime.doorReach(b.key)
+    const slack = reach - push
+    if (slack < tightest) { tightest = slack; worstName = b.name }
+    ok(push < reach, `${b.name} pushes you ${push.toFixed(2)}m out but its door only opens within ${reach.toFixed(2)}m`)
   }
-  ok(crime.DOOR_REACH - worst > .8, `only ${(crime.DOOR_REACH - worst).toFixed(2)}m of room behind a ${worstName}`)
-  return `worst is a ${worstName} at ${worst.toFixed(2)}m, doors reach 3.6m, ${(3.6 - worst).toFixed(1)}m of room`
+  ok(tightest > .8, `only ${tightest.toFixed(2)}m of room behind a ${worstName}`)
+  // a hatchback's reach is unchanged, which is what makes this a generalisation and not a retune
+  ok(crime.DOOR_GAP > 1.5, `a gap of ${crime.DOOR_GAP}m is not enough room to reach a door`)
+  ok(Math.abs(crime.doorReach('hatch') - 3.6) < .01,
+     `a hatchback's door now reaches ${crime.doorReach('hatch').toFixed(2)}m instead of 3.6`)
+  return `${car.BODIES.length} bodies, tightest is a ${worstName} with ${tightest.toFixed(1)}m of room`
 })
 
 check('everything that gets placed in the world has a dry-land rule', () => {

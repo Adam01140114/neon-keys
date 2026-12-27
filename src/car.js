@@ -84,6 +84,19 @@ export const BODIES = [
   { key: 'sports', name: 'SPORTS', common: 2,
     len: 4.8, wide: 2.1, cabZ: -.08, cabLen: .30, cabH: .22, bed: false, low: .26,
     drive: { power: 1.18, topSpeed: 1.14, grip: 1.12 } },
+  // THE TOP AND THE BOTTOM OF THE LINEUP. "They range from normal traffic all the way to a
+  // Bugatti." Four bodies is a range from a hatchback to a slightly quicker hatchback; what was
+  // missing was something at each end - a box truck that fills a lane, and one car that is worth
+  // crossing the island for.
+  //
+  // The exotic is `common: 1`, the rarest thing on the island by a factor of ten, which is the
+  // whole point of it. Finding one should be an event.
+  { key: 'truck',  name: 'BOX TRUCK', common: 3,
+    len: 7.4, wide: 2.5, cabZ: .34, cabLen: .26, cabH: 1.9, bed: false, low: .54,
+    drive: { power: .70, topSpeed: .76, grip: 1.14 } },
+  { key: 'exotic', name: 'EXOTIC', common: 1,
+    len: 4.9, wide: 2.2, cabZ: -.02, cabLen: .24, cabH: .16, bed: false, low: .20,
+    drive: { power: 1.42, topSpeed: 1.34, grip: 1.22 } },
 ]
 
 export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]

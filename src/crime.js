@@ -157,7 +157,16 @@ export function stepFoot(p, input, dt) {
 // this, and the distance a car pushes you when you are standing in it. Push further than you can
 // reach and every car in the town becomes unenterable. The check that holds that pair had the
 // 3.6 written into it as well - a third copy, in the one place that exists to catch copies.
-export const DOOR_REACH = 3.6
+// HOW FAR FROM A CAR ITS DOOR STILL OPENS. This was a flat 3.6 for everything, while the shove
+// that pushes a person clear of a car scales with the car's LENGTH - so the longer the vehicle,
+// the less room there was between where you are put and where you can reach. A hatchback left
+// two metres of slack; adding a 7.4 m box truck left 0.28 m, and a person shoved out of one
+// could not get back in.
+//
+// The gap is what is constant, not the reach. A hatchback's bump radius is 1.60, so DOOR_GAP of
+// 2.0 reproduces the old 3.6 exactly and every longer body gets the same two metres of slack.
+export const DOOR_GAP = 2.0
+export const doorReach = key => bumpRadius(key) + DOOR_GAP
 
 // WHO SAW YOU TAKE IT. The cost of a theft is in the witnesses, not the car, and this rule lived
 // inside main.js's act() where nothing could reach it - a mutation that deleted the pedestrian
@@ -170,12 +179,14 @@ export function witnessed(x, z, police, walkers, seen = WANTED.seen) {
   return walkers.some(w => w.live && Math.hypot(w.x - x, w.z - z) < seen * .5)
 }
 
-export function carNear(x, z, lists, reach = DOOR_REACH) {
-  let best = null, bd = reach
+export function carNear(x, z, lists, reach = null) {
+  let best = null, bd = Infinity
   for (const list of lists) for (const c of list) {
     if (c.taken || c.live === false) continue
+    // each car's own reach, so a box truck's door opens as far from it as a hatchback's does
+    const r = reach ?? doorReach(c.body)
     const d = Math.hypot(c.x - x, c.z - z)
-    if (d < bd) { bd = d; best = c }
+    if (d < r && d < bd) { bd = d; best = c }
   }
   return best
 }

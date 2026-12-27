@@ -194,6 +194,8 @@ MUT = [
  ('the light is a smooth gradient again', 'src/pixels.js', '  t.magFilter = T.NearestFilter      // the point of the whole thing: no blending between steps', '  t.magFilter = T.LinearFilter'),
  ('the bands collapse to two tones', 'src/pixels.js', '  const S = [84, 214, 241]', '  const S = [84, 241, 241]'),
  ('a wall drops out of the lit band', 'src/pixels.js', '  const steps = [0, 0, 1, 1, 2, 2, 2, 2]', '  const steps = [0, 0, 0, 1, 1, 1, 2, 2]'),
+ ('a door opens the same distance whatever the car', 'src/crime.js', 'export const doorReach = key => bumpRadius(key) + DOOR_GAP', 'export const doorReach = key => 3.6'),
+ ('the exotic is as common as anything else', 'src/car.js', "  { key: 'exotic', name: 'EXOTIC', common: 1,", "  { key: 'exotic', name: 'EXOTIC', common: 8,"),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
@@ -254,7 +256,7 @@ MUT = [
  ('a sound is renamed out from under main.js', 'src/audio.js', '    crunch(hard) {', '    smash(hard) {'),
  ('a phone pad is deleted',     'index.html',    'class="pad"', 'class="padX"'),
  ('the heat never cools',       'src/crime.js',  '  cool: 7.5,', '  cool: 1e9,'),
- ('a car door is out of reach', 'src/crime.js', 'export const DOOR_REACH = 3.6', 'export const DOOR_REACH = 2.6'),
+ ('a car door is out of reach', 'src/crime.js', 'export const DOOR_GAP = 2.0', 'export const DOOR_GAP = 1.0'),
  ('a check reads source with the comments in', 'tools/check.mjs', "  const main = codeOf('main.js')\n  const call = main.match", "  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')\n  const call = main.match"),
  # BOTH water guards, because either alone keeps the police dry - the retry loop finds land, and
  # the fallback drops the placement when it cannot. Disabling one proves nothing; disabling both
