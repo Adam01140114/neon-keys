@@ -52,7 +52,14 @@ export const CHASE = {
 // spots the running game agreed a car could occupy, not numbers read off a map.
 const SUGAR = { x: -70, z: 46 }      // the trailer park's own street
 export const PIER  = { x: 110, z: 100 }     // off the end, where a seaplane would moor
-const BEACH = { x: -26, z: -40 }     // the drop, right down the other end of the island
+// THE DROP, and it is ON SAND. The first coordinates were a guess and landed in the middle of
+// OLD TOWN - on grass, between two buildings - while the objective said "the south beach" and
+// the big red X drew itself over a rooftop. Nothing failed: the mission worked perfectly, aimed
+// at a lawn. Found by drawing the X and looking at where it went.
+//
+// These came from sweeping the island for sand with sand all round it, so an eighteen-metre X
+// lies on the beach rather than half of it in the sea.
+const BEACH = { x: 0, z: -285 }
 
 export const MISSIONS = [
   {
@@ -231,6 +238,53 @@ export function driveTruck(truck, player, dt) {
   truck.z += Math.cos(truck.a) * speed * dt
   return truck
 }
+
+// THE LOAD, DRAWN. It existed only as numbers: you pressed the drop and nothing whatsoever
+// happened on screen until the mission either advanced or told you how far you had missed by.
+// The entire skill of this mission is leading the target - "you have to let go a little early" -
+// and the one thing that teaches it, watching the crate fall short or long, was not there.
+export function makePack(scene) {
+  const m = new T.Mesh(new T.BoxGeometry(1.4, 1.1, 1.4),
+    new T.MeshLambertMaterial({ color: '#d8cfb4' }))
+  // a strap round it, so at five pixels per metre it reads as a crate and not as a lump
+  const strap = new T.Mesh(new T.BoxGeometry(1.5, .22, 1.5),
+    new T.MeshLambertMaterial({ color: '#8a7a5a' }))
+  strap.position.y = .1
+  m.add(strap)
+  m.visible = false
+  scene.add(m)
+  return m
+}
+
+export function stepPack(mesh, pkg) {
+  if (!mesh) return
+  mesh.visible = !!(pkg && pkg.live)
+  if (!pkg || !pkg.live) return
+  mesh.position.set(pkg.x, Math.max(.6, pkg.y), pkg.z)
+  mesh.rotation.y += .12          // tumbling, so it reads as falling rather than sliding
+  mesh.rotation.x += .07
+}
+
+const BEACH_X = { arm: 18, thick: 2.4 }
+
+// AND THE X IT HAS TO LAND ON. The video shows a marked spot on the beach and the objective text
+// says "on the X"; ours said that with nothing on the sand to aim at.
+export function makeDropMark(scene) {
+  const g = new T.Group()
+  const red = new T.MeshBasicMaterial({ color: 0xe8454a, transparent: true, opacity: .85 })
+  for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+    const bar = new T.Mesh(new T.PlaneGeometry(BEACH_X.arm, BEACH_X.thick), red)
+    bar.rotation.x = -Math.PI / 2
+    bar.rotation.z = turn
+    g.add(bar)
+  }
+  g.position.set(BEACH.x, .38, BEACH.z)
+  g.visible = false
+  scene.add(g)
+  return g
+}
+
+
 
 // THE STEPPER, and it knows nothing about which mission is running - only about step types.
 // Returns a string when something happened worth saying, null otherwise.

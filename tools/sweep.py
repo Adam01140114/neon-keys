@@ -182,6 +182,8 @@ MUT = [
  ('the game never says where the plane is', 'src/main.js', '  G.planeAt = { x: plane.x, z: plane.z }', '  G.planeAt = null'),
  ('you can step out of a seaplane onto the open sea', 'src/plane.js', '  (plane.y ?? 0) <= PLANE.onWater && !overWater', '  (plane.y ?? 0) <= PLANE.onWater'),
  ('the game never asks what is under the plane', 'src/main.js', "    const wet = surfaceAt(plane.x, plane.z) === 'water'", '    const wet = false'),
+ ('the sugar drop is aimed at a lawn in town', 'src/missions.js', 'const BEACH = { x: 0, z: -285 }', 'const BEACH = { x: -26, z: -40 }'),
+ ('the falling load is never drawn', 'src/main.js', '  stepPack(packMesh, G.mission && G.mission.pkg)', '  stepPack(packMesh, null)'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

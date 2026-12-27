@@ -13,7 +13,7 @@ import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, sho
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, inPoliceRange, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { PLANE, stepPlane, buildPlane, landingSpot, leadDistance, canExit } from './plane.js'
-import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
+import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, makePack, stepPack, makeDropMark, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
@@ -91,6 +91,8 @@ let inPlane = false
 let outline = null
 try { outline = makeOutline(T, WIDTH, HEIGHT) } catch (e) { outline = null }
 
+const packMesh = makePack(scene)
+const dropMark = makeDropMark(scene)
 const tracers = makeTracers(scene)
 const flash = makeFlash(scene)
 for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }
@@ -775,6 +777,9 @@ function frame(raw) {
   stepFlash(flash, G.muzzle, now)
 
   const said = stepMission(G, dt, now, scene)
+  // the falling crate, and the X it is aimed at - both only while the drop step is running
+  stepPack(packMesh, G.mission && G.mission.pkg)
+  dropMark.visible = !!(G.mission && missionHint(G) && G.mission.step === 2 && G.mission.id === 'sugar')
   if (said) G.say = { text: said, until: now + 2.2 }
   G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar
   // where the seaplane is, always - the sugar run's second step follows it rather than the pier

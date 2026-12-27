@@ -471,6 +471,24 @@ check('a mission is data, and the stepper knows nothing about which one is runni
   eq(missions.startMission(busy, 'rent', 1), null, 'a second mission was handed out mid-job')
   eq(busy.mission, first, 'taking a second job replaced the one in progress')
 
+  // EVERY PLACE A MISSION SENDS YOU IS SOMEWHERE THAT MAKES SENSE. The sugar drop was a guess
+  // that landed in the middle of OLD TOWN, on grass between two buildings, while the objective
+  // said "the south beach" and a big red X drew itself over a rooftop. Nothing failed - the
+  // mission worked perfectly, aimed at a lawn.
+  for (const m of missions.MISSIONS) {
+    for (const st of m.steps) {
+      if (st.x === undefined) continue
+      ok(world.surfaceAt(st.x, st.z) !== 'water',
+         `${m.id}'s ${st.type} step sends you to open water at ${st.x}, ${st.z}`)
+    }
+  }
+  // and the drop in particular is on sand, with sand round it, because it is a beach
+  const drop = missions.MISSIONS.find(m => m.id === 'sugar').steps[2]
+  eq(world.surfaceAt(drop.x, drop.z), 'sand', 'the beach drop is not on a beach')
+  for (const [dx, dz] of [[-14, 0], [14, 0], [0, -14], [0, 14]])
+    ok(world.surfaceAt(drop.x + dx, drop.z + dz) !== 'water',
+       'the X hangs off the edge of the beach into the sea')
+
   // and the shipped one is reachable: Brian hands it over when you stand at his door
   const g2 = { player: { x: missions.BRIAN.x, z: missions.BRIAN.z }, money: 0, t: 0, mission: null }
   eq(missions.atGiver(g2), true, "standing on Brian's spot did not count as being at his door")
