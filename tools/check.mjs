@@ -3302,6 +3302,41 @@ check('no material is given a property it ignores', () => {
 // mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
 // `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
 // code against an impossible input is not a gap, and a check for it would assert nothing.
+check('every junction has a crossing on all four arms', () => {
+  // His intersections all have them and they are the most legible thing on his tarmac after the
+  // centre line. Ours had bare asphalt. They live at their own two heights, just above the lane
+  // paint, so this can count them without the junction check and this one disagreeing about what
+  // a slab is.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const T2 = world.TOWN
+  const bars = []
+  scene.traverse(o => {
+    if (!o.isMesh || !o.geometry?.parameters) return
+    const y = o.position?.y ?? 1
+    if (Math.abs(y - 0.022) > 1e-6 && Math.abs(y - 0.032) > 1e-6) return
+    bars.push(o.position)
+  })
+  const junctions = []
+  for (let c = 0; c <= T2.cols; c++) for (let r = 0; r <= T2.rows; r++)
+    junctions.push([(c - T2.cols / 2) * T2.pitchX, (r - T2.rows / 2) * T2.pitchZ])
+  // every junction needs bars on all four sides of it, within a short reach of the centre
+  const reach = T2.highway / 2 + 8
+  const bare = []
+  for (const [jx, jz] of junctions) {
+    const near = bars.filter(p => Math.abs(p.x - jx) < reach && Math.abs(p.z - jz) < reach)
+    const arms = [near.some(p => p.z < jz - 1 && Math.abs(p.x - jx) < reach),
+                  near.some(p => p.z > jz + 1 && Math.abs(p.x - jx) < reach),
+                  near.some(p => p.x < jx - 1 && Math.abs(p.z - jz) < reach),
+                  near.some(p => p.x > jx + 1 && Math.abs(p.z - jz) < reach)]
+    if (arms.some(a => !a)) bare.push(`${jx},${jz} has ${arms.filter(Boolean).length}/4`)
+  }
+  eq(bare.length, 0, `${bare.length} junctions are missing a crossing: ${bare.slice(0, 3).join('; ')}`)
+  ok(bars.length > 1000, `only ${bars.length} crossing bars on the whole island - they have `
+     + 'stopped being drawn, and counting arms of nothing would pass')
+  return `${bars.length} bars, ${junctions.length} junctions, all four arms on each`
+})
+
 check('the road markings give way at every junction', () => {
   // Written, commented at length, and completely unguarded: the sweep mutation that makes every
   // run of paint ignore the crossings SURVIVED. The lines would have run straight through all

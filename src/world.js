@@ -455,6 +455,35 @@ export function buildWorld(scene) {
     }
   }
 
+  // ZEBRA CROSSINGS at every junction approach. His frames have them on all four arms of an
+  // intersection and they are the most legible thing on his tarmac after the centre line - thick
+  // cream bars, closely spaced, with cars driving over them.
+  //
+  // They sit in the gap the markings already leave: the paint gives way either side of a crossing
+  // road, and this is what goes in that space. Bars run with the traffic, repeated across the
+  // road, which is how a real crossing is painted - a pedestrian steps over bar after bar.
+  //
+  // The crossing spans the road it CROSSES, so an arm of the junction is as wide as the road the
+  // pedestrian is walking over, and the highway's arms come out wider than the side streets'
+  // without anything here naming either.
+  const zebra = (cx2, cz2, acrossX, spanW, depth) => {
+    const bar = .62, gap = .52, step = bar + gap
+    const n = Math.max(2, Math.floor((spanW - bar) / step))
+    const first = -((n - 1) * step) / 2
+    for (let i = 0; i < n; i++) {
+      const o = first + i * step
+      if (acrossX) paint(cx2 + o, cz2, bar, depth, WHITE, 0.022)
+      else paint(cx2, cz2 + o, depth, bar, WHITE, 0.032)
+    }
+  }
+  for (const [jx] of crossX) for (const [jz, wide] of crossZ) {
+    const halfNS = TOWN.road / 2, halfEW = wide / 2, depth = 3.2, clear = 1.0
+    // north and south arms: walking across the north-south road
+    for (const sgn of [-1, 1]) zebra(jx, jz + sgn * (halfEW + clear + depth / 2), true, TOWN.road - 1.2, depth)
+    // east and west arms: walking across the east-west road
+    for (const sgn of [-1, 1]) zebra(jx + sgn * (halfNS + clear + depth / 2), jz, false, wide - 1.2, depth)
+  }
+
   // POWER LINES. Every wide shot of his highway has poles down one side with the wires sagging
   // between them, and they do more for the look than their size suggests: they cross the frame
   // above everything else and give the eye something at a height no building reaches.
