@@ -56,7 +56,18 @@ export const YAW   = 32 * Math.PI / 180  // and round from due north
 // reference instead: in its beach shot a car is about a twentieth of the frame width, so on a
 // 426-wide frame that is roughly 21 pixels for 4.2 m. Five. The frame is 85 m across at that,
 // which is a street and its far side rather than a doorway.
-export const PPM   = 5
+// PIXELS PER METRE, and the number the reference is actually drawn at.
+//
+// This was 5, which puts 85 metres across a 426-pixel frame. Grenzo's street-level frames hold
+// roughly 60, so everything in his is drawn about half again as large - and that is most of what
+// "more detailed" means when you put the two side by side. At 5 a car is twenty pixels and its
+// lights are one; at 7 it is thirty and you can see which way it faces.
+//
+// It COSTS NOTHING and in fact helps: a tighter view holds fewer objects, so the frame rate is
+// unchanged at 60. What it costs is warning - 61 metres of road ahead instead of 85 - which is
+// a real trade and the reason the number is written down here with its reasoning rather than
+// tuned quietly.
+export const PPM   = 7
 
 // BLACK OUTLINES ROUND EVERYTHING, which the video calls "a big part of the pixel art style" and
 // which is the last thing on its list that this game did not do.

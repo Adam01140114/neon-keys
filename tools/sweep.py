@@ -74,7 +74,7 @@ MUT = [
  ('the street lamps never come on', 'src/props.js', 'LAMP.pool.opacity = dusk * .55', 'LAMP.pool.opacity = 0'),
  ('lit windows stay the colour of glass', 'src/props.js', 'if (windowLit) windowLit.color.setRGB(', 'if (false) windowLit.color.setRGB('),
  ('a sprint route is clamped at the shore', 'src/sprint.js', 'dir = (dir + 2) % 4 }\n    if (cz > halfD', 'dir = dir }\n    if (cz > halfD'),
- ('the game is drawn at the wrong scale', 'src/view.js', 'export const PPM   = 5', 'export const PPM   = 9'),
+ ('the game is drawn at the wrong scale', 'src/view.js', 'export const PPM   = 7', 'export const PPM   = 9'),
  ('a chase record counts from the first police car', 'src/crime.js', 'const lasted = g.heatSince != null ? g.t - g.heatSince : 0', 'const lasted = g.t'),
  ('traffic stays afloat on the sea', 'src/life.js', "if (surfaceAt(c.x, c.z) === 'water') { c.live = false; c.g.visible = false; continue }", 'if (false) { continue }'),
  ('pedestrians ignore walls entirely', 'src/life.js', 'if (wallFn) { const push = wallFn(w.x, w.z, .4); if (push) { w.x += push[0]; w.z += push[1] } }', 'if (false) { }'),

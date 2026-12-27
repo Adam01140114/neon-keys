@@ -1965,6 +1965,21 @@ check('a car has lights, and they cost one mesh each', () => {
   return `two lamp meshes a car, white at ${front[0].toFixed(1)}, red at ${back[0].toFixed(1)}`
 })
 
+check('the world is drawn at the scale the reference is drawn at', () => {
+  // The single biggest visual difference left after a day of matching colour and density, and
+  // the one that took a street-level frame to see: his view holds about 60 metres across, ours
+  // held 85. Everything in his is drawn half again as large, and that is most of what "more
+  // detailed" means with the two side by side - at 5 px/m a car is twenty pixels and its lights
+  // are one; at 7 it is thirty and you can see which way it faces.
+  const across = view.WIDTH / view.PPM
+  ok(across > 50 && across < 70,
+     `${across.toFixed(0)} metres across the frame - the reference holds about 60`)
+  // a car has to be big enough for its own details to land on separate pixels
+  const carPx = 4.2 * view.PPM
+  ok(carPx > 25, `a car is ${carPx.toFixed(0)} pixels long - its lights cannot read`)
+  return `${across.toFixed(0)} m across, a car ${carPx.toFixed(0)} px long`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
