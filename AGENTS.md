@@ -123,6 +123,17 @@ Both still sat in the list looking like tests. After re-anchoring anything,
 run it: a mutation that does not bite is not a test, and the anchor check
 cannot tell you that - it only knows the text is present.
 
+**His neon could not be measured, so his neon did not change anything here.**
+Three detectors in a row caught something else: bright-and-saturated found his
+lit WINDOWS, a cyan filter on 144 pixels found a sign at #25b5a5, and widening
+it to 6,575 pixels across eight night frames found his night FOLIAGE - dark
+teal-greens that pass every cyan test ever written. His signs are a few pixels
+each in a compressed stream and they cannot be separated from a town full of
+blue-lit leaves. The one clean reading was the pink, at #f75a85 against our
+#ff4d8d, which matches - so the family is right and there is nothing here worth
+acting on. A measurement you cannot trust does not get to move a constant,
+however much work went into taking it.
+
 **Built a fence, measured it, deleted it.** His lots are fenced, so I fenced
 the empty lots here: posts and two rails at the dimensions a real fence has,
 16 cm and 12 cm. At five pixels to the metre that is eight tenths of a pixel -
