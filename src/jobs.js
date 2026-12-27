@@ -59,7 +59,7 @@ export function makeDrop(scene) {
     color: 0x56e0a0, transparent: true, opacity: .22,
   }))
   pad.rotation.x = -Math.PI / 2
-  pad.position.y = .06          // clear of the road, which z-fights anything laid exactly on it
+  pad.position.y = .19          // clear of the road AND of the pavement at .15, which would otherwise draw over a pad laid on a frontage - see the shadows
   g.add(pad)
   g.visible = false
   scene.add(g)

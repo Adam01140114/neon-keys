@@ -3442,16 +3442,21 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   // road. Written that way this check reported 376 opaque unlit meshes "on the ground", none of
   // which were on the ground. Walk the parents and add them up.
   const worldY = o => { let y = 0, n = o; while (n) { y += n.position?.y ?? 0; n = n.parent } return y }
+  // FLAT means the whole ground layer, and that layer moved. Shadows and lamp pools used to sit
+  // at .03 and .07, under the pavement slabs at .15, where they were invisible; lifting them to
+  // .17 and .18 put them above this check's old ceiling of 0.1, and it went from finding 2,331
+  // overlays to finding none. Its own guard caught that - which is what the guard is for.
+  const FLAT = 0.3
   const flatUnlit = []
   scene.traverse(o => {
     if (!o.isMesh || !o.material) return
-    if (worldY(o) > 0.1) return
+    if (worldY(o) > FLAT) return
     if (o.material.isMeshBasicMaterial && !o.material.transparent) flatUnlit.push(+worldY(o).toFixed(3))
   })
   eq(flatUnlit.length, 0, `${flatUnlit.length} opaque ground meshes use an unlit material `
      + `(at y ${[...new Set(flatUnlit)].join(', ')}) - they will not darken when the sun goes down`)
   let flat = 0, overlays = 0
-  scene.traverse(o => { if (!o.isMesh || worldY(o) > 0.1) return
+  scene.traverse(o => { if (!o.isMesh || worldY(o) > FLAT) return
     flat++; if (o.material?.isMeshBasicMaterial) overlays++ })
   ok(flat > 1000, `only ${flat} meshes on the floor - this check has stopped seeing the island`)
   ok(overlays > 0, 'no unlit overlays found at all - the shadows and lamp pools have gone missing, '

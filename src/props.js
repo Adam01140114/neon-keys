@@ -161,7 +161,11 @@ function streetLamp(n) {
   // the pool of light, laid flat on the road the arm reaches over
   const pool = new T.Mesh(new T.CircleGeometry(7.4, 12), LAMP.pool)
   pool.rotation.x = -Math.PI / 2
-  pool.position.set(3.4, .07, 0)
+  // ABOVE THE PAVEMENT, like the shadows. At .07 the half of every pool that fell on the kerb or
+  // the frontage was drawn under the pavement slab at .15 and lost - 1.8% of a night frame's
+  // light, cut off in a straight line at the kerb. Above the shadows too, at .18, because
+  // lamplight falls ON shadowed ground rather than under it.
+  pool.position.set(3.4, .18, 0)
   g.add(pool)
   shadow(g, .8, 5.2)
   g.userData.prop = 'lamp'   // so the town's mix of street furniture can be counted, not assumed
