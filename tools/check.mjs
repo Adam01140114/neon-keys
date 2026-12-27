@@ -864,6 +864,39 @@ check('trees are camera-facing sprites, not models', () => {
   return `one quad per tree, a fixed rotation to the camera, and no boxes left`
 })
 
+check('the nicer a car is, the rarer it is', () => {
+  // "The nicer a car is, the less chance it has of spawning." The traffic used to walk the body
+  // list with a stride, so a sports car was exactly as common on this island as a hatchback and
+  // the one you wanted was never worth looking for.
+  const seen = {}
+  const N = 20000
+  for (let i = 0; i < N; i++) {
+    const b = car.bodyByWeight(i)
+    seen[b.key] = (seen[b.key] || 0) + 1
+  }
+  // every shape still turns up - rare is not absent
+  for (const b of car.BODIES) ok(seen[b.key] > 0, `${b.key} never spawns at all`)
+  // and the order matches the weights, strictly
+  const bySeen = Object.keys(seen).sort((x, y) => seen[y] - seen[x])
+  const byWeight = car.BODIES.slice().sort((x, y) => (y.common ?? 1) - (x.common ?? 1)).map(b => b.key)
+  eq(bySeen.join(' '), byWeight.join(' '),
+     `cars turn up in the order ${bySeen.join(' ')}, but the weights say ${byWeight.join(' ')}`)
+  // the sports car is the rare one, and meaningfully rarer rather than a shade behind
+  const sports = seen.sports / N, hatch = seen.hatch / N
+  ok(hatch > sports * 2, `a hatchback is ${(hatch * 100).toFixed(0)}% and a sports car `
+     + `${(sports * 100).toFixed(0)}% - the nice one is not rare`)
+  // the share each gets is its weight's share, within a hair
+  const total = car.BODIES.reduce((s2, b) => s2 + (b.common ?? 1), 0)
+  for (const b of car.BODIES) {
+    const want = (b.common ?? 1) / total
+    ok(Math.abs(seen[b.key] / N - want) < .02,
+       `${b.key} is ${(100 * seen[b.key] / N).toFixed(1)}% but its weight asks for ${(100 * want).toFixed(1)}%`)
+  }
+  // and the traffic actually uses it, rather than the stride it replaced
+  ok(/bodyByWeight\(/.test(codeOf('life.js')), 'the traffic does not pick its bodies by weight')
+  return `${car.BODIES.length} shapes, ${(100 * hatch).toFixed(0)}% hatch down to ${(100 * sports).toFixed(0)}% sports`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

@@ -70,21 +70,37 @@ export const BODIES = [
   // five pixels per metre you see a ROOF and an OUTLINE, so the roof has to do all the work. A
   // van is now nearly a cube, a pickup is a tall cab with a visibly empty hole behind it, and a
   // sports car is a slab you could not sit upright in.
-  { key: 'hatch',  name: 'HATCH',
+  { key: 'hatch',  name: 'HATCH',  common: 10,
     len: 4.2, wide: 1.9, cabZ: -.06, cabLen: .46, cabH: .52, bed: false, low: .42,
     drive: { power: 1,    topSpeed: 1,    grip: 1    } },
-  { key: 'van',    name: 'VAN',
+  { key: 'van',    name: 'VAN',    common: 6,
     len: 5.2, wide: 2.2, cabZ: -.02, cabLen: .88, cabH: 1.5, bed: false, low: .46,
     drive: { power: .87,  topSpeed: .90, grip: 1.06 } },
-  { key: 'pickup', name: 'PICKUP',
+  { key: 'pickup', name: 'PICKUP', common: 7,
     len: 5.2, wide: 2.1, cabZ:  .22, cabLen: .30, cabH: .95, bed: true,  low: .44,
     drive: { power: .95,  topSpeed: .96, grip: .90  } },
-  { key: 'sports', name: 'SPORTS',
+  { key: 'sports', name: 'SPORTS', common: 2,
     len: 4.8, wide: 2.1, cabZ: -.08, cabLen: .30, cabH: .22, bed: false, low: .26,
     drive: { power: 1.18, topSpeed: 1.14, grip: 1.12 } },
 ]
 
 export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]
+
+// HOW OFTEN EACH SHAPE TURNS UP. "The nicer a car is, the less chance it has of spawning." The
+// traffic used to walk the list with a stride, so a sports car was exactly as common on this
+// island as a hatchback and the thing you wanted was never worth looking for.
+//
+// `common` is a weight, not a probability, so adding a body does not mean rebalancing the
+// others. A sports car is one in twelve-and-a-half; a hatchback is two in five.
+export function bodyByWeight(n) {
+  const total = BODIES.reduce((sum, b) => sum + (b.common ?? 1), 0)
+  let at = n % total
+  for (const b of BODIES) {
+    at -= (b.common ?? 1)
+    if (at < 0) return b
+  }
+  return BODIES[0]
+}
 
 // darken a colour by a factor, for the roof panel and anything else that wants to sit a shade
 // below the bodywork it belongs to

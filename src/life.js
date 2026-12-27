@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
-import { buildCar, PAINT, CAR, bumpRadius, BODIES, separate } from './car.js'
+import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, separate } from './car.js'
 import { mix, pick } from './pixels.js'
 import { shadowMat, walkerShadow } from './props.js'
 
@@ -76,7 +76,9 @@ export function makeTraffic(scene) {
   for (let i = 0; i < TRAFFIC.count; i++) {
     // the shape is spread by a different stride from the colour, so the pool does not pair one
     // colour to one shape for ever - a red van and a red hatch both exist
-    const body = BODIES[(i * 3 + (i >> 2)) % BODIES.length]
+    // weighted, so the nice ones are rare - the stride this replaced made a sports car exactly
+    // as common as a hatchback, which is the one thing the video says it should not be
+    const body = bodyByWeight(mix(i, 17, 5))
     const g = buildCar(PAINT[i % PAINT.length], body)
     g.visible = false
     scene.add(g)

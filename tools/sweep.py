@@ -128,6 +128,8 @@ MUT = [
  ('an unknown weapon falls back to the first in the list', 'src/guns.js', '  WEAPONS.find(w => w.key === key) || WEAPONS.find(w => w.key === DEFAULT_WEAPON) || WEAPONS[0]', '  WEAPONS.find(w => w.key === key) || WEAPONS[0]'),
  ('a district with lit 1 goes pitch black', 'src/world.js', 'export const litDivisor = d => Math.max(2, (d && d.lit) || 4)', 'export const litDivisor = d => (d && d.lit) || 4'),
  ('every district builds the same heights', 'src/world.js', '  const span = (dist && dist.floors) || [1, 3]', '  const span = [1, 3]'),
+ ('every car shape is equally common', 'src/car.js', '    at -= (b.common ?? 1)', '    at -= 1'),
+ ('the traffic ignores the rarity weights', 'src/life.js', '    const body = bodyByWeight(mix(i, 17, 5))', '    const body = BODIES[(i * 3 + (i >> 2)) % BODIES.length]'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
