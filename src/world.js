@@ -76,10 +76,10 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // so did Old Town and South Shore. A map is a diagram, and a diagram's colours are chosen to be
 // told apart, not to match the thing they stand for.
 const DISTRICTS = [
-  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#b2564a', '#a8503f', '#8c6350'] },
-  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#c9533f', '#d4794a', '#8f5f7a'] },
-  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#9a6450', '#8c6350', '#7d5a4a'] },
-  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#f0e4c4', '#dfe6e2', '#ebc9ae'],           roof: ['#b76b4f', '#a8503f', '#9aa2a8'] },
+  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#a25749', '#9c5442', '#8c5f4c'] },
+  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#af5642', '#b66c49', '#8f5f7a'] },
+  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#945f4c', '#8c5f4c', '#835a49'] },
+  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#f0e4c4', '#dfe6e2', '#ebc9ae'],           roof: ['#a5634c', '#9c5442', '#9aa2a8'] },
   { name: 'MARINA', map: '#4a86c4',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
 // EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
