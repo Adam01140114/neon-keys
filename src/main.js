@@ -186,7 +186,10 @@ try { saved = loadSave(localStorage.getItem(SAVE_KEY)) } catch (_) { saved = loa
 muted = saved.muted
 musicOff = saved.musicOff
 const G = { police, player: me, wanted: 0, cool: 0, t: 0, watched: false, peak: 0,
-  money: saved.money, say: null }
+  money: saved.money, say: null,
+  // and the progress that was not being written down until now: which of Brian's jobs are done,
+  // and what you were holding when you closed the tab
+  missionsDoneIds: saved.missions, weapon: saved.weapon || DEFAULT_WEAPON }
 // what has been bought. Applied before the first frame, so a returning player's car drives the
 // way they left it rather than the way it came out of the box.
 const up = saved.up
@@ -211,6 +214,7 @@ function save() {
       money: G.money, muted, musicOff, up, coached: coach.done, tipped, lockup, records,
       // only a bought lock-up keeps a car; without one you always start in the stock hatch
       car: lockup ? { body: me.body, paint: me.paint, hp: me.hp } : null,
+      missions: G.missionsDoneIds || [], weapon: G.weapon || null,
     }))
   } catch (_) {}
 }

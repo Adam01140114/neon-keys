@@ -22,6 +22,14 @@ export const FIELDS = {
               sample: { engine: 2, tyres: 1, plating: 3 } },
   records:  { read: v => v || {}, sample: { sprint: 41, delivery: 1000, chase: 15, earned: 9000 } },
   car:      { read: v => (v && v.body) ? v : null, sample: { body: 'van', paint: '#4aa35c', hp: 72 } },
+  // THE MISSIONS YOU HAVE FINISHED, which were not saved at all. Collect Brian's rent, close the
+  // tab, come back - and he offers you the rent again, with the sugar run locked behind it as
+  // though you had never been. The one piece of actual progress in the game was the one piece
+  // not written down. An array of ids, filtered to strings, because a save is untrusted input.
+  missions: { read: v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [],
+              sample: ['rent'] },
+  // and what you were holding, so the wheel is where you left it
+  weapon:   { read: v => typeof v === 'string' ? v : null, sample: 'smg' },
 }
 
 // Read a whole save, every field defended. An unreadable save is a new game rather than a crash.

@@ -1377,6 +1377,34 @@ check('the highway is lined with businesses and the houses are behind', () => {
        + `${(back.house * 100).toFixed(0)}% houses`
 })
 
+check('the missions you have finished are remembered', () => {
+  // THE ONE PIECE OF ACTUAL PROGRESS IN THIS GAME was the one piece not written down. Collect
+  // Brian's rent, close the tab, come back - and he offers you the rent again, with the sugar
+  // run locked behind it as though you had never been. Money, upgrades, records and the car in
+  // the lock-up were all saved; what you had DONE was not.
+  const fresh = saveMod.load('{}')
+  eq(Array.isArray(fresh.missions), true, 'a new game has no mission list at all')
+  eq(fresh.missions.length, 0, 'a new game starts with missions already done')
+
+  // it survives a round trip
+  const out = saveMod.dump({ ...fresh, missions: ['rent'], weapon: 'smg' })
+  const back = saveMod.load(out)
+  eq(back.missions.join(), 'rent', 'a finished mission was not remembered')
+  eq(back.weapon, 'smg', 'the weapon you were holding was not remembered')
+
+  // and a corrupt save does not become a crash or a cheat: the file is untrusted input
+  eq(saveMod.load('{"missions":"rent"}').missions.length, 0, 'a string was accepted as a mission list')
+  eq(saveMod.load('{"missions":[1,2,{}]}').missions.length, 0, 'numbers were accepted as mission ids')
+  eq(saveMod.load('{"missions":["rent",7]}').missions.join(), 'rent', 'a bad id was not filtered out')
+  eq(saveMod.load('{"weapon":42}').weapon, null, 'a number was accepted as a weapon')
+
+  // the game actually hands them over and reads them back
+  const main = codeOf('main.js')
+  ok(/missions: G\.missionsDoneIds/.test(main), 'the game never saves which missions are done')
+  ok(/missionsDoneIds: saved\.missions/.test(main), 'the game never reads them back')
+  return `${Object.keys(saveMod.FIELDS).length} saved fields, missions and weapon among them`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
