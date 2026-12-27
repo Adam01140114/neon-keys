@@ -3112,6 +3112,18 @@ check('the streets are furnished, not just lit', () => {
   }).length
   ok(wrong === 0, `${wrong} fences downtown or on the Strip, which have no front gardens`)
 
+  // AND THE GREEN IS MOSTLY OPAQUE. This is the one lesson of the whole visual audit that was
+  // written down everywhere and enforced nowhere: a tree is a QUAD WITH alphaTest, which cannot
+  // batch and has to be depth-sorted, while a hedge is an ordinary opaque box. Filling the back
+  // yards with trees cost five frames a second, and the fences above were designed around this
+  // rule - so the sweep rightly asked why nothing failed when the yards went back to all trees.
+  //
+  // The budget is on the ALPHA QUADS, because that is the thing that costs, not on the species.
+  const quads = (n.tree || 0) + (n.palm || 0)
+  ok(quads < 750, `${quads} alphaTest quads in the town - these cannot batch, and a yard full of them cost five frames a second`)
+  // and the hedges have to be carrying the yards, not a token few
+  ok((n.hedge || 0) > quads * .5, `${n.hedge} hedges against ${quads} quads - the green has gone back to sprites`)
+
   // THE STREETS ARE PLANTED, not merely lit. A lamp was reserved at BOTH ends of every frontage,
   // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's
   // streets are green, with lamps standing between the trees rather than the other way round.
