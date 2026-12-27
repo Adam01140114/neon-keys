@@ -29,23 +29,23 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `TODO` the highway is the town's MAIN STREET, lined with businesses almost the
   whole way: GAS STATIONS, BARS, DINERS
 - `TODO` houses on the BACK STREETS behind the highway
-- `TODO` a TRAILER PARK tucked away on its own street
-- `TODO` a small DOWNTOWN at the top
+- `HAVE` a TRAILER PARK, one storey
+- `HAVE` a DOWNTOWN, 3 to 6 storeys
 - `PART` a HARBOUR with a row of shops, a FISH HOUSE, and a MARINA across the water
   (we have a MARINA district, no harbour or fish house)
-- `TODO` trees as 2D SPRITES THAT FACE THE CAMERA, not 3D models
+- `HAVE` trees as 2D SPRITES THAT FACE THE CAMERA, not 3D models
 
 ## 6. Vehicles
 
 - `PART` a vehicle lineup from normal traffic up to a Bugatti (we have four bodies)
 - `HAVE` every vehicle has health, and the harder you hit, the more it loses
-- `TODO` a damaged car SMOKES and goes slower
-- `TODO` at zero health it CATCHES FIRE and eventually BLOWS UP
-- `TODO` PARTS FALL OFF when enough damage is dealt
-- `TODO` an explosion can set off OTHER CARS - a chain reaction
+- `HAVE` a damaged car SMOKES and goes slower
+- `HAVE` at zero health it CATCHES FIRE and eventually BLOWS UP
+- `HAVE` PARTS FALL OFF when enough damage is dealt
+- `HAVE` an explosion can set off OTHER CARS - a chain reaction
 - `TODO` a PLANE in the lineup (he added it before it flew)
 - `HAVE` a couple of hundred cars parked in driveways and lots
-- `TODO` the nicer a car is, the LESS chance it has of spawning
+- `HAVE` the nicer a car is, the LESS chance it has of spawning
 - `HAVE` each car's colour randomised from a palette for that model
 
 ## 7. Traffic and NPCs
@@ -65,15 +65,15 @@ Robert asked for all of it: "I want the same missions and cops and everything".
   front of someone is 12 points, "just enough for one star".
 - `HAVE` a cop who reaches you ARRESTS you if you stand still (BUST.slow / BUST.hold). He
   arrives by car rather than on foot.
-- `TODO` more stars, less grace - they start SHOOTING
-- `TODO` guns drawn in 16 DIRECTIONS per body type; the game shows whichever is
+- `HAVE` more stars, less grace - they start SHOOTING at three
+- `HAVE` aiming quantised to 16 DIRECTIONS; the game shows whichever is
   closest to the cursor
 - `HAVE` stars BLINK and then go away if you stay out of sight
 - `HAVE` a SIXTH STAR, as in GTA 6: once you hit six the cops never stop looking,
   dead or alive
-- `TODO` player weapons beyond fists - a pistol and others
-- `TODO` a WEAPON WHEEL to switch between them
-- `TODO` muzzle flash, hit markers, screen shake
+- `HAVE` player weapons beyond fists - pistol, SMG, shotgun
+- `HAVE` a WEAPON WHEEL to switch between them
+- `HAVE` muzzle flash, hit markers, screen shake
 
 ## 10. Day and night
 
