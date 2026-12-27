@@ -10,7 +10,7 @@ import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT } from './view.
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
-import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, WHEEL, SHAKE, POLICE_GUN } from './guns.js'
+import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
@@ -91,6 +91,7 @@ for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, 
 // middle of that buffer because the camera follows them, which is what makes the sum below a
 // subtraction rather than a projection.
 let bullets = []
+// and the player starts holding it, so the wheel and the gun agree from the first frame
 // how hard the screen kicks, named because the frame loop may not type numbers the player feels
 const SHAKE_SHOT = SHAKE.perShot
 const SHAKE_HIT  = SHAKE.perHit
@@ -667,7 +668,7 @@ function frame(raw) {
   if (!inCar && foot) {
     const aim = aimNow()
     foot.aim = aim                              // the walker art reads this to face the right way
-    const w = weaponOf(G.weapon || 'pistol')
+    const w = weaponOf(G.weapon)
     const wantFire = AIM.firing && (w.auto || !G.heldFire)
     if (wantFire && ready(foot, w, now)) {
       foot.lastShot = now
@@ -866,7 +867,7 @@ function frame(raw) {
     // marker were all written, all set on G every frame, and none of them were ever drawn - and
     // every one of them "worked" when I checked the state instead of the screen.
     missionHint: G.missionHint, atGiver: G.atGiver, giverPrompt: G.giverPrompt,
-    wheel: G.wheel, wheelPick: G.wheelPick, weapon: G.weapon,
+    wheel: G.wheel, wheelPick: G.wheelPick, weapon: G.weapon || DEFAULT_WEAPON,
     onFoot: G.onFoot, aimSx: G.aimSx, aimSy: G.aimSy,
     hitMark: G.hitMark,
     // `cool` is how long you have been out of sight, and the stars blink off it. It was never

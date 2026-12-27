@@ -124,6 +124,7 @@ MUT = [
  ("the player's own car never shows smoke", 'src/wreck.js', '  plume.visible = on && car.live !== false', '  plume.visible = on && car.live'),
  ('the HUD is never handed the mission objective', 'src/main.js', '    missionHint: G.missionHint, atGiver: G.atGiver, giverPrompt: G.giverPrompt,', '    atGiver: G.atGiver, giverPrompt: G.giverPrompt,'),
  ('the HUD is never handed the cooling clock', 'src/main.js', '    cool: G.cool, districts: DISTRICTS })', '    districts: DISTRICTS })'),
+ ('the default weapon is fists, not what the game fires', 'src/guns.js', "export const DEFAULT_WEAPON = 'pistol'", "export const DEFAULT_WEAPON = 'fist'"),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
  ('the wheel has no dead centre', 'src/guns.js', '  if (Math.hypot(dx, dy) < dead) return null', '  if (false) return null'),
  ('a module uses three without declaring it', 'src/guns.js', "const T = window.THREE", 'const T_UNUSED = window.THREE'),

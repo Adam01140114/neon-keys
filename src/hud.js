@@ -20,7 +20,7 @@ import { TOWN, surfaceAt } from './world.js'
 // whole suite stayed green.
 import { WIDTH, HEIGHT } from './view.js'
 import { WANTED } from './crime.js'
-import { WEAPONS, wheelAt } from './guns.js'
+import { WEAPONS, wheelAt, weaponOf } from './guns.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
@@ -188,7 +188,7 @@ export function drawHud(hud, g) {
       text(x, name, px - w / 2, py - 3, on ? '#13182a' : '#9aa6c0')
     }
     // and what is currently in hand, in the middle, so the wheel always says where you started
-    const cur = (WEAPONS.find(w2 => w2.key === g.weapon) || WEAPONS[0]).name
+    const cur = weaponOf(g.weapon).name   // the module's own fallback, not a second guess
     text(x, cur, cx - textWidth(cur, 1) / 2, cy - 2, '#7af0a0')
   }
 

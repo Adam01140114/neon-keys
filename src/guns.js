@@ -35,7 +35,13 @@ export const WEAPONS = [
   { key: 'smg',     name: 'SMG',     dmg: 15, rate: 9.5, range: 38,  speed: 92, spread: .10, auto: true  },
   { key: 'shotgun', name: 'SHOTGUN', dmg: 17, rate: 1.1, range: 17,  speed: 78, spread: .20, auto: false, pellets: 5 },
 ]
-export const weaponOf = key => WEAPONS.find(w => w.key === key) || WEAPONS[0]
+export const weaponOf = key =>
+  WEAPONS.find(w => w.key === key) || WEAPONS.find(w => w.key === DEFAULT_WEAPON) || WEAPONS[0]
+
+// WHAT YOU START WITH, in ONE place. It was written twice - main.js fired `G.weapon || 'pistol'`
+// while the HUD fell back to WEAPONS[0], which is fists - so the wheel sat there labelled FISTS
+// while the gun going off was a pistol. Two defaults that disagree is worse than either.
+export const DEFAULT_WEAPON = 'pistol'
 
 // WHEN THE POLICE START SHOOTING. "If you just stand there and take it, he'll arrest you. But the
 // more stars you get, the less grace they'll have. So pretty soon, they'll start shooting at you."

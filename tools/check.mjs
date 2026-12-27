@@ -774,6 +774,13 @@ check('the weapon wheel picks by pointing, and slows the world rather than stopp
   // and the frame loop actually applies it to dt, rather than naming a constant nobody reads
   const main = codeOf('main.js')
   ok(/G\.wheel \? WHEEL\.slow : 1/.test(main), 'the wheel never reaches the clock')
+  // ONE DEFAULT WEAPON, not two. main.js fired `G.weapon || 'pistol'` while the HUD fell back to
+  // WEAPONS[0], which is fists - so the wheel sat there saying FISTS while a pistol went off.
+  eq(guns.weaponOf(undefined).key, guns.DEFAULT_WEAPON, 'the fallback weapon is not the default')
+  eq(guns.weaponOf('no-such-gun').key, guns.DEFAULT_WEAPON, 'an unknown weapon does not fall back')
+  ok(!/\|\| *'pistol'/.test(codeOf('main.js')), "main.js still names its own default weapon")
+  ok(!/WEAPONS\[0\]/.test(codeOf('hud.js')), 'the HUD still has its own idea of the default weapon')
+
   return `${n} wedges picked by pointing, world runs at ${guns.WHEEL.slow} while it is open`
 })
 
