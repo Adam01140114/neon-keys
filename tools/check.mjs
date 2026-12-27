@@ -1211,18 +1211,39 @@ check('a car goes round a corner instead of jumping round it', () => {
   // THE ARC STOPS AT A QUARTER CIRCLE, exactly. Overshoot and the car finishes pointing past
   // its new lane - the position is snapped back but the heading is not, so it drives up the
   // street visibly crabbing.
-  const end = car2.a
+  // Against the ABSOLUTE heading the new direction implies, not against a second run of the same
+  // turn - two runs overshoot identically, so comparing them passed happily while the arc swept
+  // straight past the corner. A car heading south that turns to dir 2 must end up facing west.
+  const WEST = -Math.PI / 2
   const quarter = { x: 0, z: 0, dir: 1, a: Math.PI, v: 8, live: true }
   lifeMod.beginTurn(quarter, 2)
   for (let i = 0; i < 1000 && lifeMod.stepTurn(quarter, 1 / 60); i++) {}
-  const want = Math.abs(((end - quarter.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
-  ok(want < .02, `two runs of the same turn ended ${want.toFixed(3)} rad apart - the arc overshoots`)
+  let off = Math.abs(((quarter.a - WEST + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
+  ok(off < .02, `after turning west the car faces ${(quarter.a * 180 / Math.PI).toFixed(1)} `
+     + `degrees, which is ${(off * 180 / Math.PI).toFixed(1)} off - the arc overshoots the corner`)
   // and a turn that has finished does not keep sweeping
   eq(lifeMod.stepTurn(quarter, 1 / 60), false, 'the turn never reports itself finished')
 
   // A RIGHT TURN IS TIGHTER THAN A LEFT, because the lanes force it: right crosses one lane
   // width, left has to reach the far lane on the far side.
   ok(lifeMod.turnRadius(1) < lifeMod.turnRadius(-1), 'a left turn is not wider than a right turn')
+
+  // AND A CAR ALREADY GOING ROUND ONE DOES NOT START ANOTHER. Mid-arc it is between lanes with
+  // its position driven by the curve, so deciding again restarts the arc from halfway round the
+  // last - it spirals, or cuts the junction diagonally. Run the real traffic loop over a car
+  // that is turning and insist its arc is left alone.
+  const s2 = new stub.THREE.Scene()
+  const fleet = lifeMod.makeTraffic(s2)
+  const mover = fleet[0]
+  mover.live = true; mover.x = 0; mover.z = 0; mover.dir = 1; mover.v = 8; mover.want = 8
+  lifeMod.beginTurn(mover, 2)
+  const arc = mover.turn
+  let swapped = 0
+  for (let i = 0; i < 20 && mover.turn; i++) {
+    lifeMod.stepTraffic(fleet, { x: 500, z: 500 }, 1 / 60, i / 60)
+    if (mover.turn && mover.turn !== arc) swapped++
+  }
+  eq(swapped, 0, 'a car halfway round a corner started a second turn')
 
   // AND THE WHOLE ARC IS TESTED BEFORE IT IS TAKEN, not just its ends. A turn can finish on
   // perfectly good road while the curve between bulges over the grass - which is exactly what
