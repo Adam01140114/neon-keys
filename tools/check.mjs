@@ -3495,8 +3495,15 @@ check('nothing blows out to pure white in daylight', () => {
   for (const m of src.matchAll(/roof: \[([^\]]*)\]/g))
     for (const c of m[1].matchAll(/'(#[0-9a-f]{6})'/g)) look('roof', c[1])
   for (const k of ['road', 'grass', 'sand']) pixels.PAL[k].forEach(c => look(k, c))
+  // and the cars, which are the most-looked-at surfaces in the game
+  car.PAINT.forEach(c => look('paint', c))
   eq(over.length, 0, `${over.length} surfaces clip in full sun, losing their shading: `
      + over.slice(0, 4).join('; '))
+  // WHAT THIS DELIBERATELY LEAVES ALONE. A frame still has about 1,000 clipped pixels in it and
+  // every one belongs to something that IS a light: headlights at #fff3c4, neon amber at
+  // #ffb23f, the lamp heads, the lit windows. A light at the top of the range is a light doing
+  // its job; a WALL there has lost its shading. Same boundary the unlit-overlay check draws, and
+  // the reason this check names its surfaces rather than scanning every colour in the source.
   return `gain up to ${g.map(v => v.toFixed(2)).join('/')}, nothing over 255`
 })
 
