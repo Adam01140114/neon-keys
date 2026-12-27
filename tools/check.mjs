@@ -1175,6 +1175,15 @@ check('a building gets the number of floors the code says', () => {
   eq(never.length, 0, `heights a district declares and the town never builds: ${never.join('/')}`)
   const commonest = Math.max(...built.map(f => counts[f])) / seen
   ok(commonest < .6, `${(commonest * 100).toFixed(0)}% of the town is one height - it has flattened out`)
+  // AND THE LIT DIVISOR CANNOT BE 1. It reads as "always lit" and means never - the test is
+  // `n % lit === 1`, and n % 1 is 0 for every n. DOWNTOWN was written with lit: 1 meaning bright
+  // and came out pitch black. Called here with the value that broke it, because clamped inline
+  // the clamp was unreachable: no district declares 1, so deleting it changed nothing.
+  eq(world.litDivisor({ lit: 1 }), 2, 'a district asking for lit: 1 gets a divisor that lights nothing')
+  eq(world.litDivisor({}), 4, 'a district that says nothing is not one window in four')
+  eq(world.litDivisor({ lit: 2 }), 2, 'a district asking for half its windows does not get half')
+  for (const d of world.DISTRICTS) ok(world.litDivisor(d) >= 2, `${d.name} would light no windows`)
+
   return `${seen} buildings across ${built.length} heights, commonest ${(commonest * 100).toFixed(0)}%`
 })
 

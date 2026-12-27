@@ -92,6 +92,16 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // `floors` is the range of storeys a building there may have, so DOWNTOWN is tall and the
 // TRAILER PARK is one low row. Without it every district was 1 to 3 floors and the island read
 // as one long suburb with the map colour changing underfoot.
+// HOW OFTEN A DISTRICT'S WINDOWS ARE LIT, as a one-in-N divisor: 2 is half of them, 4 is a
+// quarter. The trap this exists to close is that 1 READS AS "always" AND MEANS "never" - the
+// test is `n % lit === 1`, and n % 1 is 0 for every n, so it can never match. DOWNTOWN was
+// written with lit: 1 meaning bright and the entire district came out pitch black.
+//
+// It is a function rather than two characters inline so that a check can call it with the value
+// that broke it. Clamped in the code, the clamp was unreachable: no district declares 1, so
+// deleting it changed nothing and the mutation that deleted it survived.
+export const litDivisor = d => Math.max(2, (d && d.lit) || 4)
+
 const DISTRICTS = [
   { name: 'DOWNTOWN', map: '#b06ad0', floors: [3, 6],
     wall: ['#c6c7cb', '#c2c4ca', '#c8c9cc'],          roof: ['#7d8794', '#8d949c', '#6f7a88'] },
@@ -672,10 +682,7 @@ export function buildWorld(scene) {
         // quiet districts into the same thing. So the rate is a property of the district, read
         // from the same table that gives it its walls and its name, and one in four stays the
         // rule for everywhere that is not named after it.
-        // `lit` is a ONE-IN-N divisor, so the smaller it is the brighter the district. The trap
-        // is that 1 reads as "always lit" and means NEVER: n % 1 is 0 for every n, so it can
-        // never equal 1. DOWNTOWN was written with lit: 1 and came out pitch black.
-        const lit = Math.max(2, districtAt(x).lit || 4)
+        const lit = litDivisor(districtAt(x))
         if (n % lit === 1) {
           const sw = turned ? d : w
           const sg = neonFor(n >>> 2, sw)
