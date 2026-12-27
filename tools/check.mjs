@@ -1977,7 +1977,20 @@ check('the world is drawn at the scale the reference is drawn at', () => {
   // a car has to be big enough for its own details to land on separate pixels
   const carPx = 4.2 * view.PPM
   ok(carPx > 25, `a car is ${carPx.toFixed(0)} pixels long - its lights cannot read`)
-  return `${across.toFixed(0)} m across, a car ${carPx.toFixed(0)} px long`
+
+  // AND THERE IS STILL TIME TO REACT. A tighter view costs warning, which is the one real price
+  // of this change, so the price is asserted rather than hoped for.
+  //
+  // The naive sum says half the frame height over the scale: 17 m, half a second at top speed,
+  // which would be unplayable. It is wrong twice. The camera looks down at PITCH, so a metre of
+  // screen is a metre and a bit of ground, and it LEADS the car by 0.45 of its velocity. Both
+  // together give 37 m and 1.11 s - against 1.38 s at the old scale, so the change costs about
+  // a fifth of the warning rather than the two thirds the first number suggested.
+  const TOP = 33
+  const forward = (view.HEIGHT / view.PPM) / 2 / Math.sin(view.PITCH) + TOP * 0.45
+  const seconds = forward / TOP
+  ok(seconds > 1, `only ${seconds.toFixed(2)} s of road ahead at top speed - nothing can be avoided`)
+  return `${across.toFixed(0)} m across, a car ${carPx.toFixed(0)} px long, ${seconds.toFixed(2)} s of warning`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {

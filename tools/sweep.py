@@ -223,6 +223,7 @@ MUT = [
  ('every car carries four lamp meshes again', 'src/car.js', "  slab(g, 0, low + .30, -len * .49, wide * .74, .20, .10, '#c4342f')", "  slab(g, -wide*.3, low + .30, -len * .49, wide * .3, .20, .10, '#c4342f')\n  slab(g, wide*.3, low + .30, -len * .49, wide * .3, .20, .10, '#c4342f')"),
  ('a district has one wall colour repeated', 'src/world.js', "wall: ['#cbc6bd', '#c9c4bb', '#c9c5be', '#c6c2c6', '#cbc0b4', '#bfc4bc'],", "wall: ['#cbc6bd', '#c9c4bb', '#c9c5be'],"),
  ('the stucco drifts away from the colour match', 'src/world.js', "wall: ['#c9c6be', '#c8c4bc', '#c7c3bc', '#c4c6c0', '#cbc1b8', '#c1c3c7'],", "wall: ['#9c968e', '#98948c', '#97938c', '#94968f', '#9b9188', '#919397'],"),
+ ('the camera stops leading the car', 'src/main.js', "  const look = groundAimFor(who.x + (who.vx || 0) * .45 + sh.x,\n                            who.z + (who.vz || 0) * .45 + sh.z, who.y || 0)", '  const look = groundAimFor(who.x + sh.x, who.z + sh.z, who.y || 0)'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
