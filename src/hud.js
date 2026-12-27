@@ -14,6 +14,11 @@
 // bottom-left.
 
 import { TOWN, surfaceAt } from './world.js'
+// THE FRAME'S SIZE COMES FROM view.js. It was written here as 426 and 240, seventeen times, and
+// nothing connected the two: widening the frame in view.js left the HUD drawing at the old size -
+// squashed into the left of the picture with the money readout floating mid-screen - and the
+// whole suite stayed green.
+import { WIDTH, HEIGHT } from './view.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
@@ -72,7 +77,7 @@ export function drawTextTo(ctx, s, px, py, col, scale = 1) {
 
 export function makeHud() {
   const c = document.createElement('canvas')
-  c.width = 426; c.height = 240
+  c.width = WIDTH; c.height = HEIGHT
   c.id = 'hud'
   document.body.appendChild(c)
   const x = c.getContext('2d')
@@ -104,24 +109,24 @@ function star(x, px, py, lit) {
 
 export function drawHud(hud, g) {
   const { x } = hud
-  x.clearRect(0, 0, 426, 240)
+  x.clearRect(0, 0, WIDTH, HEIGHT)
 
   // ------------------------------------------------------------------- money, top right
   const money = '$' + g.money.toLocaleString('en-US')
   const w = textWidth(money, 2)
   x.fillStyle = 'rgba(12,18,32,.72)'
-  x.fillRect(426 - w - 12, 6, w + 8, 16)
+  x.fillRect(WIDTH - w - 12, 6, w + 8, 16)
   // HIS GREEN, measured off the video rather than guessed: the money in his top-right reads
   // #a6ed6b, a bright lime, where ours was a warm gold. Picking it out took some care - the
   // commonest green in that corner of his frame by a factor of sixteen is the GRASS behind the
   // HUD, at the very colour this game's grass was matched to earlier today.
-  text(x, money, 426 - w - 8, 10, '#a6ed6b', 2)
+  text(x, money, WIDTH - w - 8, 10, '#a6ed6b', 2)
 
   // the time, under the money - small, because it is reference rather than a readout you watch
   if (g.hour != null) {
     const hh = Math.floor(g.hour), mm = Math.floor((g.hour % 1) * 60)
     const clock = (hh < 10 ? '0' : '') + hh + ' ' + (mm < 10 ? '0' : '') + mm
-    text(x, clock, 426 - textWidth(clock, 1) - 8, 26, '#9aa6bd', 1)
+    text(x, clock, WIDTH - textWidth(clock, 1) - 8, 26, '#9aa6bd', 1)
   }
 
   // ------------------------------------------------------------------- wanted stars, top centre
@@ -140,8 +145,8 @@ export function drawHud(hud, g) {
   const mph = Math.round(Math.abs(g.speed) * 2.23694)
   const sp = String(mph)
   const lift = g.touch ? 40 : 0
-  text(x, sp, 426 - textWidth(sp, 3) - 26, 214 - lift, '#fffdf6', 3)
-  text(x, 'MPH', 426 - textWidth('MPH', 1) - 6, 226 - lift, '#9aa6bd', 1)
+  text(x, sp, WIDTH - textWidth(sp, 3) - 26, 214 - lift, '#fffdf6', 3)
+  text(x, 'MPH', WIDTH - textWidth('MPH', 1) - 6, 226 - lift, '#9aa6bd', 1)
 
   // the sprint clock, centred and big - the only number that ever needs to be read in a hurry
   if (g.clock != null) {
@@ -192,7 +197,7 @@ export function drawHud(hud, g) {
   // ours was a circle. S is a single scale for both axes, so the map is never stretched - the box
   // being wider than it is tall simply shows more of the island left and right, which is what a
   // wide map is for.
-  const HW = 36, HH = 27, S = HH, cx = HW + 8, cy = 240 - HH - 19, span = 150
+  const HW = 36, HH = 27, S = HH, cx = HW + 8, cy = HEIGHT - HH - 19, span = 150
   x.fillStyle = 'rgba(10,16,28,.78)'
   x.fillRect(cx - HW, cy - HH, HW * 2, HH * 2)
   x.save(); x.beginPath(); x.rect(cx - HW + 1, cy - HH + 1, HW * 2 - 2, HH * 2 - 2); x.clip()
@@ -278,9 +283,9 @@ export function drawHud(hud, g) {
 // is wrong by the second week.
 export function drawMap(hud, g) {
   const { x } = hud
-  x.clearRect(0, 0, 426, 240)
+  x.clearRect(0, 0, WIDTH, HEIGHT)
   x.fillStyle = 'rgba(8,12,22,.97)'
-  x.fillRect(0, 0, 426, 240)
+  x.fillRect(0, 0, WIDTH, HEIGHT)
 
   // the island, fitted into the frame with room for the title and the legend
   // THE LAND, NOT THE BLOCK GRID. The island is drawn overX past its last street east and west,
@@ -288,9 +293,9 @@ export function drawMap(hud, g) {
   // you can drive on - and a drop clamped to the real edge would sit outside the rectangle.
   const landW = TOWN.width + TOWN.overX * 2, landD = TOWN.depth + TOWN.overZ * 2
   const pad = 26
-  const sc = Math.min((426 - pad * 2) / landW, (240 - pad * 2 - 14) / landD)
+  const sc = Math.min((WIDTH - pad * 2) / landW, (HEIGHT - pad * 2 - 14) / landD)
   const w = landW * sc, h = landD * sc
-  const ox = Math.round((426 - w) / 2), oy = Math.round((240 - h) / 2) + 6
+  const ox = Math.round((WIDTH - w) / 2), oy = Math.round((HEIGHT - h) / 2) + 6
   // MARKERS ARE CLAMPED INTO THE ISLAND. Not everything in this game is on it - you can drive
   // into the sea, and the police spawn around where you were last seen, which near a shore puts
   // them over water. Drawn honestly they land outside the rectangle, on the black, where they
@@ -365,5 +370,5 @@ export function drawMap(hud, g) {
   // the way back named for the device you are on - a phone has no TAB key to press
   const back = g.touch ? 'MENU  TO GO BACK' : 'TAB  BACK TO THE STREET'
   const legend = g.drop ? 'GREEN  THE DROP' : g.gate ? 'PINK  NEXT GATE' : back
-  text(x, legend, Math.round(213 - textWidth(legend, 1) / 2), 240 - 12, '#7f8ca3', 1)
+  text(x, legend, Math.round(213 - textWidth(legend, 1) / 2), HEIGHT - 12, '#7f8ca3', 1)
 }

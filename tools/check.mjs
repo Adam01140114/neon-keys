@@ -2390,6 +2390,13 @@ check('every import in the game resolves to something that exists', () => {
     const code = codeOf(f)
     const names = new Set()
     for (const m of code.matchAll(/export (?:const|function|let|class)\s+(\w+)/g)) names.add(m[1])
+    // AND THE REST OF A MULTI-NAME DECLARATION. `export const WIDTH = 426, HEIGHT = 240` exports
+    // both, and the pattern above sees only WIDTH - so importing HEIGHT was reported as importing
+    // something that does not exist. A false alarm from this check is worse than none: it sent me
+    // looking for a bug in working code.
+    for (const m of code.matchAll(/export (?:const|let)\s+([^\n;]+)/g))
+      for (const part of m[1].split(','))
+        { const name = part.trim().match(/^(\w+)\s*=/); if (name) names.add(name[1]) }
     for (const m of code.matchAll(/export \{([^}]*)\}/g))
       for (const part of m[1].split(',')) {
         const bits = part.trim().split(/\s+as\s+/)
