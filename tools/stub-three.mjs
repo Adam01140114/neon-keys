@@ -105,7 +105,17 @@ export const THREE = {
   AmbientLight: Obj3, DirectionalLight: Obj3, HemisphereLight: Obj3, PointLight: Obj3,
   Fog: class { constructor(c, n, f) { this.color = new Col(c); this.near = n; this.far = f } },
   FogExp2: class { constructor(c, d) { this.color = new Col(c); this.density = d } },
-  OrthographicCamera: Obj3, PerspectiveCamera: Obj3,
+  // A CAMERA IS NOT JUST AN OBJECT. Mapped to the bare Obj3, so it had no lookAt and no
+  // updateProjectionMatrix - and a check that aimed the camera threw instead of answering, which
+  // is how "the camera stops following you" survived as a mutation. It remembers what it was
+  // pointed at, because that is the thing worth asking about.
+  OrthographicCamera: class extends Obj3 {
+    constructor(l, r, t, b, n, f) { super(); Object.assign(this, { left: l, right: r, top: t, bottom: b, near: n, far: f })
+      this.isCamera = true; this.target = new Vec() }
+    lookAt(x, y, z) { this.target.set(x, y, z); return this }
+    updateProjectionMatrix() {}
+  },
+  PerspectiveCamera: Obj3,
   WebGLRenderer: class { constructor() { this.domElement = {} } setSize() {} render() {} setPixelRatio() {} },
   InstancedMesh: Mesh, Matrix4: class { makeRotationY() { return this } setPosition() { return this } },
 }

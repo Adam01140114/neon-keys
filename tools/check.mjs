@@ -239,6 +239,37 @@ check('the colour names match the paints one for one', () => {
   return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
 })
 
+check('the camera follows you, and lands on the pixel grid', () => {
+  // BOTH OF THESE SURVIVED. The camera could be pinned at the origin - the player drives away
+  // and the view never moves, which is not a game - and the whole suite stayed green. So could
+  // dropping the grid snap, which is not a detail: at 5 px/m an unsnapped camera puts every edge
+  // in the world on a different sub-pixel each frame, and the picture crawls. The snap IS the
+  // pixel art.
+  const cam = new stub.THREE.OrthographicCamera(-40, 40, 24, -24, -200, 400)
+  const at = (x, z) => { view.aimAt(cam, x, z); return [cam.position.x, cam.position.z] }
+  const a = at(0, 0), b = at(120, 80)
+  const moved = Math.hypot(b[0] - a[0], b[1] - a[1])
+  ok(moved > 100, `the camera moved ${moved.toFixed(1)} m while the player moved 144 - it has `
+     + 'stopped following, and the view stays where it was put')
+  // IN SCREEN AXES, NOT WORLD ONES. The snap happens along the camera's own right and up
+  // vectors - which is the only place it CAN happen, since a pixel is a screen thing - so
+  // checking x and z against the grid is asking the wrong question and fails on a correct game.
+  const rx = Math.cos(view.YAW), rz = -Math.sin(view.YAW)
+  const off = []
+  for (let i = 0; i < 40; i++) {
+    const x = i * 3.317, z = i * -1.913            // deliberately off-grid
+    const [sx, sz] = view.aimAt(cam, x, z)
+    const u = sx * rx + sz * rz, v = sx * -rz + sz * rx
+    for (const q of [u, v]) {
+      const g = q * view.PPM
+      if (Math.abs(g - Math.round(g)) > 1e-6) off.push(q.toFixed(4))
+    }
+  }
+  eq(off.length, 0, `${off.length} of 80 camera targets are off the ${view.PPM} px/m grid in `
+     + `screen axes (${off.slice(0, 3).join(', ')}) - every edge in the world crawls between frames`)
+  return `follows ${moved.toFixed(0)} m for a 144 m move, 80 targets on the grid`
+})
+
 check('a theft in front of a crowd is seen', () => {
   // THE COST IS IN WHO SAW YOU, not in what you took - the line the whole crime system turns on,
   // and it lived inside main.js's act() where no check could reach it. A mutation that deleted
