@@ -3698,7 +3698,13 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
   const scene = new stub.THREE.Scene()
   world.buildWorld(scene)
   let buildings = 0, shadows = 0, tooLow = 0
-  const PAVE_Y = 0.15
+  // READ FROM world.js, not copied. This was 0.15 written out here - a copy of the pavement's
+  // own position - and a copy in a CHECK is worse than a copy in the game: thicken the kerb and
+  // the check goes on measuring against the old top while reporting that everything clears it.
+  // The pavement is box(w, .3, d) at y .15, so its surface is .15 + .3/2.
+  const pv = codeOf('world.js').match(/box\(w, (\.\d+), d, '#[0-9a-f]{6}'\); m\.position\.set\(x, (\.\d+), z\)/)
+  ok(pv, 'cannot find the pavement slab in world.js to read its height from')
+  const PAVE_Y = parseFloat(pv[2]) + parseFloat(pv[1]) / 2
   scene.traverse(o => {
     if (o.userData?.building) buildings++
     if (!o.isMesh || o.material !== propsMod.shadowMat) return
