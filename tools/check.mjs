@@ -555,7 +555,28 @@ check('the truck actually runs, and every number it moves by is a number', () =>
   eq(done.x, 5, 'a truck that gave up is still driving away')
   // the speed it runs at is a scalar, which is the whole point
   eq(typeof missions.CHASE.speed, 'number', 'CHASE.speed is not a number')
-  return `runs at ${missions.CHASE.speed} m/s, away from you, with finite numbers`
+  // HE DOES NOT DRIVE INTO THE SEA. Running straight away from the player took him off the end
+  // of the island and 868 m out over open water inside a minute, still going. The mission can
+  // only end by ramming him, so once he is out there it cannot be finished - and nothing says
+  // so. A mission that quietly becomes impossible is the worst failure on this list.
+  const runner = { x: -70, z: 58, a: 0, v: 0, live: true, fleeing: true }
+  const chaser = { x: -70, z: 50 }
+  let wet = 0
+  for (let t = 0; t < 60 * 60; t++) {
+    missions.driveTruck(runner, chaser, 1 / 60)
+    if (world.surfaceAt(runner.x, runner.z) === 'water') wet++
+  }
+  eq(wet, 0, `the runner spent ${wet} frames of a minute driving on open water`)
+
+  // AND HE EASES OFF WHEN HE IS WELL CLEAR, so a chase you join late is still a chase
+  const near = { x: 0, z: 0, a: 0, live: true, fleeing: true }
+  const far3 = { x: 0, z: 0, a: 0, live: true, fleeing: true }
+  missions.driveTruck(near, { x: 0, z: -10 }, 1 / 60)
+  missions.driveTruck(far3, { x: 0, z: -(missions.CHASE.slackAt + 40) }, 1 / 60)
+  ok(Math.abs(far3.z) < Math.abs(near.z),
+     'the runner goes just as fast when he is far ahead as when you are on his bumper')
+
+  return `runs at ${missions.CHASE.speed} m/s, away from you, on land, and eases off when clear`
 })
 
 check('every line the game can say fits on the screen', () => {

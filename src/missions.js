@@ -17,6 +17,7 @@
 
 import { buildCar, bodyOf } from './car.js'
 import { PACK, release, stepPackage } from './plane.js'
+import { surfaceAt } from './world.js'
 
 // three comes off the window, as it does in every other module here: the game loads it from a
 // CDN with no build step, so there is no bare 'three' specifier for node to resolve
@@ -42,6 +43,8 @@ export const CHASE = {
   turn: 2,          // rad/s he can swing the van around while running
   pay: 400,         // what the rent comes to
   shove: 4,         // metres: how close counts as a ram
+  slackAt: 70,      // metres behind at which he eases off, so he stays catchable
+  slack: .55,       // and the fraction of his speed he drops to
 }
 
 // MISSION TWO'S THREE PLACES. The trailer park where the load is, the end of the pier where the
@@ -187,8 +190,34 @@ export function driveTruck(truck, player, dt) {
   let d = ((away - truck.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI
   d = Math.max(-CHASE.turn * dt, Math.min(CHASE.turn * dt, d))
   truck.a += d
-  truck.x += Math.sin(truck.a) * CHASE.speed * dt
-  truck.z += Math.cos(truck.a) * CHASE.speed * dt
+
+  // HE DOES NOT DRIVE INTO THE SEA. Running straight away from the player took him off the end
+  // of the island and 868 metres out over open water inside a minute, still going - and the
+  // mission can only end by ramming him, so once he is out there it cannot be finished at all.
+  // A mission that becomes impossible without saying so is the worst thing on this list.
+  //
+  // He looks ahead, and if the next stretch is water he sweeps for a heading that is not. The
+  // shore turns him; it does not stop him.
+  const LOOK = CHASE.speed * .8
+  if (surfaceAt(truck.x + Math.sin(truck.a) * LOOK, truck.z + Math.cos(truck.a) * LOOK) === 'water') {
+    for (let i = 1; i <= 12; i++) {
+      for (const way of [1, -1]) {
+        const try_ = truck.a + way * i * (Math.PI / 12)
+        if (surfaceAt(truck.x + Math.sin(try_) * LOOK, truck.z + Math.cos(try_) * LOOK) !== 'water') {
+          truck.a = try_
+          i = 99
+          break
+        }
+      }
+    }
+  }
+
+  // AND HE STAYS CATCHABLE. Get far enough behind and he eases off - not out of mercy, but
+  // because a runner who is gone is a mission you cannot finish and were never told about.
+  const gap = Math.hypot(truck.x - player.x, truck.z - player.z)
+  const speed = gap > CHASE.slackAt ? CHASE.speed * CHASE.slack : CHASE.speed
+  truck.x += Math.sin(truck.a) * speed * dt
+  truck.z += Math.cos(truck.a) * speed * dt
   return truck
 }
 

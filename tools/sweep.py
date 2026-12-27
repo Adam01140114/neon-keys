@@ -176,6 +176,8 @@ MUT = [
  ('finished missions are never read back', 'src/main.js', '  missionsDoneIds: saved.missions, weapon: saved.weapon || DEFAULT_WEAPON }', '  weapon: saved.weapon || DEFAULT_WEAPON }'),
  ('a corrupt save can inject a mission list', 'src/save.js', '  missions: { read: v => Array.isArray(v) ? v.filter(x => typeof x === \'string\') : [],', '  missions: { read: v => v || [],'),
  ('the player stays in a car that blew up', 'src/main.js', '        if (inCar) act()', '        if (false) act()'),
+ ('the runner drives into the sea', 'src/missions.js', "  if (surfaceAt(truck.x + Math.sin(truck.a) * LOOK, truck.z + Math.cos(truck.a) * LOOK) === 'water') {", '  if (false) {'),
+ ('the runner never eases off', 'src/missions.js', '  const speed = gap > CHASE.slackAt ? CHASE.speed * CHASE.slack : CHASE.speed', '  const speed = CHASE.speed'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
