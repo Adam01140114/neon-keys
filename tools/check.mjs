@@ -1081,9 +1081,19 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
 
   // YOU CANNOT STEP OUT AT CRUISE. Twenty-four metres onto the island. The test lived in the
   // frame loop where nothing could call it, and the probe that deleted it survived a sweep.
-  eq(plane.canExit({ y: 0 }), true, 'you cannot get out of a plane sitting on the water')
+  eq(plane.canExit({ y: 0 }), true, 'you cannot get out of a plane sitting on dry land')
   eq(plane.canExit({ y: plane.PLANE.height }), false, 'you can step out of a plane at cruise height')
   eq(plane.canExit({ y: plane.PLANE.onWater + .5 }), false, 'you can step out once it is airborne')
+
+  // AND NOT OVER WATER. Height was the obvious half; this is a SEAPLANE, so "landed" and "over
+  // land" are different questions - it sits perfectly happily on the sea. Taxi out and climb
+  // out and the player stands on open water six hundred metres from the island with nothing to
+  // do but get back in. Walk away from the plane first and there is not even that.
+  eq(plane.canExit({ y: 0 }, true), false, 'you can step out of a seaplane onto the open sea')
+  eq(plane.canExit({ y: 0 }, false), true, 'you cannot get out over dry land')
+  // and the game asks what is underneath before it lets you
+  ok(/surfaceAt\(plane\.x, plane\.z\) === 'water'/.test(codeOf('main.js')),
+     'the game never looks at what is under the plane before opening the door')
 
   // THE MISSION, and it is locked until the rent is collected
   const sugar = missions.MISSIONS.find(m => m.id === 'sugar')

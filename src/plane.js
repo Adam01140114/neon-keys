@@ -33,10 +33,18 @@ export const PLANE = {
 }
 
 // `r` is how big the falling load is - the beach X has its own radius, this is the crate
-// CAN YOU GET OUT? Only on the water. Stepping out at cruise drops you onto the island from
-// twenty-four metres, and the test for it lived in the frame loop where no check could reach it -
-// the probe that deleted it survived.
-export const canExit = plane => (plane.y ?? 0) <= PLANE.onWater
+// CAN YOU GET OUT? Down, and over something you can stand on.
+//
+// Height was the obvious half: stepping out at cruise drops you onto the island from twenty-four
+// metres. The other half is that this is a SEAPLANE, so "landed" and "over land" are different
+// questions - it sits perfectly happily on the sea. Taxi it out and climb out and the player
+// ends up standing on open water, six hundred metres from the island, with nothing to do but
+// get back in. Walk away from the plane first and there is not even that.
+//
+// `overWater` is passed in rather than looked up, so this stays a rule about the plane and does
+// not drag the whole island into a file about flying.
+export const canExit = (plane, overWater = false) =>
+  (plane.y ?? 0) <= PLANE.onWater && !overWater
 
 export const PACK = { r: 1.1, drag: .04 }
 

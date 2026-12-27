@@ -237,7 +237,11 @@ function act() {
   // GETTING IN AND OUT OF THE PLANE, on the same key as a car. It only lets go on the water,
   // because stepping out at cruise height would drop you onto the island from 24 metres.
   if (inPlane) {
-    if (!canExit(plane)) { G.say = { text: 'NOT UP HERE', until: G.t + 1.2 }; return }
+    const wet = surfaceAt(plane.x, plane.z) === 'water'
+    if (!canExit(plane, wet)) {
+      G.say = { text: wet ? 'NOT OUT HERE  TAXI TO LAND' : 'NOT UP HERE', until: G.t + 1.6 }
+      return
+    }
     inPlane = false
     foot.x = plane.x + 3; foot.z = plane.z
     return
