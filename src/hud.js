@@ -184,10 +184,14 @@ export function drawHud(hud, g) {
   // placement the circle cleared the edge by 8 px and the place name under it was drawn at y 236
   // of a 240-tall frame - two rows of a five-row font off the screen. A thing's label is part of
   // the thing when you are laying it out.
-  const R = 31, cx = R + 8, cy = 240 - R - 15, span = 150
+  // A BOX, NOT A DISC. His minimap is a bordered rectangle, a little wider than it is tall, and
+  // ours was a circle. S is a single scale for both axes, so the map is never stretched - the box
+  // being wider than it is tall simply shows more of the island left and right, which is what a
+  // wide map is for.
+  const HW = 36, HH = 27, S = HH, cx = HW + 8, cy = 240 - HH - 19, span = 150
   x.fillStyle = 'rgba(10,16,28,.78)'
-  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill()
-  x.save(); x.beginPath(); x.arc(cx, cy, R - 1, 0, 7); x.clip()
+  x.fillRect(cx - HW, cy - HH, HW * 2, HH * 2)
+  x.save(); x.beginPath(); x.rect(cx - HW + 1, cy - HH + 1, HW * 2 - 2, HH * 2 - 2); x.clip()
   // THE MINIMAP ASKS surfaceAt, LIKE EVERYTHING ELSE. It used to fill the whole disc green and
   // draw roads on top by reimplementing the road test inline - a third copy of logic that lives
   // in world.js, and a map on which the island had no edge. Drive towards a shore at night and
@@ -196,17 +200,16 @@ export function drawHud(hud, g) {
   // Now it draws what is actually there, which costs one surfaceAt per pixel of a 63-pixel disc
   // and means the map cannot disagree with the town.
   const MAP_COL = { water: '#1b3b57', sand: '#9c8f66', grass: '#2f5a52', road: '#6a7384' }
-  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
-    if (i * i + j * j > R * R) continue          // outside the disc, and it is clipped anyway
-    const wx = g.x + (i / R) * span, wz = g.z + (j / R) * span
+  for (let i = -HW; i <= HW; i++) for (let j = -HH; j <= HH; j++) {
+    const wx = g.x + (i / S) * span, wz = g.z + (j / S) * span
     x.fillStyle = MAP_COL[surfaceAt(wx, wz)] || MAP_COL.grass
     x.fillRect(cx + i, cy + j, 1, 1)
   }
   // the next gate, as a pink dot on the minimap - so a sprint can be driven from the map when the
   // gate itself is behind a block
   if (g.gate) {
-    const gi = Math.round((g.gate.x - g.x) / span * R), gj = Math.round((g.gate.z - g.z) / span * R)
-    if (Math.hypot(gi, gj) < R - 2) { x.fillStyle = '#ff4d8d'; x.fillRect(cx + gi - 1, cy + gj - 1, 3, 3) }
+    const gi = Math.round((g.gate.x - g.x) / span * S), gj = Math.round((g.gate.z - g.z) / span * S)
+    if (Math.abs(gi) < HW - 2 && Math.abs(gj) < HH - 2) { x.fillStyle = '#ff4d8d'; x.fillRect(cx + gi - 1, cy + gj - 1, 3, 3) }
   }
 
   // THE DROP, as a green dot - and CLAMPED TO THE RIM when it is off the map rather than hidden.
@@ -215,9 +218,11 @@ export function drawHud(hud, g) {
   // anywhere on the island. It is drawn hollow at the rim and solid once it is really in range,
   // so the map never claims the drop is closer than it is.
   if (g.drop) {
-    const di = (g.drop.x - g.x) / span * R, dj = (g.drop.z - g.z) / span * R
+    const di = (g.drop.x - g.x) / span * S, dj = (g.drop.z - g.z) / span * S
     const far = Math.hypot(di, dj)
-    const k = far > R - 4 ? (R - 4) / far : 1
+    // clamped to the BOX now rather than a rim: the shrink that first puts the dot inside both
+    // edges, so a drop due east pins to the side of the map and not to a circle that is not there
+    const k = Math.min(1, (HW - 4) / Math.max(1e-6, Math.abs(di)), (HH - 4) / Math.max(1e-6, Math.abs(dj)))
     const px = Math.round(cx + di * k), py = Math.round(cy + dj * k)
     x.fillStyle = '#56e0a0'
     if (k < 1) { x.fillRect(px - 1, py - 1, 3, 3); x.fillStyle = '#0d1422'; x.fillRect(px, py, 1, 1) }
@@ -229,8 +234,8 @@ export function drawHud(hud, g) {
   // are; this is the one other thing worth putting on it, and only the one - a map that shows
   // every car shows nothing.
   if (g.cops) for (const c of g.cops) {
-    const pi = Math.round((c.x - g.x) / span * R), pj = Math.round((c.z - g.z) / span * R)
-    if (Math.hypot(pi, pj) > R - 2) continue
+    const pi = Math.round((c.x - g.x) / span * S), pj = Math.round((c.z - g.z) / span * S)
+    if (Math.abs(pi) > HW - 2 || Math.abs(pj) > HH - 2) continue
     // the ring flashes with the light bar, so a dot that is ON you reads differently from one
     // that is merely nearby
     x.fillStyle = (g.t * 6 | 0) % 2 ? '#ff3b4e' : '#5a86ff'
@@ -247,10 +252,13 @@ export function drawHud(hud, g) {
   x.fillRect(Math.round(cx + Math.sin(a) * 3) - 1, Math.round(cy - Math.cos(a) * 3) - 1, 3, 3)
   x.restore()
   x.strokeStyle = '#0d1422'; x.lineWidth = 2
-  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke()
+  x.strokeRect(cx - HW, cy - HH, HW * 2, HH * 2)
+  // N, at the top edge, the way his map marks it. The map never rotates - it is north-up always -
+  // so the letter is a statement about the map rather than a compass that has to be kept current.
+  text(x, 'N', Math.round(cx - textWidth('N', 1) / 2), cy - HH + 2, '#8fa0b8', 1)
 
   // the place name, under the minimap, the way the reference labels its districts
-  text(x, g.place, Math.round(cx - textWidth(g.place, 1) / 2), cy + R + 4, '#cdd6e6', 1)
+  text(x, g.place, Math.round(cx - textWidth(g.place, 1) / 2), cy + HH + 4, '#cdd6e6', 1)
 }
 
 // ------------------------------------------------------------------------------ the whole island
