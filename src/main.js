@@ -6,10 +6,11 @@
 // handling is the thing a game of this kind lives or dies on, so it gets settled before anything
 // is built on top of it.
 
-import { makeView, aimAt, resize, PPM } from './view.js'
+import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT } from './view.js'
 import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
+import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, SHAKE, POLICE_GUN } from './guns.js'
 import { BURN, gradeDamage, stepBurn, ignite, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
@@ -82,6 +83,31 @@ const audio = makeAudio()
 // a browser makes no sound until the player has touched it, so the context is created on the
 // first input of any kind and resumed on every one after
 for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, () => audio.start(), { passive: true })
+
+// WHERE THE PLAYER IS AIMING. Kept in screen pixels of the game's own 426x240 buffer, not of the
+// window, so it means the same thing whatever size the page is. The player is always at the
+// middle of that buffer because the camera follows them, which is what makes the sum below a
+// subtraction rather than a projection.
+let bullets = []
+// how hard the screen kicks, named because the frame loop may not type numbers the player feels
+const SHAKE_SHOT = SHAKE.perShot
+const SHAKE_HIT  = SHAKE.perHit
+const POLICE_REACH = 34        // metres a police officer will take a shot from
+
+const AIM = { sx: WIDTH / 2, sy: HEIGHT / 2 - 20, firing: false }
+const cvs = document.querySelector('canvas')
+if (cvs) {
+  addEventListener('pointermove', e => {
+    const r = cvs.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    AIM.sx = (e.clientX - r.left) / r.width * WIDTH
+    AIM.sy = (e.clientY - r.top) / r.height * HEIGHT
+  }, { passive: true })
+  addEventListener('pointerdown', e => { if (e.button === 0) AIM.firing = true }, { passive: true })
+  addEventListener('pointerup',   e => { if (e.button === 0) AIM.firing = false }, { passive: true })
+}
+// the direction the player is aiming, snapped to one of the sixteen the art has
+const aimNow = () => snapAim(aimFromScreen(AIM.sx - WIDTH / 2, AIM.sy - HEIGHT / 2, PITCH, YAW))
 
 // --------------------------------------------------------------------------------- the daylight
 const applySky = makeSky(view, shadowMat)
@@ -617,6 +643,57 @@ function frame(raw) {
     if (c.plume) stepPlume(c.plume, c, now)
     if (isGone(c) && c.plume) c.plume.visible = false
   }
+
+  // ------------------------------------------------------------------- guns
+  // ON FOOT ONLY. You cannot shoot out of a car here: the sixteen-direction art is drawn for a
+  // person standing up, and a gun poking out of a windscreen would need its own sixteen.
+  if (!inCar && foot) {
+    const aim = aimNow()
+    foot.aim = aim                              // the walker art reads this to face the right way
+    const w = weaponOf(G.weapon || 'pistol')
+    const wantFire = AIM.firing && (w.auto || !G.heldFire)
+    if (wantFire && ready(foot, w, now)) {
+      foot.lastShot = now
+      if (w.key === 'fist') {
+        const hit = punch(foot, aim, walkers, now)
+        if (hit) {
+          addShake(G, SHAKE_HIT)
+          G.hitMark = { x: hit.x, z: hit.z, until: now + .25 }
+          // THE CRIME THE VIDEO PRICES AT TWELVE POINTS, and the reason CRIME.punch waited: there
+          // were no fists to throw until now.
+          commitCrime(G, 'punch', witnessed(foot.x, foot.z, police, walkers))
+          knockDown(hit.target)
+        }
+      } else {
+        bullets.push(...shoot({ x: foot.x, z: foot.z, owner: foot }, aim, w, now, G.shots = (G.shots || 0) + 1))
+        addShake(G, SHAKE_SHOT)
+        audio.crunch(.25)
+        G.muzzle = { x: foot.x, z: foot.z, a: aim, until: now + .06 }
+      }
+    }
+    G.heldFire = AIM.firing
+  }
+
+  // THE POLICE DRAW AT THREE STARS. "The more stars you get, the less grace they'll have. So
+  // pretty soon, they'll start shooting at you." Below that they only chase and arrest.
+  if (canShoot(G.wanted)) {
+    for (const p of police) {
+      if (!p.live) continue
+      const d = Math.hypot(p.x - who.x, p.z - who.z)
+      if (d > POLICE_REACH || !ready(p, POLICE_GUN, now)) continue
+      p.lastShot = now
+      const a = Math.atan2(who.x - p.x, who.z - p.z)
+      bullets.push(...shoot({ x: p.x, z: p.z, owner: p }, a, POLICE_GUN, now, G.copShots = (G.copShots || 0) + 1))
+    }
+  }
+
+  // the bullets themselves, and everyone they can hit
+  const shootable = [...walkers, ...traffic, ...police, inCar ? me : foot]
+  const before = bullets.length
+  bullets = stepBullets(bullets, shootable, dt)
+  if (bullets.length < before) addShake(G, SHAKE_HIT * .4)
+  stepShake(G, dt)
+  G.bullets = bullets
 
   const said = stepMission(G, dt, now, scene)
   if (said) G.say = { text: said, until: now + 2.2 }

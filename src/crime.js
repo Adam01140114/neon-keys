@@ -33,13 +33,15 @@ const T = window.THREE
 // AND A SIXTH STAR, as he says: "just like GTA 6, I added a sixth star. And once you hit six, the
 // cops never stop looking for you." Six does not cool down - see stepWanted.
 const CRIME = {
+  // HIS OWN EXAMPLE, and the number the whole points system is explained with: "punching a random
+  // civilian in front of someone is worth 12 points, which is just enough for one star". It
+  // waited for there to be fists to throw, and guns.js brought them.
+  punch: 12,
   steal: 12,         // taking a car somebody saw you take: one star exactly, by his example
   ram: 10,           // hitting a police car
   kill: 48,          // running a pedestrian down - four stars' worth on its own
 }
-// PUNCHING, which the video prices at twelve points, is not here yet because there are no fists
-// to throw. It goes in with the weapons, and this note is the reminder - a constant for a crime
-// the game cannot commit would sit unread, and this project fails a check for that on purpose.
+
 export const WANTED = {
   max: 6,
   seen: 42,          // how far a police car can see you, in metres

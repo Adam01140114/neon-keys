@@ -46,6 +46,7 @@ const sprint = await import('../src/sprint.js')
 const jobs = await import('../src/jobs.js')
 const missions = await import('../src/missions.js')
 const wreck = await import('../src/wreck.js')
+const guns = await import('../src/guns.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
@@ -649,6 +650,98 @@ check('a car smokes, then burns, then goes up - and takes its neighbours with it
 
   return `smokes at ${wreck.BURN.smokeAt} hp, burns at 0, ${wreck.BURN.fuse}s fuse, `
        + `${wreck.BURN.blast} m blast that chains`
+})
+
+check('aiming is quantised to sixteen directions, and bullets obey them', () => {
+  // THE THING THE VIDEO SPENDS ITS GUN SECTION ON: "you can't just rotate a pixel art sprite with
+  // this camera angle, at least. So for each of the body types, I had to make 16 directions where
+  // the gun could be pointing. And the game just shows whichever one is closest to your cursor."
+  //
+  // So the bullet must go down the SNAPPED direction, not the one the cursor asked for. A bullet
+  // that flies at the cursor would feel better and look wrong, and looking right is the project.
+  eq(guns.AIMS, 16, 'there are not sixteen aim directions')
+
+  // every angle lands on one of exactly sixteen headings
+  const seen = new Set()
+  for (let i = 0; i < 2000; i++) seen.add(guns.snapAim(i / 2000 * Math.PI * 2).toFixed(5))
+  eq(seen.size, 16, `aiming produced ${seen.size} distinct headings, not 16`)
+
+  // and it picks the NEAREST: an angle a hair off a direction snaps back to it
+  const step = Math.PI * 2 / 16
+  for (const k of [0, 1, 5, 11, 15]) {
+    const exact = k * step
+    ok(Math.abs(guns.snapAim(exact + step * .2) - exact) < 1e-9,
+       `an angle just past direction ${k} did not snap back to it`)
+  }
+
+  // THE BULLET GOES DOWN THE SNAPPED LINE. Aim a fifth of a step off true north and the bullet
+  // must still fly true north, not off at the angle asked for.
+  // Spread is deliberate and separate: a pistol scatters by WEAPONS.spread either way. So the
+  // test is not "dead straight" - it is "within spread of the SNAPPED line, and nowhere near the
+  // line the cursor asked for". Aim far enough off a direction that the two cannot be confused.
+  const pistol = guns.weaponOf('pistol')
+  const off = step * .35                              // well beyond the spread, well short of half
+  ok(off > pistol.spread * 3, 'the test aim is inside the spread - it proves nothing')
+  const b = guns.shoot({ x: 0, z: 0 }, off, 'pistol', 0)[0]
+  ok(b, 'a pistol fired no bullet at all')
+  const flown = Math.atan2(b.vx, b.vz)
+  ok(Math.abs(flown) <= pistol.spread + 1e-9,
+     `the bullet flew at ${flown.toFixed(4)} rad - more than the spread off the snapped direction`)
+  ok(Math.abs(flown - off) > pistol.spread,
+     `the bullet followed the cursor (${off.toFixed(4)}) instead of the sixteen directions`)
+  return `16 directions, nearest wins, and the bullet takes the direction and not the cursor`
+})
+
+check('a bullet cannot jump through somebody between two frames', () => {
+  // A pistol round does 95 m/s. At 60 fps that is 1.6 m a frame - wider than a person. Stepped
+  // once a frame it walks straight past anyone it should have hit, and the miss gets blamed on
+  // aiming. The bullet is stepped in slices for exactly this reason.
+  const victim = { x: 0, z: 12, hp: 100 }
+  let bs = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
+  for (let i = 0; i < 40 && bs.length; i++) bs = guns.stepBullets(bs, [victim], 1 / 60)
+  ok(victim.hp < 100, 'a bullet fired straight at somebody twelve metres away missed entirely')
+
+  // it stops at what it hits rather than carrying on through the queue
+  const first = { x: 0, z: 8, hp: 100 }, second = { x: 0, z: 9.5, hp: 100 }
+  let b2 = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
+  for (let i = 0; i < 40 && b2.length; i++) b2 = guns.stepBullets(b2, [first, second], 1 / 60)
+  ok(first.hp < 100, 'the first person in the way was not hit')
+  eq(second.hp, 100, 'one bullet hit two people - it did not stop at the first')
+
+  // and it never hits the person who fired it
+  const me = { x: 0, z: 0, hp: 100 }
+  let b3 = guns.shoot({ x: 0, z: 0, owner: me }, 0, 'pistol', 0)
+  for (let i = 0; i < 10 && b3.length; i++) b3 = guns.stepBullets(b3, [me], 1 / 60)
+  eq(me.hp, 100, 'the shooter shot themselves')
+
+  // a bullet dies at the end of its range rather than flying to the edge of the map
+  const far = { x: 0, z: 300, hp: 100 }
+  let b4 = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
+  for (let i = 0; i < 600 && b4.length; i++) b4 = guns.stepBullets(b4, [far], 1 / 60)
+  eq(far.hp, 100, 'a pistol killed somebody 300 m away - the range is not being honoured')
+  return `hits at 12 m, stops at the first body, spares the shooter, dies at its range`
+})
+
+check('the police draw at three stars, and not before', () => {
+  // "If you just stand there and take it, he'll arrest you. But the more stars you get, the less
+  // grace they'll have. So pretty soon, they'll start shooting at you."
+  eq(guns.canShoot(0), false, 'the police shoot at an innocent')
+  eq(guns.canShoot(1), false, 'the police shoot at one star - they are meant to arrest you')
+  eq(guns.canShoot(2), false, 'the police shoot at two stars')
+  eq(guns.canShoot(3), true, 'the police never draw, however many stars you have')
+  eq(guns.canShoot(6), true, 'the police do not shoot at six stars')
+  // a shotgun throws several pellets from one trigger pull, and nothing else needs to know
+  const pellets = guns.shoot({ x: 0, z: 0 }, 0, 'shotgun', 0)
+  ok(pellets.length > 1, 'a shotgun fired a single bullet')
+  eq(guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0).length, 1, 'a pistol fired more than one bullet')
+  // fists are not a gun: they make no bullet at all
+  eq(guns.shoot({ x: 0, z: 0 }, 0, 'fist', 0).length, 0, 'punching fired a bullet')
+  // and the rate of fire is honoured
+  const who = { lastShot: 0 }
+  eq(guns.ready(who, 'pistol', .01), false, 'a pistol fired twice in a hundredth of a second')
+  eq(guns.ready(who, 'pistol', 9), true, 'a pistol never became ready again')
+  ok(guns.ready(who, 'smg', .2), 'an SMG is no faster than a pistol')
+  return `draw at ${3} stars, shotgun throws ${pellets.length} pellets, rates honoured`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {
