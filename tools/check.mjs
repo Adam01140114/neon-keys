@@ -1197,6 +1197,49 @@ check('every object has a black outline, drawn in one pass from depth', () => {
   return `one pass, ${taps} depth taps, black at ${o.mat.uniforms.thresh.value}, with a fallback`
 })
 
+check('the highway is lined with businesses and the houses are behind', () => {
+  // "Like Kento in the real game, I wanted the highway to be the town's main street, so it's
+  // lined with businesses almost the whole way down. Gas stations, bars, diners. The houses went
+  // on the back streets behind everything."
+  //
+  // Ours took the kind straight off the hash, so a shopfront with a striped awning could sit
+  // four streets back between two bungalows while the main road was half houses. A town whose
+  // businesses are scattered at random has no main street, which is the one thing the video says
+  // this island must have.
+  const SHOP = k => k === 0 || k === 1, HOUSE = k => k === 2
+  const tally = zs => {
+    let shops = 0, houses = 0, all = 0
+    for (const z of zs) for (let n = 0; n < 4000; n++) {
+      const k = world.buildingKind(n * 2654435761 % 0xffffffff, z)
+      if (SHOP(k)) shops++
+      if (HOUSE(k)) houses++
+      all++
+    }
+    return { shop: shops / all, house: houses / all }
+  }
+  // along the highway's frontage
+  const main = tally([0, 6, -6, 14, -14, 22])
+  // and out on the back streets
+  const back = tally([40, 60, -40, -60, 90, -90])
+
+  ok(main.shop > .55, `only ${(main.shop * 100).toFixed(0)}% of the main street is businesses`)
+  ok(back.house > .5, `only ${(back.house * 100).toFixed(0)}% of the back streets are houses`)
+  ok(main.shop > back.shop * 3,
+     `the main street is ${(main.shop * 100).toFixed(0)}% shops and the back streets `
+     + `${(back.shop * 100).toFixed(0)}% - that is not a main street`)
+  ok(back.house > main.house * 3,
+     `houses are ${(back.house * 100).toFixed(0)}% behind and ${(main.house * 100).toFixed(0)}% `
+     + 'on the main road - they have not gone to the back streets')
+
+  // ALMOST the whole way down, which is his word: the row keeps the odd house and depot, or it
+  // reads as one shopfront repeated for a mile
+  ok(main.shop < .95, `the main street is ${(main.shop * 100).toFixed(0)}% shops - nothing breaks the row`)
+  // and the frontage is a band round the highway, not the whole island
+  ok(world.FRONTAGE > 0 && world.FRONTAGE < 60, `a frontage of ${world.FRONTAGE} m is not a frontage`)
+  return `main street ${(main.shop * 100).toFixed(0)}% shops, back streets `
+       + `${(back.house * 100).toFixed(0)}% houses`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

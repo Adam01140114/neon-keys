@@ -171,6 +171,34 @@ export const roadAtX = x => Math.abs(x - nearRoadX(x)) < TOWN.road / 2
 export const highwayZ = 0
 export const roadAtZ = z => Math.abs(z - highwayZ) < TOWN.highway / 2
   || Math.abs(z - nearRoadZ(z)) < TOWN.road / 2
+
+// WHAT SORT OF BUILDING STANDS WHERE, and it is decided by the street, not by a hash.
+//
+// "Like Kento in the real game, I wanted the highway to be the town's main street, so it's lined
+// with businesses almost the whole way down. Gas stations, bars, diners. The houses went on the
+// back streets behind everything."
+//
+// Ours took `(n >>> 17) % 5`, so a hardware shop with a striped awning could sit four streets
+// back between two bungalows while the main road through town was half houses. A town where the
+// businesses are scattered at random is a town with no main street, which is the one thing the
+// video says this island should have.
+//
+// 0,1 shop   2 house   3 garage/depot   4 plain block
+export const FRONTAGE = 26      // metres either side of the highway that count as its frontage
+
+export function buildingKind(n, z) {
+  const onMain = Math.abs(z - highwayZ) < FRONTAGE
+  if (onMain) {
+    // the main street is businesses "almost the whole way down" - almost, so the odd house and
+    // depot survive and the row does not read as a single repeated shopfront
+    const r = (n >>> 17) % 10
+    return r < 7 ? (r & 1) : (r === 9 ? 3 : 4)
+  }
+  // the back streets are houses, with the depots and blocks that a town puts behind its shops
+  const r = (n >>> 17) % 10
+  return r < 6 ? 2 : (r < 8 ? 4 : 3)
+}
+
 export const onRoad = (x, z) => roadAtX(x) || roadAtZ(z)
 
 // WHAT YOU ARE DRIVING ON. One function, asked by the car for grip and by the camera for nothing
@@ -201,7 +229,7 @@ const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
 // ONE BUILDING. Two or three stacked slabs rather than one, because a single box reads as a
 // shipping container from this angle - the step where the upper floor is set back is what makes
 // it read as a building, and it costs one extra box.
-function building(n, w, d, dist) {
+function building(n, w, d, dist, atZ = 0) {
   const g = new T.Group()
   // the district decides how tall it may be; everywhere that does not say gets the old 1 to 3
   const span = (dist && dist.floors) || [1, 3]
@@ -214,7 +242,7 @@ function building(n, w, d, dist) {
   // there is how three checks went red at once.
   const wall = pick(dist.wall, n)
   const roof = pick(dist.roof, n >>> 5)
-  const kind = (n >>> 17) % 5          // what sort of building it is
+  const kind = buildingKind(n, atZ)    // the street decides, not the hash alone
 
   g.add(at(box(w, h, d, wall), 0, h / 2, 0))
   g.userData.h = h
@@ -645,7 +673,7 @@ export function buildWorld(scene) {
         // The box is built unswapped and then turned, so the world footprint still comes out as
         // bw x bd and matches the solid registered below - swapping AND rotating would turn it
         // twice.
-        const g = building(n, w, d, districtAt(x))
+        const g = building(n, w, d, districtAt(x), z)
         g.rotation.y = rot
         g.position.set(x, 0, z)
         // what this building was told to be, so a check can compare it with what it actually
