@@ -123,6 +123,16 @@ Both still sat in the list looking like tests. After re-anchoring anything,
 run it: a mutation that does not bite is not a test, and the anchor check
 cannot tell you that - it only knows the text is present.
 
+**Built a fence, measured it, deleted it.** His lots are fenced, so I fenced
+the empty lots here: posts and two rails at the dimensions a real fence has,
+16 cm and 12 cm. At five pixels to the metre that is eight tenths of a pixel -
+1,616 meshes putting THIRTY pixels on screen while standing next to one.
+Doubling the timber to 40 cm got it to sixty-four, still nothing you could
+point at in a screenshot. Reverted. A thing that is correct and invisible costs
+meshes and buys nothing, and the only way I found out was hiding every other
+mesh and counting the difference - a pixel test that first told me the fence
+filled the whole screen, because hiding meshes does not hide the sky.
+
 **`nk.foot` is where you are on foot; `nk.me` is the car; `nk.you` is just the
 district.** Three goes wasted writing `nk.you.x`, getting undefined, and
 reading the silence as "the steal is broken" rather than "my probe is wrong".
