@@ -144,6 +144,15 @@ behind it. A green check that has never been seen to fail is not evidence, and
 several in this file turned out to assert nothing when they were finally
 pushed.
 
+The island was matched to the reference by measurement, not memory. Its frames
+draw to a canvas untainted, so the palette comes out as numbers; the same
+reading taken off this game puts road, grass, pavement, sand and sea within a
+unit or two a channel of his. Two things could NOT be measured - his neon is a
+few pixels in a compressed stream and every detector found his windows or his
+foliage instead, and his render resolution is gone entirely, with the pixel
+grid scoring exactly as randomly placed edges would. Both were left alone and
+said so rather than fitted to a number that could not bear it.
+
 The town runs with room to spare. Measured by cloning cars into the visible
 frame until the frame budget gives way: it holds 60 Hz with about 308 extra
 cars on screen and breaks somewhere before 660, so ordinary play - twenty-two
