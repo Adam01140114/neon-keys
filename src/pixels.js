@@ -133,3 +133,48 @@ export function groundTex(kind) {
   else                       grain(sh, 0, 0, 32, 32, PAL.sea,   43, .04)
   return tex(sh)
 }
+
+// THREE COLOURS PER OBJECT, which is the video's whole account of how it lights things:
+//
+//   "Real pixel art doesn't have smooth shading. Instead, an artist would usually pick around
+//    three colors for an object: lit, kind of lit, and shadow, so I made the lighting do the
+//    same thing."
+//
+// Ours had smooth Lambert shading, which is the one thing he says pixel art does not do - a
+// curve of a hundred tones where the style wants three. On a 426-pixel frame that difference is
+// the difference between a drawing and a render.
+//
+// three.js has exactly this in MeshToonMaterial: a gradient map, sampled with NEAREST, turns the
+// continuous light term into as many steps as the texture has pixels. Three pixels, three tones.
+let BANDS = null
+export function toonBands(T) {
+  if (BANDS) return BANDS
+  // shadow, kind of lit, lit - the three he names, as one row of pixels
+  // THREE TONES, AND THE THRESHOLDS ARE MEASURED. The values and where they switch are two
+  // separate questions, and a three-pixel texture only answers the first - it forces the
+  // switches to exact thirds, which is why the first attempt moved every colour in the town.
+  //
+  // The ground faces the sun and sat in the top band, coming out brighter than the reference.
+  // The walls are VERTICAL, so the sun strikes them at an angle, and they dropped into the
+  // middle: grass read #7ba84a against a target of #749e45, and a lit wall #cbb89b against
+  // #f6e6ca - fifty units of darkness on the biggest surface in the game.
+  //
+  // So the texture is eight pixels wide holding three distinct values. Still three tones, which
+  // is what the video asks for; the extra width only decides WHERE they change, and the top band
+  // starts at half light rather than two thirds so that a wall is lit.
+  const S = [84, 214, 241]
+  const steps = [0, 0, 1, 1, 2, 2, 2, 2]
+  const data = new Uint8Array(steps.flatMap(i => [S[i], S[i], S[i]]))
+  const t = new T.DataTexture(data, steps.length, 1, T.RGBFormat)
+  t.magFilter = T.NearestFilter      // the point of the whole thing: no blending between steps
+  t.minFilter = T.NearestFilter
+  t.generateMipmaps = false
+  t.needsUpdate = true
+  BANDS = t
+  return BANDS
+}
+
+// every solid thing in the town is made with this, so the banding is one decision in one place
+export function solid(T, opts) {
+  return new T.MeshToonMaterial({ ...opts, gradientMap: toonBands(T) })
+}

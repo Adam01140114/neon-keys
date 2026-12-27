@@ -13,7 +13,7 @@
 // taken now and one taken after a change differ ONLY by the change, which is the only way an art
 // direction can be judged.
 
-import { mix, pick, PAL, groundTex, windowTex } from './pixels.js'
+import { mix, pick, PAL, groundTex, windowTex, solid } from './pixels.js'
 import { dressBlock, palm, neonFor, SUN, shadow } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
@@ -140,7 +140,7 @@ export const WINDOW = { lit: new T.MeshBasicMaterial({ map: windowTex('#3c5878',
 // The LIT material keeps its own, brighter glass: it is MeshBasicMaterial, so whatever colour it
 // carries is exactly what it shows at midnight, and his daylight pane would be a window with the
 // light off.
-const WINDOW_DARK = new T.MeshLambertMaterial({ map: windowTex('#253d4d', '#c9c2b2') })
+const WINDOW_DARK = solid(T, { map: windowTex('#253d4d', '#c9c2b2') })
 
 // Where the roads are. A street exists at every multiple of the block pitch; the highway is the
 // row through the middle, widened. Asking "is this a road" as a function rather than storing a
@@ -220,7 +220,7 @@ export function surfaceAt(x, z) {
 // ------------------------------------------------------------------------------- building a mesh
 function box(w, h, d, col) {
   return new T.Mesh(new T.BoxGeometry(w, h, d),
-    new T.MeshLambertMaterial({ color: col }))
+    solid(T, { color: col }))
 }
 // `position` on an Object3D is a GETTER, not a plain field - Object.assign(mesh,{position:v})
 // throws "cannot assign to read only property". It has to be set through the vector it returns.
@@ -434,7 +434,7 @@ export function buildWorld(scene) {
 
   const ground = (kind, x, z, w, d, y) => {
     const t = groundTex(kind); t.repeat.set(w / 4, d / 4)
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: t }))
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), solid(T, { map: t }))
     m.rotation.x = -Math.PI / 2; m.position.set(x, y, z)
     // what this slab IS, so a check can ask the island what it draws and compare that with what
     // surfaceAt says is there. The two disagreed by 40 m once and nothing could see it.
@@ -485,7 +485,7 @@ export function buildWorld(scene) {
   // my own threshold. An unlit material cannot darken; that answer was the instrument, not
   // the island.
   const paint = (x, z, w, d, col, y) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: col }))
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), solid(T, { color: col }))
     m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m)
   }
   const YELLOW = '#d7a93c', WHITE = '#d8d4c4'
@@ -535,7 +535,7 @@ export function buildWorld(scene) {
       if (med) {
         // the planting itself, laid over the road and broken at every junction like the paint
         const g = groundTex('grass'); g.repeat.set((b - a) / 4, MED / 4)
-        const m = new T.Mesh(new T.PlaneGeometry(b - a, MED), new T.MeshLambertMaterial({ map: g }))
+        const m = new T.Mesh(new T.PlaneGeometry(b - a, MED), solid(T, { map: g }))
         m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.05, z)
         m.userData.ground = 'grass'
         scene.add(m)
@@ -605,7 +605,7 @@ export function buildWorld(scene) {
           // two segments per wire, meeting a little lower in the middle
           for (const half of [-1, 1]) {
             const w = new T.Mesh(new T.BoxGeometry(span / 2, .09, .09),
-                                 new T.MeshLambertMaterial({ color: WIRE }))
+                                 solid(T, { color: WIRE }))
             w.position.set(mid + half * span / 4, h - .62 - .18, verge + off)
             w.rotation.z = half * .009
             scene.add(w)

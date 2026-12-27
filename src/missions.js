@@ -22,6 +22,8 @@ import { surfaceAt } from './world.js'
 
 // three comes off the window, as it does in every other module here: the game loads it from a
 // CDN with no build step, so there is no bare 'three' specifier for node to resolve
+import { solid } from './pixels.js'
+
 const T = window.THREE
 
 // WHO GIVES THEM. "I wanted to add a main character from GTA 6, so I added Brian. In chapter 1 of
@@ -215,7 +217,7 @@ export function missionMark(g) {
 // At five pixels per metre that is all it takes, and the cone is the part that reads first.
 function dressAsIceCreamTruck(mesh, body) {
   const add = (w, h, d, x, y, z, c) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color: c }))
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), solid(T, { color: c }))
     m.position.set(x, y, z)
     mesh.add(m)
   }
@@ -285,10 +287,10 @@ export function driveTruck(truck, player, dt) {
 // and the one thing that teaches it, watching the crate fall short or long, was not there.
 export function makePack(scene) {
   const m = new T.Mesh(new T.BoxGeometry(1.4, 1.1, 1.4),
-    new T.MeshLambertMaterial({ color: '#d8cfb4' }))
+    solid(T, { color: '#d8cfb4' }))
   // a strap round it, so at five pixels per metre it reads as a crate and not as a lump
   const strap = new T.Mesh(new T.BoxGeometry(1.5, .22, 1.5),
-    new T.MeshLambertMaterial({ color: '#8a7a5a' }))
+    solid(T, { color: '#8a7a5a' }))
   strap.position.y = .1
   m.add(strap)
   m.visible = false

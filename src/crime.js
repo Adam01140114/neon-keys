@@ -18,7 +18,7 @@
 //      has always admitted - prose drifting from the code it sits beside.
 
 import { buildCar, newCar, stepCar, PAINT, CAR, BASE_DRIVE, bumpRadius, separate } from './car.js'
-import { mix, pick } from './pixels.js'
+import { mix, pick, solid } from './pixels.js'
 import { shadowMat, walkerShadow } from './props.js'
 import { TOWN, surfaceAt } from './world.js'
 
@@ -88,7 +88,7 @@ function buildPolice() {
   // the white door panel and the light bar - two boxes, and they are the entire difference between
   // "a dark car" and "the police" at this resolution
   const door = new T.Mesh(new T.BoxGeometry(CAR.wide + .04, .5, 1.9),
-    new T.MeshLambertMaterial({ color: '#e9ecf2' }))
+    solid(T, { color: '#e9ecf2' }))
   door.position.set(0, .5, -.1)
   const bar = new T.Mesh(new T.BoxGeometry(1.25, .22, .42),
     new T.MeshBasicMaterial({ color: '#ff3b4e' }))
@@ -115,7 +115,7 @@ export function buildPlayerWalker() {
   const g = new T.Group()
   const mk = (w, h, d, col, y) => {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d),
-      new T.MeshLambertMaterial({ color: col }))
+      solid(T, { color: col }))
     m.position.y = y; return m
   }
   g.add(mk(.5, .5, .36, '#2d3550', .25), mk(.58, .95, .42, '#f0e9d8', .95), mk(.46, .46, .44, '#e8b48c', 1.66))

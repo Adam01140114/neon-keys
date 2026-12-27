@@ -19,7 +19,7 @@
 // there is no `tankTop` flag anywhere here. An outfit that leaves `arms` out gets skin, which is
 // the same trick, and it is why this table can describe clothing it was never designed for.
 
-import { pick } from './pixels.js'
+import { pick, solid } from './pixels.js'
 
 const T = window.THREE
 
@@ -99,7 +99,7 @@ export function buildPerson(n) {
   // changed - it reported four shirt colours in a town of thirty-four outfits. Anything that
   // wants a person's shirt should ask for the shirt.
   const part = (name, w, h, d, y, col) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color: col }))
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), solid(T, { color: col }))
     m.position.y = y
     m.userData.part = name
     g.add(m)

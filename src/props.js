@@ -13,7 +13,7 @@
 // ground, stretched along the sun's own direction by the thing's height. Hard-edged, free, and it
 // lands exactly on the pixel grid because it is geometry like everything else.
 
-import { mix, pick, PAL, sheet, tex } from './pixels.js'
+import { mix, pick, PAL, sheet, tex, solid } from './pixels.js'
 import { drawTextTo } from './hud.js'
 import { TOWN, onRoad } from './world.js'
 import { PITCH, YAW } from './view.js'
@@ -74,7 +74,7 @@ export function shadow(group, r, h, y = .34) {
 
 function box(g, x, y, z, w, h, d, col) {
   const m = new T.Mesh(new T.BoxGeometry(w, h, d),
-    new T.MeshLambertMaterial({ color: col }))
+    solid(T, { color: col }))
   m.position.set(x, y, z); g.add(m); return m
 }
 

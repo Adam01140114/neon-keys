@@ -322,7 +322,7 @@ check('a window is panes, not a painted stripe', () => {
   // AND THE GLASS IS HIS. His daylight panes read #2d464e; ours rendered #496479, lighter and
   // markedly bluer, and swapping the source back to that blue survived as a mutation because
   // nothing here looked at the colour at all - only at the panes being panes.
-  const dark = (codeOf('world.js').match(/WINDOW_DARK = new T\.MeshLambertMaterial\(\{ map: windowTex\('(#[0-9a-f]{6})'/) || [])[1]
+  const dark = (codeOf('world.js').match(/WINDOW_DARK = solid\(T, \{ map: windowTex\('(#[0-9a-f]{6})'/) || [])[1]
   ok(dark, 'cannot find the unlit window glass in world.js')
   const db = parseInt(dark.slice(5, 7), 16)
   ok(db < 100, `the unlit window glass is ${dark} - its blue is ${db} against his 77, which is `
@@ -1594,6 +1594,40 @@ check('nothing is worked out every frame and read by nobody', () => {
   eq(lonely.length, 0, 'fields worked out every frame and read by nobody, which is usually a '
      + 'feature that was built and never connected: ' + lonely.join(', '))
   return `${assigned.size} fields on the game state, every one of them read somewhere`
+})
+
+check('the light lands in three tones, not a smooth gradient', () => {
+  // "Real pixel art doesn't have smooth shading. Instead, an artist would usually pick around
+  // three colors for an object: lit, kind of lit, and shadow, so I made the lighting do the
+  // same thing."
+  //
+  // Ours had smooth Lambert shading - the one thing he says pixel art does not do: a curve of a
+  // hundred tones where the style wants three. On a 426-pixel frame that is the difference
+  // between a drawing and a render.
+  const bands = pixels.toonBands(stub.THREE)
+  // THREE TONES, counted as DISTINCT VALUES rather than as the texture's width. The width and
+  // the number of tones are different questions: the texture is wider than three so that where
+  // the tones switch can be chosen, which is what puts a vertical wall in the lit band.
+  const tones = [...new Set([...bands.image.data].filter((_, i) => i % 3 === 0))]
+  eq(tones.length, 3, `the light is banded into ${tones.length} tones, not three`)
+  eq(bands.magFilter, stub.THREE.NearestFilter,
+     'the bands are blended into each other, which is a gradient with extra steps')
+  // the three are distinct and in order: shadow, kind of lit, lit
+  const d = tones.slice().sort((a, b) => a - b)
+  ok(d[0] < d[1] && d[1] < d[2], `the three tones are ${d.join(', ')} - not dark to light`)
+  ok(d[2] - d[0] > 120, 'the three tones are too close together to read as separate')
+  // and the light steps up, never down, across the texture
+  const walk = [...bands.image.data].filter((_, i) => i % 3 === 0)
+  for (let i = 1; i < walk.length; i++)
+    ok(walk[i] >= walk[i - 1], 'the bands are not in order, so brighter light draws darker')
+
+  // and every solid in the town is made through the one helper, so this is one decision
+  const files = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
+  const stragglers = files.filter(f => /new T\.MeshLambertMaterial/.test(codeOf(f)))
+  eq(stragglers.length, 0, 'things still lit with smooth shading: ' + stragglers.join(', '))
+  const made = pixels.solid(stub.THREE, { color: 0x806040 })
+  ok(made.gradientMap, 'the shared material helper does not band its light')
+  return `three tones at ${d.join('/')} over ${walk.length} steps, all solids through one helper`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {

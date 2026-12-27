@@ -20,6 +20,8 @@
 //   be got wrong quietly, so it is a function with a check on it rather than a few lines inside
 //   a frame.
 
+import { solid } from './pixels.js'
+
 const T = window.THREE
 
 export const PLANE = {
@@ -117,7 +119,7 @@ export function stepPackage(pkg, dt) {
 
 export function buildPlane(paint = '#e8e4d8') {
   const g = new T.Group()
-  const mat = c => new T.MeshLambertMaterial({ color: c })
+  const mat = c => solid(T, { color: c })
   const add = (w, h, d, x, y, z, c) => {
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c))
     m.position.set(x, y, z)

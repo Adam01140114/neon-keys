@@ -14,7 +14,7 @@
 // not this stepper walking backwards - a fire that puts itself out because you drove carefully
 // is not a fire.
 
-import { mix } from './pixels.js'
+import { mix, solid } from './pixels.js'
 
 const T = window.THREE
 
@@ -103,7 +103,7 @@ export function shedPart(car, scene, paint) {
   if (!scene || (car.parts || 0) >= MAX_PARTS) return null
   car.parts = (car.parts || 0) + 1
   const m = new T.Mesh(new T.BoxGeometry(1.1, .16, .8),
-    new T.MeshLambertMaterial({ color: paint || '#8a8f98' }))
+    solid(T, { color: paint || '#8a8f98' }))
   // Thrown clear of the car, flat on the road, at whatever angle it landed - and that angle comes
   // off the position hash, not Math.random. Everything in this town is built from where it is, so
   // the same drive twice is the same drive: a check that replays a crash has to see the same

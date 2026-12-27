@@ -84,6 +84,13 @@ export const THREE = {
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
   // enough of a render target and a shader material for the outline pass to be built and
   // inspected without a GPU - the checks can then read its uniforms rather than its source text
+  DataTexture: class { constructor(d, w, h, f) { this.image = { data: d, width: w, height: h }
+    this.format = f; this.isDataTexture = true } },
+  // the same Mat as every other material, so a toon one has a real Color with clone() on it -
+  // the town is built from these now and half the checks read material.color
+  MeshToonMaterial: class extends Mat { constructor(o) { super(o); this.type = 'MeshToonMaterial'
+    this.isMeshToonMaterial = true } },
+  RGBFormat: 1022,
   WebGLRenderTarget: class { constructor(w, h, o = {}) { this.width = w; this.height = h
     Object.assign(this, o); this.texture = { isTexture: true }; this.depthTexture = null } },
   DepthTexture: class { constructor(w, h) { this.width = w; this.height = h; this.isDepthTexture = true } },
