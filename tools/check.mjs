@@ -3118,6 +3118,38 @@ check('every mutation still has something to grab', () => {
 // has to be a command the reader can run - `npm run check` - so the number comes from the thing
 // itself. A new count in prose fails this check, which is the point: adding one is a decision,
 // not an accident.
+check('the README colour table still matches the game', () => {
+  // A TABLE OF COLOURS IN A README ROTS QUIETLY. It was written, then the walls and the roofs
+  // were corrected twice more, and the only reason it is still right is that I went and checked
+  // by hand - which is exactly the kind of verification that stops happening.
+  //
+  // The rendered value cannot be computed exactly without a GPU, so this asks the weaker but
+  // sufficient question: does SOME shade in the matching palette, multiplied by the day's gain,
+  // land near what the table claims? That catches a table left behind by a change of palette,
+  // which is the way this actually goes wrong.
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const gain = [1.21, 1.14, 1.01]
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+  const lit = h => rgb(h).map((v, i) => Math.min(255, v * gain[i]))
+  const near = (a, b, t) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) < t
+  const src = codeOf('world.js')
+  const palette = re => [...src.matchAll(re)].flatMap(m => [...m[1].matchAll(/'(#[0-9a-f]{6})'/g)].map(c => c[1]))
+  const rows = [
+    ['road', pixels.PAL.road], ['grass', pixels.PAL.grass], ['sand', pixels.PAL.sand],
+    ['lit wall', palette(/wall: \[([^\]]*)\]/g)], ['lit roof', palette(/roof: \[([^\]]*)\]/g)],
+  ]
+  const stale = []
+  for (const [label, shades] of rows) {
+    const m = readme.match(new RegExp('\\| ' + label + ' \\| `(#[0-9a-f]{6})` \\| `(#[0-9a-f]{6})`'))
+    if (!m) { stale.push(`${label}: no row in the README`); continue }
+    const claimed = rgb(m[2])
+    if (!shades.some(sh => near(lit(sh), claimed, 26)))
+      stale.push(`${label}: README says ${m[2]}, which no shade in the palette renders near`)
+  }
+  eq(stale.length, 0, 'the README colour table has drifted from the game:\n    ' + stale.join('\n    '))
+  return `${rows.length} rows, every one still produced by a shade in its palette`
+})
+
 check('no document claims a count that will go stale', () => {
   // Only the prose docs, and only dated accounts. This file is deliberately NOT among them: it
   // is the judge, and a judge that is also the evidence finds for itself every time - which this
