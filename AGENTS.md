@@ -140,6 +140,14 @@ asking why. .34 and .36 clear the top: light hidden by the kerb went from 4.0%
 of a night frame to 0.6%. I read .15 as "the height of the pavement" three
 times in one day. Flat things on this island must clear .30, not .15.
 
+**A matching ratio is not a matching picture.** The shadows were measured at
+0.67 against his 0.68 and reported as a match - and they covered six times as
+much of the road as his did. One number about strength says nothing about how
+much of the frame is at that strength. What showed it was comparing the whole
+HISTOGRAMS: his road sits 28.6% of frame in one bucket, ours was split four
+ways between lit and shadowed. When a single ratio agrees, check the shape of
+the distribution before believing the picture agrees.
+
 **The video shows his EARLY build too, and it did not poison the palette -
 checked, not assumed.** Four seconds before the frame I measured hardest, the
 same stretch of road is greybox: flat, untextured, no props. A progression
