@@ -2713,7 +2713,12 @@ check('traffic keeps its distance', () => {
   const cars = lifeMod.makeTraffic(scene)
   const player = { x: 0, z: 0, v: 0 }
   let worst = Infinity, pairs = 0, overlaps = 0
-  for (let t = 0; t < 900; t++) {
+  // 3,000 FRAMES, NOT 900. Fifteen seconds is not long enough for a car to catch the one ahead:
+  // with the braking deleted entirely, the mutation still only brought cars to 6 m in that
+  // window, so "traffic tailgates" passed a full sweep. Over fifty seconds the same mutation
+  // puts them at 0.00 m, inside one another. A queue needs time to form before its gaps mean
+  // anything.
+  for (let t = 0; t < 3000; t++) {
     lifeMod.stepTraffic(cars, player, 1 / 60, t * 0.013)
     const live = cars.filter(c => c.live)
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
@@ -2726,7 +2731,7 @@ check('traffic keeps its distance', () => {
       if (d < 3.4) overlaps++                           // closer than two cars can physically be
     }
   }
-  ok(pairs > 50, `only ${pairs} car-behind-car moments in 15 seconds of traffic - nothing was tested`)
+  ok(pairs > 50, `only ${pairs} car-behind-car moments in fifty seconds of traffic - nothing was tested`)
   ok(overlaps === 0, `${overlaps} moments where two cars in the same lane were inside each other`)
   ok(worst > 3.4, `the closest two cars in one lane came was ${worst.toFixed(2)} m`)
   return `${pairs} same-lane pairs watched, closest approach ${worst.toFixed(1)} m`
@@ -2757,7 +2762,12 @@ check('nothing in the town stands inside anything else', () => {
     }
   }
   const carGap = (a, b) => car.bumpRadius(a.body) + car.bumpRadius(b.body)
-  for (let t = 0; t < 900; t++) {
+  // 3,000 FRAMES, NOT 900. Fifteen seconds is not long enough for a car to catch the one ahead:
+  // with the braking deleted entirely, the mutation still only brought cars to 6 m in that
+  // window, so "traffic tailgates" passed a full sweep. Over fifty seconds the same mutation
+  // puts them at 0.00 m, inside one another. A queue needs time to form before its gaps mean
+  // anything.
+  for (let t = 0; t < 3000; t++) {
     lifeMod.stepTraffic(cars, player, 1 / 60, t * 0.013)
     lifeMod.stepWalkers(people, player, 1 / 60, t * 0.017, [])
     g.t = t / 60; crime.stepWanted(g, 1 / 60); crime.stepPolice(g, 1 / 60, t / 60)
