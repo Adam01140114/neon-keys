@@ -1802,6 +1802,15 @@ check('crimes are priced in points, and the sixth star never cools', () => {
   // And: "just like GTA 6, I added a sixth star. And once you hit six, the cops never stop
   // looking for you." Six is the top, and the cooling clock does not run there.
   eq(crime.WANTED.max, 6, 'there is no sixth star')
+  // AND THE POOL CAN DELIVER WHAT THE TABLE PROMISES. perStar asks for seven cars at the sixth
+  // star and makePolice built six, so the worst thing the game has could never actually arrive -
+  // the sixth star quietly delivered a five-star chase. A pool that cannot meet the table above
+  // it is a table that lies.
+  ok(crime.POLICE_POOL >= Math.max(...crime.WANTED.perStar),
+     `the police pool holds ${crime.POLICE_POOL} and the rules ask for `
+     + `${Math.max(...crime.WANTED.perStar)} at the top`)
+  const pool = crime.makePolice({ add() {} })
+  eq(pool.length, crime.POLICE_POOL, 'the pool built is not the size the rules asked for')
   // AND EACH STAR BRINGS MORE OF THEM. perStar is the number of cars sent at each level, and
   // nothing checked that it ever went UP - the sixth star could have sent no more than the fifth
   // and the top of the chase would feel like its middle.

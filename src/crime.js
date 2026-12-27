@@ -98,7 +98,13 @@ function buildPolice() {
   return g
 }
 
-export function makePolice(scene, n = 6) {
+// AS MANY CARS AS THE RULES EVER ASK FOR. The default was a flat 6 and WANTED.perStar asks for
+// 7 at the sixth star - so the worst the game has could never actually arrive, and the sixth
+// star quietly delivered the same five-star chase. A pool that cannot meet the table above it is
+// a table that lies.
+export const POLICE_POOL = Math.max(...WANTED.perStar)
+
+export function makePolice(scene, n = POLICE_POOL) {
   const out = []
   for (let i = 0; i < n; i++) {
     const g = buildPolice()
