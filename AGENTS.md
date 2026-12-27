@@ -189,6 +189,24 @@ pavement, #739e44 grass - so his palette was settled before the detail was, and
 nothing here rests on a frame from the wrong build. Worth re-checking if anyone
 samples new timestamps.
 
+**His camera MIGHT be closer than ours, and after five attempts I still cannot
+measure it.** A blob of his yellow car is 8.1% of frame width against 2.6% for
+ours, which looked like a 3x zoom difference and would explain a lot - his road
+filling 28.6% of frame, half his frame in three colour buckets, his roofs being
+a small share. All of it would be CAMERA, not the town layout I blamed.
+
+It is not a valid comparison. Our cars now have a darker roof, so a yellow
+filter catches the body side and not the car; widening the filter caught the
+yellow ROAD MARKINGS, which connect across the frame into one long blob; a
+tight spatial crop with a not-road filter caught the grass, the trees and the
+median. Five instruments, five wrong answers.
+
+The sanity check is worth more than another attempt: at the implied zoom our
+frame would cover 28 x 16 m, which is SIX TENTHS OF A SECOND of road at 60 mph.
+That is unplayable. A measurement whose conclusion breaks the game is more
+likely wrong than the game is. Left alone, and the earlier 2.6% figure should
+not be quoted - it measured part of a car.
+
 **His lit windows: two samples, opposite answers, so nothing changed.** One
 night scene gives #ffb759 on 22 pixels - more orange than our #ffd28a - and
 four readings from it agree within three units, which looks like evidence until
