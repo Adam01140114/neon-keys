@@ -19,6 +19,7 @@ import { TOWN, surfaceAt } from './world.js'
 // squashed into the left of the picture with the money readout floating mid-screen - and the
 // whole suite stayed green.
 import { WIDTH, HEIGHT } from './view.js'
+import { WANTED } from './crime.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
@@ -101,6 +102,10 @@ export const textWidth = (s, scale = 1) => s.length * 4 * scale - scale
 // A star, as a 7x7 bitmap. Drawn rather than stroked because a stroked star at seven pixels is a
 // grey blob - at this size every pixel has to be placed by hand.
 const STAR = [0b0001000, 0b0001000, 0b1111111, 0b0111110, 0b0011100, 0b0110110, 0b0100010]
+// how many times a second a cooling star flicks off - fast enough to read as urgent, slow
+// enough to count at a glance while you are driving
+const BLINK_HZ = 6
+
 function star(x, px, py, lit) {
   x.fillStyle = lit ? '#f5c83c' : '#2a3042'
   for (let r = 0; r < 7; r++) for (let b = 0; b < 7; b++)
@@ -130,10 +135,23 @@ export function drawHud(hud, g) {
   }
 
   // ------------------------------------------------------------------- wanted stars, top centre
-  // Five, always visible, dark when unlit - so you learn where they are before you ever earn one,
-  // and the gap between 2 and 5 is legible at a glance rather than something you have to count.
-  const n = 5, sw = 9
-  for (let i = 0; i < n; i++) star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)
+  // ALL OF THEM, always visible, dark when unlit - so you learn where they are before you ever
+  // earn one, and the gap between 2 and 5 is legible at a glance rather than something to count.
+  // The count comes from WANTED.max: it was typed as 5 here, and adding the video's sixth star
+  // left the HUD unable to show it. A number the HUD and the rules both need belongs to the rules.
+  //
+  // AND THEY BLINK WHILE THEY COOL. His words: "if you stay out of their sight for long enough,
+  // these stars begin blinking and eventually go away." The blinking is the tell that you are
+  // getting away with it - without it, the stars simply vanish one day and you never learn that
+  // breaking line of sight is the thing that works. Only the top star blinks: that is the one
+  // about to go. At six nothing blinks, because at six nothing cools.
+  const n = WANTED.max, sw = 9
+  const cooling = (g.cool || 0) > 0 && g.wanted > 0 && g.wanted < WANTED.never
+  const hide = cooling && Math.floor((g.t || 0) * BLINK_HZ) % 2 === 1
+  for (let i = 0; i < n; i++) {
+    const top = i === g.wanted - 1
+    star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted && !(top && hide))
+  }
 
   // ------------------------------------------------------------------- speed, bottom right
   //

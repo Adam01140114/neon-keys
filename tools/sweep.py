@@ -180,7 +180,9 @@ MUT = [
  # hud.js had ONE mutation against it, and the HUD is what the player looks at every frame.
  ('the money readout runs off the right edge', 'src/hud.js', "text(x, money, WIDTH - w - 8, 10, '#a6ed6b', 2)", "text(x, money, WIDTH - 8, 10, '#a6ed6b', 2)"),
  ('the speed is always zero', 'src/hud.js', 'const mph = Math.round(Math.abs(g.speed) * 2.23694)', 'const mph = 0'),
- ('every wanted star reads as earned', 'src/hud.js', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, true)'),
+ ('every wanted star reads as earned', 'src/hud.js', 'i < g.wanted && !(top && hide)', 'true'),
+ ('the stars never blink while they cool', 'src/hud.js', '  const hide = cooling && Math.floor((g.t || 0) * BLINK_HZ) % 2 === 1', '  const hide = false'),
+ ('the HUD shows one star fewer than you can earn', 'src/hud.js', '  const n = WANTED.max, sw = 9', '  const n = WANTED.max - 1, sw = 9'),
  ('the sprint clock loses its decimal', 'src/hud.js', 'const c = g.clock.toFixed(1)', 'const c = String(Math.round(g.clock))'),
  # watch.js had ZERO mutations against it, and "watchdog clean over N frames" is the evidence
  # this project leans on hardest. A tally that can only ever report clean is not evidence.

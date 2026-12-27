@@ -381,6 +381,41 @@ check('the camera follows you, and lands on the pixel grid', () => {
   return `follows ${moved.toFixed(0)} m for a 144 m move, 80 targets on the grid`
 })
 
+check('the HUD shows every star, and the top one blinks while it cools', () => {
+  // "If you stay out of their sight for long enough, these stars begin blinking and eventually go
+  // away." The blinking is how a player LEARNS that breaking line of sight is what works - without
+  // it the stars just vanish one day and the rule stays invisible.
+  //
+  // The star count was typed as 5 in hud.js. Adding his sixth star left the HUD unable to draw it:
+  // you could be at six and see five. A number the rules and the HUD both need belongs to the rules.
+  const code = codeOf('hud.js')
+  ok(/const n = WANTED\.max/.test(code), 'the HUD still types out its own star count')
+  ok(!/const n = 5\b/.test(code), 'the HUD still has a hard-coded five')
+
+  // draw it for real and count the LIT star pixels - the stub's canvas records its fills
+  const hudObj = hud.makeHud()
+  const litAt = (wanted, cool, t) => {
+    stub.forgetFills()
+    hud.drawHud(hudObj, {
+      x: 0, z: 0, money: 1234, wanted, cool, t, speed: 0, say: null, sayLeft: 0,
+      order: null, orderHot: false, sprint: null, records: {}, peak: wanted,
+      clock: null, coach: null, hour: 12, touch: false, place: 'OLD TOWN',
+      heading: 0, districts: world.DISTRICTS,
+    })
+    return stub.drawnFills().filter(f => f.c === '#f5c83c').length
+  }
+  const five = litAt(5, 0, 0)
+  ok(five > 0, 'five stars drew nothing lit at all')
+  eq(litAt(6, 0, 0) > five, true, 'six stars drew no more than five - the sixth cannot be shown')
+  // cooling: the top star is dark on the off beat and lit on the on beat
+  const on = litAt(3, 0.1, 0), off = litAt(3, 0.1, 0.2)   // 0.2 s falls in the off beat at 6 Hz
+  ok(off < on, `a cooling star never went dark (${on} lit on the beat, ${off} off it)`)
+  ok(off > 0, 'every star went dark at once - only the top one should blink')
+  // and at six nothing blinks, because at six nothing cools
+  eq(litAt(6, 0.1, 0.2), litAt(6, 0.1, 0), 'the sixth star blinked - at six they never stop')
+  return `${6} stars drawn, the top one blinks while cooling, six never does`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
