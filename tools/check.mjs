@@ -3048,14 +3048,34 @@ check('the streets are furnished, not just lit', () => {
   // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's
   // streets are green, with lamps standing between the trees rather than the other way round.
   // A share threshold could not see this: lamps were under 70% the whole time.
-  const green = (n.tree || 0) + (n.palm || 0) + (n.hedge || 0)
-  ok(green > (n.lamp || 0), `${green} pieces of vegetation against ${(n.lamp || 0)} lamps - the `
-     + 'town is lit rather than planted')
+  // COUNTED ON THE FRONTAGE, not across the town. This compared every plant against every lamp,
+  // and then the back yards were planted - four hundred trees and hedges that have nothing to do
+  // with the street. After that the frontage could go back to a lamp at both ends and a row of
+  // bins and the total still passed: both mutations for it SURVIVED a sweep they had been caught
+  // by an hour earlier. Planting the yards hid the check for the streets.
+  const onStreet = { lamp: 0, green: 0, bin: 0, tree: 0, palm: 0 }
+  s.traverse(o => {
+    const k = o.userData && o.userData.prop
+    if (!k) return
+    const bx = world.blockX(o.position.x), bz = world.blockZ(o.position.z)
+    const off = Math.max(Math.abs(o.position.x - bx), Math.abs(o.position.z - bz))
+    if (off < world.TOWN.block / 2 - 14) return        // a yard, not a frontage
+    if (k === 'lamp') onStreet.lamp++
+    else if (k === 'bin') onStreet.bin++
+    if (k === 'tree' || k === 'palm' || k === 'hedge') onStreet.green++
+    if (k === 'tree') onStreet.tree++
+    if (k === 'palm') onStreet.palm++
+  })
+  ok(onStreet.green > onStreet.lamp,
+     `${onStreet.green} plants against ${onStreet.lamp} lamps ON THE FRONTAGE - the streets are `
+     + 'lit rather than planted')
+  ok(onStreet.tree > onStreet.palm,
+     `${onStreet.tree} trees against ${onStreet.palm} palms on the frontage`)
+  ok(onStreet.tree > onStreet.bin * 2,
+     `only ${onStreet.tree} trees against ${onStreet.bin} bins on the frontage`)
 
   // AND A CANOPY IS WHAT READS at five pixels per metre: a palm is a trunk and a few pixels of
   // frond, a bin is three pixels. Trees have to be the commonest thing growing.
-  ok((n.tree || 0) > (n.palm || 0), `${(n.tree || 0)} trees against ${(n.palm || 0)} palms`)
-  ok((n.tree || 0) > (n.bin || 0) * 2, `only ${(n.tree || 0)} trees against ${(n.bin || 0)} bins`)
 
   // AND THE YARDS ARE PLANTED TOO. The buildings ring the edge of a block and the inside was
   // left as bare lawn - a flat green rectangle in the middle of every block in the town, which
