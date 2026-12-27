@@ -628,7 +628,13 @@ check('a building gets the number of floors the code says', () => {
     // from the town. A box has a depth; a plane does not.
     o.traverse(c => { const p = c.geometry && c.geometry.parameters
       if (p && p.height && p.depth !== undefined) tall = Math.max(tall, p.height) })
-    const floors = Math.round((tall - 2.9) / 1.9)
+    // READ FROM world.js. These were 2.9 and 1.9 written out - a copy of `h = 2.9 + floors * 1.9`
+    // in the building code - so changing a storey height there would leave this check solemnly
+    // reporting the wrong number of floors, or passing while the town changed under it.
+    const fm = codeOf('world.js').match(/const h = (\d*\.?\d+) \+ floors \* (\d*\.?\d+)/)
+    ok(fm, 'cannot find the floor height in world.js')
+    const base = parseFloat(fm[1]), per = parseFloat(fm[2])
+    const floors = Math.round((tall - base) / per)
     counts[floors] = (counts[floors] || 0) + 1
     seen++
   })
@@ -3531,7 +3537,13 @@ check('every junction has a crossing on all four arms', () => {
   const bare = []
   for (const [jx, jz] of junctions) {
     const wide = Math.abs(jz - world.highwayZ) < .01 ? T2.highway : T2.road
-    const offNS = wide / 2 + 1.0 + 3.2 / 2, offEW = T2.road / 2 + 1.0 + 3.2 / 2
+    // SAME AGAIN: these were 1.0 and 3.2 written out, copies of `depth` and `clear` where the
+    // crossings are laid. Move a crossing a metre off the junction in world.js and this check
+    // would look for bars where they used to be and declare every arm missing.
+    const zm = codeOf('world.js').match(/depth = (\d*\.?\d+), clear = (\d*\.?\d+)/)
+    ok(zm, 'cannot find the crossing geometry in world.js')
+    const depth = parseFloat(zm[1]), clear = parseFloat(zm[2])
+    const offNS = wide / 2 + clear + depth / 2, offEW = T2.road / 2 + clear + depth / 2
     const at = (x, z) => bars.some(b => Math.abs(b.p.x - x) < T2.road && Math.abs(b.p.z - z) < 2)
     const arms = [at(jx, jz - offNS), at(jx, jz + offNS),
                   at(jx - offEW, jz), at(jx + offEW, jz)]
