@@ -20,6 +20,7 @@ import { TOWN, surfaceAt } from './world.js'
 // whole suite stayed green.
 import { WIDTH, HEIGHT } from './view.js'
 import { WANTED } from './crime.js'
+import { WEAPONS, wheelAt } from './guns.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
@@ -169,6 +170,46 @@ export function drawHud(hud, g) {
     text(x, p, WIDTH / 2 - w / 2, HEIGHT - 29, '#a6ed6b')
   }
 
+
+  // THE WEAPON WHEEL, while it is held. Drawn in the middle because that is where the cursor
+  // already is, and the wedge under the cursor is lit - picking by pointing, not by reading.
+  if (g.wheel) {
+    x.fillStyle = 'rgba(8,12,22,.62)'
+    x.fillRect(0, 0, WIDTH, HEIGHT)
+    const cx = WIDTH / 2, cy = HEIGHT / 2, R = 46
+    for (let i = 0; i < WEAPONS.length; i++) {
+      const at = wheelAt(i)
+      const px = cx + at.x * R, py = cy + at.y * R
+      const on = g.wheelPick === i
+      const name = WEAPONS[i].name
+      const w = textWidth(name, 1)
+      x.fillStyle = on ? '#ffe9a8' : '#0d1020cc'
+      x.fillRect(px - w / 2 - 4, py - 6, w + 8, 12)
+      text(x, name, px - w / 2, py - 3, on ? '#13182a' : '#9aa6c0')
+    }
+    // and what is currently in hand, in the middle, so the wheel always says where you started
+    const cur = (WEAPONS.find(w2 => w2.key === g.weapon) || WEAPONS[0]).name
+    text(x, cur, cx - textWidth(cur, 1) / 2, cy - 2, '#7af0a0')
+  }
+
+  // A HIT MARKER, for a fifth of a second where the shot landed. Without it a hit on somebody
+  // off behind a building is a shot that vanished, and the player learns nothing from firing.
+  // It is drawn at the CROSSHAIR, not at the body. That is where the player is looking, and the
+  // body may be behind a building - a marker you have to find is not feedback.
+  if (g.hitMark && g.t < g.hitMark.until && g.aimSx != null) {
+    x.fillStyle = '#ff6a6a'
+    for (const [ox, oy] of [[-3,-3],[2,-3],[-3,2],[2,2]]) x.fillRect(g.aimSx + ox, g.aimSy + oy, 2, 2)
+  }
+
+  // AND THE CROSSHAIR ITSELF, whenever you are on foot. Aiming is quantised to sixteen
+  // directions, so the crosshair is the only thing that tells you which one you are on.
+  if (g.onFoot && g.aimSx != null && !g.wheel) {
+    x.fillStyle = '#e8eef8'
+    x.fillRect(g.aimSx - 3, g.aimSy, 2, 1)
+    x.fillRect(g.aimSx + 2, g.aimSy, 2, 1)
+    x.fillRect(g.aimSx, g.aimSy - 3, 1, 2)
+    x.fillRect(g.aimSx, g.aimSy + 2, 1, 2)
+  }
 
   // ------------------------------------------------------------------- speed, bottom right
   //

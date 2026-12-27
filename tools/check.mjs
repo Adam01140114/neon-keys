@@ -752,6 +752,50 @@ check('the police draw at three stars, and not before', () => {
   return `draw at ${3} stars, shotgun throws ${pellets.length} pellets, rates honoured`
 })
 
+check('the weapon wheel picks by pointing, and slows the world rather than stopping it', () => {
+  // "Of course, I had to make a weapon wheel to switch between his guns, since it's a pretty big
+  // staple of GTA games." And in GTA the wheel is NOT a pause - the world keeps moving slowly,
+  // so choosing is a decision made under pressure rather than a menu.
+  const n = guns.WEAPONS.length
+  // straight up is the first weapon, and going clockwise walks the list
+  eq(guns.wheelPick(0, -30), 0, 'pointing straight up did not pick the first weapon')
+  for (let i = 0; i < n; i++) {
+    const at = guns.wheelAt(i)
+    eq(guns.wheelPick(at.x * 30, at.y * 30), i, `pointing at wedge ${i} picked something else`)
+  }
+  // the dead centre picks nothing, so letting go without moving changes no weapon
+  eq(guns.wheelPick(0, 0), null, 'the dead centre of the wheel picked a weapon')
+  eq(guns.wheelPick(2, 2), null, 'a cursor barely off centre already picked a weapon')
+
+  // it slows the world, and does not stop it
+  ok(guns.WHEEL.slow > 0, 'the wheel stops the world - in GTA the police keep coming')
+  ok(guns.WHEEL.slow < 1, 'the wheel does not slow the world at all')
+
+  // and the frame loop actually applies it to dt, rather than naming a constant nobody reads
+  const main = codeOf('main.js')
+  ok(/G\.wheel \? WHEEL\.slow : 1/.test(main), 'the wheel never reaches the clock')
+  return `${n} wedges picked by pointing, world runs at ${guns.WHEEL.slow} while it is open`
+})
+
+check('every module that draws declares its three', () => {
+  // guns.js grew a tracer pool and a muzzle flash, used `new T.Mesh`, and never declared T. The
+  // page died on load with LOADING on screen and "T is not defined" in the console. Nothing
+  // caught it: the checks never call the drawing functions, because drawing needs a canvas.
+  //
+  // This is the cheap guard that would have. If a module says T.something, it has to have said
+  // what T is - which is one line, in every other module in this project.
+  const bad = []
+  for (const f of readdirSync(new URL('../src/', import.meta.url)).filter(n => n.endsWith('.js'))) {
+    const body = codeOf(f)
+    if (!/\bT\.[A-Z]\w+/.test(body)) continue           // does not touch three at all
+    if (/\bconst T = window\.THREE\b/.test(body)) continue
+    if (/import \* as T from/.test(body)) continue
+    bad.push(f)
+  }
+  eq(bad.length, 0, 'modules that use T without declaring it, so the page dies on load: ' + bad.join(', '))
+  return `${bad.length === 0 ? 'every' : 'not every'} drawing module declares its three`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

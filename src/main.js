@@ -10,7 +10,7 @@ import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT } from './view.
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
-import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, SHAKE, POLICE_GUN } from './guns.js'
+import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, WHEEL, SHAKE, POLICE_GUN } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
@@ -76,6 +76,8 @@ dropMesh = makeDrop(scene)
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
 makeGiverMark(scene)   // Brian's door, or there is no way to find the missions
+const tracers = makeTracers(scene)
+const flash = makeFlash(scene)
 for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }
 const walkers = makeWalkers(scene)
 const hud = makeHud()
@@ -439,6 +441,18 @@ function frame(raw) {
   if (hint) hint.style.visibility = frozen ? 'hidden' : ''
   const input = (playing && !frozen) ? readInput() : { gas: 0, brake: 0, steer: 0, hand: false, act: false }
   // the three one-shot actions, drained so a tap between frames is never lost
+  // THE WEAPON WHEEL, on hold-Q. It does not pause: the world runs at WHEEL.slow while it is
+  // open, so choosing is a decision you have to make with the police still coming. Releasing
+  // takes whatever the cursor is over; releasing over the middle changes nothing.
+  const wheelHeld = !frozen && (held('KeyQ') || TC.pads.has('KeyQ'))
+  if (wheelHeld && !G.wheel) G.wheel = { open: true }
+  if (!wheelHeld && G.wheel) {
+    const pick = wheelPick(AIM.sx - WIDTH / 2, AIM.sy - HEIGHT / 2)
+    if (pick != null && WEAPONS[pick]) G.weapon = WEAPONS[pick].key
+    G.wheel = null
+  }
+  if (G.wheel) G.wheelPick = wheelPick(AIM.sx - WIDTH / 2, AIM.sy - HEIGHT / 2)
+
   if (!frozen && (taps.has('KeyE') || TC.taps.has('KeyE'))) { taps.delete('KeyE'); TC.taps.delete('KeyE'); act() }
   if (taps.has('Escape') || TC.taps.has('Escape')) {
     taps.delete('Escape'); TC.taps.delete('Escape')
@@ -494,7 +508,10 @@ function frame(raw) {
 
   // Traffic and people run on the real frame time rather than the fixed step: they have no
   // exponential terms that would care, and stepping 22 cars at 120 Hz is work nobody can see.
-  const dt = Math.min(.05, now - (frame.last || now)); frame.last = now
+  // THE WHEEL SLOWS THE WORLD, it does not stop it. In GTA the wheel is not a pause: the police
+  // keep coming while you decide, which is what makes choosing a weapon a decision rather than a
+  // menu. Everything downstream reads dt, so one multiply here slows the whole town at once.
+  const dt = Math.min(.05, now - (frame.last || now)) * (G.wheel ? WHEEL.slow : 1); frame.last = now
   // AND CARS MEET PEOPLE. A car drove straight through you while you were on foot - measured by
   // standing a pedestrian exactly inside a moving one, where nothing separated them except the
   // car continuing on its way. You could stand in the middle of the carriageway all day.
@@ -658,7 +675,7 @@ function frame(raw) {
         const hit = punch(foot, aim, walkers, now)
         if (hit) {
           addShake(G, SHAKE_HIT)
-          G.hitMark = { x: hit.x, z: hit.z, until: now + .25 }
+          G.hitMark = { until: now + .25 }
           // THE CRIME THE VIDEO PRICES AT TWELVE POINTS, and the reason CRIME.punch waited: there
           // were no fists to throw until now.
           commitCrime(G, 'punch', witnessed(foot.x, foot.z, police, walkers))
@@ -694,9 +711,12 @@ function frame(raw) {
   if (bullets.length < before) addShake(G, SHAKE_HIT * .4)
   stepShake(G, dt)
   G.bullets = bullets
+  stepTracers(tracers, bullets)
+  stepFlash(flash, G.muzzle, now)
 
   const said = stepMission(G, dt, now, scene)
   if (said) G.say = { text: said, until: now + 2.2 }
+  G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar
   G.missionHint = missionHint(G)
   G.atGiver = !G.mission && atGiver(G)
   G.giverPrompt = giverPrompt()

@@ -24,7 +24,9 @@ a different save, which is why that run starts fresh.
 | drive | `W A S D` or the arrow keys |
 | start a street sprint | `R` |
 | handbrake / slide | `Space` |
-| in and out of a car | `E` |
+| in and out of a car, and take a mission from Brian | `E` |
+| aim, and fire | the mouse |
+| the weapon wheel | hold `Q` |
 | the map | `Tab` |
 | the garage | `G` |
 | sound on and off | `M` |

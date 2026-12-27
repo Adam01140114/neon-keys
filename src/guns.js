@@ -13,6 +13,9 @@
 
 import { mix } from './pixels.js'
 
+// three off the window, as every module here does: the game loads it from a CDN, no build step
+const T = window.THREE
+
 export const AIMS = 16                       // his number
 const AIM_STEP = Math.PI * 2 / AIMS
 
@@ -156,4 +159,80 @@ export function shakeOffset(g, t) {
   const s = g.shake || 0
   if (s <= 0) return { x: 0, z: 0 }
   return { x: Math.sin(t * 61) * s * .09, z: Math.cos(t * 83) * s * .09 }
+}
+
+// THE WEAPON WHEEL. "Of course, I had to make a weapon wheel to switch between his guns, since
+// it's a pretty big staple of GTA games." Holding the key opens it and the mouse picks a wedge;
+// letting go takes whatever is under the cursor. The rules live here so the HUD only has to draw
+// what this decides, and so the picking can be checked without a screen.
+//
+// It is NOT a menu that pauses the game: in GTA the wheel slows time but the world keeps moving,
+// and a wheel you can be shot during is a decision you have to make quickly, which is the point.
+export const WHEEL = { slow: .22 }     // how fast the world runs while it is open
+
+// which wedge a cursor at (dx, dy) from the middle is over, or null if it is in the dead centre
+export function wheelPick(dx, dy, count = WEAPONS.length, dead = 8) {
+  if (Math.hypot(dx, dy) < dead) return null
+  // screen angle, clockwise from straight up, so the first weapon sits at the top
+  const a = Math.atan2(dx, -dy)
+  const step = Math.PI * 2 / count
+  return ((Math.round(a / step) % count) + count) % count
+}
+
+// where the HUD should draw wedge i, as a unit offset from the middle
+export function wheelAt(i, count = WEAPONS.length) {
+  const a = i * (Math.PI * 2 / count)
+  return { x: Math.sin(a), y: -Math.cos(a) }
+}
+
+// ------------------------------------------------------------------ what it looks like
+
+// TRACERS, from a fixed pool. A bullet lives half a second and there may be a dozen in the air
+// from an SMG, so building a mesh per shot would churn geometry every frame of a firefight -
+// the garage already taught this project what building meshes mid-frame costs. The pool is
+// made once and the spares are parked out of sight.
+const TRACERS = 24
+
+export function makeTracers(scene) {
+  const mat = new T.MeshBasicMaterial({ color: 0xffe9a8 })
+  const pool = []
+  for (let i = 0; i < TRACERS; i++) {
+    const m = new T.Mesh(new T.BoxGeometry(.18, .18, 1.5), mat)
+    m.visible = false
+    scene.add(m)
+    pool.push(m)
+  }
+  return pool
+}
+
+// point each tracer down its bullet's own line, which is one of the sixteen plus its spread
+export function stepTracers(pool, bullets) {
+  for (let i = 0; i < pool.length; i++) {
+    const b = bullets[i]
+    const m = pool[i]
+    if (!b) { m.visible = false; continue }
+    m.visible = true
+    m.position.set(b.x, 1.05, b.z)
+    m.rotation.y = b.a
+  }
+  return pool
+}
+
+// THE MUZZLE FLASH, one quad that appears for a frame or two at the end of the barrel. It is the
+// only part of the shooting the player sees if their shot misses, so it matters more than it
+// looks: without it, a missed shot is indistinguishable from a gun that did not go off.
+export function makeFlash(scene) {
+  const m = new T.Mesh(new T.PlaneGeometry(1.6, 1.6),
+    new T.MeshBasicMaterial({ color: 0xffd04a, transparent: true, opacity: .92, depthWrite: false }))
+  m.rotation.x = -Math.PI / 2
+  m.visible = false
+  scene.add(m)
+  return m
+}
+
+export function stepFlash(mesh, muzzle, t) {
+  if (!mesh) return
+  if (!muzzle || t > muzzle.until) { mesh.visible = false; return }
+  mesh.visible = true
+  mesh.position.set(muzzle.x + Math.sin(muzzle.a) * 1.1, 1.15, muzzle.z + Math.cos(muzzle.a) * 1.1)
 }
