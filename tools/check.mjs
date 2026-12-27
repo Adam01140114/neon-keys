@@ -1891,6 +1891,25 @@ check('the roofs of a district are a range, not one roof repeated', () => {
   return `${world.DISTRICTS.length} districts, ${world.DISTRICTS[0].roof.length}+ roof colours each`
 })
 
+check('a house is not the size of a supermarket', () => {
+  // 1,512 buildings across TWO distinct widths, every footprint within a factor of two of every
+  // other. The width came only from how many fit along a block side and the depth from a
+  // five-value roll, so nothing on the island was notably bigger or smaller than anything else.
+  // A street of identical boxes reads as a texture however well each box is coloured.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const foot = []
+  scene.traverse(o => { const b = o.userData && o.userData.building; if (b && b.w) foot.push(b.w * b.d) })
+  ok(foot.length > 1000, `only ${foot.length} buildings to measure`)
+  foot.sort((x, y) => x - y)
+  const ratio = foot[foot.length - 1] / foot[0]
+  ok(ratio > 3.5, `the biggest building is only ${ratio.toFixed(1)}x the smallest - one box repeated`)
+  // and a real spread in between, not two clusters at the ends
+  const q1 = foot[Math.floor(foot.length * .25)], q3 = foot[Math.floor(foot.length * .75)]
+  ok(q3 / q1 > 1.4, `half the town sits between ${q1.toFixed(0)} and ${q3.toFixed(0)} square metres`)
+  return `${foot.length} buildings, ${foot[0].toFixed(0)} to ${foot[foot.length-1].toFixed(0)} sq m, ${ratio.toFixed(1)}x`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

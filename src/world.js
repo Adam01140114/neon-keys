@@ -646,7 +646,25 @@ export function buildWorld(scene) {
         if (n % 9 === 0) continue                 // a gap: an alley, or a lot nobody built on
         const t = (i + .5) / per - .5
         const along = t * (b - 4)
-        const w = (b - 4) / per - 1.6, d = 9 + (n >>> 7) % 5
+        // A HOUSE IS NOT THE SIZE OF A SUPERMARKET. Every building in the town was within a
+        // factor of two of every other - 1,512 of them across TWO distinct widths - because the
+        // width came only from how many fit along a side and the depth from a five-value roll.
+        // A street of identical boxes reads as a texture however well each box is coloured.
+        //
+        // The kind already knows what it is: houses sit on the back streets and shops line the
+        // highway. So the footprint follows the kind. Houses shrink hard; depots and blocks grow
+        // a little, within the margin the gap already allows, so nothing starts overlapping.
+        // the block's own z is as good a guide to which street this is as the exact spot
+        const kind0 = buildingKind(n, bz)
+        // ONLY SHRINK. Growing the depots and blocks by six and ten per cent closed five routes
+        // through the town - the driving check found a car that could manage 6.2 m in six
+        // seconds. Every gap in this grid was already as tight as it is because something else
+        // needed it. Shrinking houses is free; growing anything is not.
+        const fit = kind0 === 2 ? { w: .58, d: .68 }        // house: small, on the back streets
+                  : kind0 === 3 ? { w: .86, d: .94 }        // depot
+                  : kind0 === 4 ? { w: .94, d: 1.0 }        // plain block
+                  : { w: 1.0, d: 1.0 }                      // shop: the full frontage
+        const w = ((b - 4) / per - 1.6) * fit.w, d = (9 + (n >>> 7) % 5) * fit.d
         const off = b / 2 - d / 2 - 1
         // A SHOPFRONT HAS TO FACE THE STREET. The building model puts its glass, door and awning
         // on its +z face, so the rotation is not "which axis is this side on" - it is which way
