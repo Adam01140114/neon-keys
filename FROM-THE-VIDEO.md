@@ -77,8 +77,8 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 
 ## 10. Day and night
 
-- `PART` a full day and night cycle with a clock running at all times.
-  His full day is ABOUT 20 MINUTES; ours is 8.
+- `HAVE` a full day and night cycle with a clock running at all times, and a
+  full day of ABOUT 20 MINUTES, which is his figure
 - `HAVE` street lamps scattered around for the night to look good
 
 ## 11. Missions

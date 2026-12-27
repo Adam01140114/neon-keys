@@ -68,10 +68,14 @@ export function skyAt(hour) {
   }
 }
 
-// THE CLOCK. A full day in DAY_SECONDS of real time. Eight minutes is short enough that a player
-// who sits still sees a sunset, and long enough that a drive across the island happens at one
-// time of day rather than three.
-export const DAY_SECONDS = 480
+// THE CLOCK. A full day in DAY_SECONDS of real time, and the video gives the number: "the game
+// has a clock going at all times and a full day lasts about 20 minutes".
+//
+// This was 480 - eight minutes - chosen so that a player who sits still sees a sunset. That is a
+// defensible reason and it is not his, and the brief was to match the video. Twenty minutes also
+// costs less than it sounds: a drive from one end of the island to the other now happens at ONE
+// time of day rather than crossing a sunset halfway, which is how the reference frames look.
+export const DAY_SECONDS = 1200
 export const startHour = 16.5          // late afternoon, where the reference's frames sit
 
 export function makeSky(view, shadowMat) {

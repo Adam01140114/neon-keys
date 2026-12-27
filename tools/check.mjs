@@ -2947,8 +2947,12 @@ check('plating makes a crash hurt less', () => {
 check('a day passes while you play', () => {
   // survived: DAY_SECONDS could be set to a thousand years and the sky would simply stop. The
   // night, the street lights and the headlights are all downstream of this one number.
+  // THE VIDEO GIVES THE NUMBER: "a full day lasts about 20 minutes". Ours was eight, for a
+  // defensible reason that was not his, and the brief was to match the video.
   ok(skyMod.DAY_SECONDS > 60 && skyMod.DAY_SECONDS < 3600,
      `a full day takes ${skyMod.DAY_SECONDS} seconds`)
+  ok(Math.abs(skyMod.DAY_SECONDS / 60 - 20) <= 2,
+     `a full day takes ${(skyMod.DAY_SECONDS / 60).toFixed(0)} minutes, and the video says about 20`)
   const hourAt = t => (skyMod.startHour + t * (24 / skyMod.DAY_SECONDS)) % 24
   const seen = new Set()
   for (let t = 0; t < skyMod.DAY_SECONDS; t += skyMod.DAY_SECONDS / 240) seen.add(Math.floor(hourAt(t)))
