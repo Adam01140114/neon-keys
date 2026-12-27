@@ -236,7 +236,19 @@ export function stepWanted(g, dt) {
   else if (g.wanted > 0 && !watched) {
     g.cool += dt
     if (g.cool >= WANTED.cool) {
-      g.cool = 0; g.wanted--
+      // COOLING TAKES THE POINTS DOWN, NOT JUST THE STARS, and that was a real bug for most of
+      // a day. The stars are READ OFF the heat every frame - `if (fromPoints > g.wanted)` - so
+      // dropping g.wanted while g.heat stayed at 400 put the star straight back on the next
+      // frame. Cooling did nothing at all for anybody who had banked any points, which is
+      // everybody who had done anything. Escaping was impossible and the game never said so.
+      //
+      // The mutation that deletes the six-star guard SURVIVED a full sweep because of this: with
+      // cooling already dead, removing the thing that stops cooling changed nothing. A broken
+      // mechanism hides the check for the rule built on top of it.
+      g.cool = 0
+      const dropTo = Math.max(0, starsFor(g.heat) - 1)
+      g.heat = WANTED.stars[dropTo]
+      g.wanted = dropTo
       if (g.wanted === 0) {
         const paid = 150 * g.peak * g.peak
         g.money += paid

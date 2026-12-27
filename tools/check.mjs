@@ -1259,6 +1259,17 @@ check('crimes are priced in points, and the sixth star never cools', () => {
   const c = g()
   for (let i = 0; i < 3; i++) crime.commitCrime(c, 'steal')
   ok(c.wanted >= 2, `three thefts came to ${c.wanted} stars - the points are not accumulating`)
+  // COOLING MUST TAKE THE POINTS DOWN TOO. The stars are read off the heat every frame, so
+  // dropping the star count while the heat stays put means the star comes straight back - and
+  // for most of a day it did. Cooling did nothing for anyone who had banked any points, which is
+  // anyone who had done anything, and no check saw it because they all started from heat 0.
+  const hot = { wanted: 3, heat: 80, cool: 0, peak: 3, money: 0, t: 0, police: [],
+                player: { x: 0, z: 0 }, seenAt: null }
+  for (let i = 0; i < 400; i++) crime.stepWanted(hot, 0.1)
+  eq(hot.wanted, 0, `three stars with ${80} points banked cooled to ${hot.wanted}, not 0 - the `
+     + 'points put the stars straight back on')
+  ok(hot.heat < 12, `the heat stayed at ${hot.heat} after cooling right out`)
+
   // the sixth star does not cool, however long nobody is looking
   const six = { wanted: 6, heat: 400, cool: 0, peak: 6, money: 0, t: 0, police: [],
                 player: { x: 0, z: 0 }, seenAt: null }

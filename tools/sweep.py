@@ -152,6 +152,7 @@ MUT = [
  ('the building kind ignores the street it stands on', 'src/world.js', '  const onMain = Math.abs(z - highwayZ) < FRONTAGE', '  const onMain = false'),
  ('every street is the main street', 'src/world.js', 'export const FRONTAGE = 26      // metres either side of the highway that count as its frontage', 'export const FRONTAGE = 9999'),
  ('the main street is shops the whole way down', 'src/world.js', '    return r < 7 ? (r & 1) : (r === 9 ? 3 : 4)', '    return r & 1'),
+ ('cooling drops the star but not the points', 'src/crime.js', '      g.heat = WANTED.stars[dropTo]', '      g.heat = g.heat'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
