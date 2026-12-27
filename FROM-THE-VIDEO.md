@@ -110,3 +110,43 @@ the ice cream truck chase, and a speech banner that fits what it is given.
 Next, in order: the vehicle crash system (smoke, fire, explosion, parts, chain
 reactions), then weapons and cops that shoot, then the seaplane and mission
 two, then the map's districts, then tree sprites and black outlines.
+
+---
+
+## The visual audit, 27 December 2026
+
+Robert said his game looked "more detailed and vibrant" than ours. He was
+right, and the first measurement said something false.
+
+**Forty frames of the video were measured** for saturation, distinct colours and
+edge density. His came out at ~3,900 distinct colours against our ~140, which
+looks like the whole answer. It is not: the frames were measured by downscaling
+1920x1080 YouTube video, which blends pixels, and compression adds more. Only
+31.7% of adjacent pixels in his frames are identical, and a sample row reads
+120,157,74 -> 119,157,74 -> 119,157,75 - one green wobbling by a few units.
+Crisp upscaled pixel art would repeat each pixel about 75% of the time.
+
+**Most of that colour count is the encoder.** Matching it would mean adding
+noise to imitate YouTube. Saturation, which survives compression, already
+matched at 0.31.
+
+What was really different was DENSITY, and all of it is now closed:
+
+| | before | after |
+|---|---|---|
+| distinct colours on screen | 136 | 180 |
+| twelve commonest cover | 73.7% | 69.3% |
+| trees in the town | 121 | 439 |
+| parked cars | 0 | 170, on driveways |
+| roof colours a district | 3-4 | 7 |
+| wall colours a district | 3 | 6 |
+| building footprint spread | 2.0x | 4.8x |
+| back yards | bare lawn | planted |
+| car lights | none | one bar each end |
+| frame rate | 60 | 60 |
+
+**Each addition was measured, and two had to be paid for.** Three to six things
+per yard cost five frames a second, because a tree is an alphaTest quad that
+cannot batch; the yards hold fewer things and lean to hedges now. Four lamps a
+car cost another five; it is one bar each end now. A colour costs nothing,
+which is why the wall and roof palettes were widened last.
