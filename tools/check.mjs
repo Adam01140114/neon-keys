@@ -1903,12 +1903,16 @@ check('traffic stays on the road and people stay off it', () => {
   const people = lifeMod.makeWalkers({ add() {} })
   let carsOnRoad = 0, carsOff = 0, peopleOff = 0, peopleInRoad = 0
   for (const [x, z] of [[0, 0], [-300, 100], [200, -150], [400, 0], [-450, -200]]) {
+    // SAMPLED EVERY FRAME, not once at the end. A car is only off the road for the second or so
+    // it takes to go round a bad corner, and then the lane lock puts it back - so looking after
+    // 300 frames finds everything tidy. The mutation that checks only a turn's ENDS for road
+    // puts cars on the grass 284 times in a run and this check reported "all on roads".
     for (let t = 0; t < 300; t++) {
       lifeMod.stepTraffic(cars, { x, z, v: 0 }, 1 / 60, t * 0.017)
       lifeMod.stepWalkers(people, { x, z, v: 0 }, 1 / 60, t * 0.017)
+      for (const c of cars) if (c.live) (world.onRoad(c.x, c.z) ? carsOnRoad++ : carsOff++)
+      for (const p of people) if (p.live) (world.onRoad(p.x, p.z) ? peopleInRoad++ : peopleOff++)
     }
-    for (const c of cars) if (c.live) (world.onRoad(c.x, c.z) ? carsOnRoad++ : carsOff++)
-    for (const p of people) if (p.live) (world.onRoad(p.x, p.z) ? peopleInRoad++ : peopleOff++)
   }
   eq(carsOff, 0, `${carsOff} of ${carsOnRoad + carsOff} traffic cars were off the road`)
   eq(peopleInRoad, 0, `${peopleInRoad} of ${peopleOff + peopleInRoad} pedestrians were standing in the road`)
