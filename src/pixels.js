@@ -22,7 +22,7 @@ export const PAL = {
   // pixel, a palette that reads as "nice variety" in a swatch reads as noise on a field. Texture
   // is meant to be noticed when you look for it, not before.
   sea:      ['#289099', '#2c9aa3', '#24868c', '#3bacb0'],
-  sand:     ['#cab98e', '#d3c29a', '#bfad81', '#d9cbab'],
+  sand:     ['#cab98e', '#d0bf98', '#bfad81', '#d0c3a4'],
   grass:    ['#5f8a45', '#68964b', '#587d40', '#72a252'],
   road:     ['#515061', '#585768', '#4b4a5a', '#616173'],
   neonCyan: '#45f2e6',

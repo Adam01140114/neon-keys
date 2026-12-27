@@ -3454,6 +3454,52 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   return `${flat} on the floor, ${overlays} unlit overlays (shadows, pools, pads), 0 opaque unlit`
 })
 
+check('nothing blows out to pure white in daylight', () => {
+  // A CHANNEL PINNED AT 255 IS DETAIL THROWN AWAY. Warming the stucco for the reference match
+  // pushed the walls over: they rendered #ffe895 and #ffffb7, flat white-yellow where there
+  // should be grain and shading, and the picture looked FINE - a bright wall in bright sun is
+  // exactly what you would expect to see. Only reading the pixels showed the top of the range
+  // had been cut off.
+  //
+  // The gain is taken from the sky table rather than guessed: at the brightest hour a lit face
+  // gets the ambient plus the sun, and whatever a surface's colour is gets multiplied by that.
+  // CALIBRATED, NOT MODELLED. ambient-plus-sun is the gain a face would get if it pointed
+  // straight at the sun, and nothing in this town does: the model says 1.33 on red where the
+  // screen says 1.21. Written uncalibrated, this check reported nineteen clipping surfaces while
+  // a pixel count of the same frame found exactly zero - a check more confident than the picture.
+  //
+  // CAL is that ratio, read off one known pair: the road's #515061 renders #625b62, so the real
+  // gains are 1.21 / 1.14 / 1.01 against a model of 1.33 / 1.25 / 1.11. Keeping the model and
+  // scaling it means a brighter ambient still moves the answer, which a hard-coded 1.21 would not.
+  const CAL = 0.912
+  const gain = ch => {
+    let best = 0
+    for (let h = 6; h <= 19; h += .5) {
+      const s = skyMod.skyAt(h)
+      const amb = ((s.ambCol >> (16 - ch * 8)) & 255) / 255 * s.ambPow
+      const sun = ((s.sunCol >> (16 - ch * 8)) & 255) / 255 * s.sunPow
+      best = Math.max(best, (amb + sun) * CAL)
+    }
+    return best
+  }
+  const g = [gain(0), gain(1), gain(2)]
+  const over = []
+  const look = (name, hex) => {
+    const n = parseInt(hex.slice(1), 16)
+    const px = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    px.forEach((v, i) => { if (v * g[i] > 255) over.push(`${name} ${hex} ch${i} -> ${Math.round(v * g[i])}`) })
+  }
+  const src = codeOf('world.js')
+  for (const m of src.matchAll(/wall: \[([^\]]*)\]/g))
+    for (const c of m[1].matchAll(/'(#[0-9a-f]{6})'/g)) look('wall', c[1])
+  for (const m of src.matchAll(/roof: \[([^\]]*)\]/g))
+    for (const c of m[1].matchAll(/'(#[0-9a-f]{6})'/g)) look('roof', c[1])
+  for (const k of ['road', 'grass', 'sand']) pixels.PAL[k].forEach(c => look(k, c))
+  eq(over.length, 0, `${over.length} surfaces clip in full sun, losing their shading: `
+     + over.slice(0, 4).join('; '))
+  return `gain up to ${g.map(v => v.toFixed(2)).join('/')}, nothing over 255`
+})
+
 check('the island is lit warm by day, the way the reference is', () => {
   // MEASURED, NOT CHOSEN. The brief was the reference video's art style, and for ten steps nobody
   // had compared the two. Reading his frames off a canvas and this game's the same way gave three

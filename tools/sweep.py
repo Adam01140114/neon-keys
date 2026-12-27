@@ -207,6 +207,7 @@ MUT = [
  ('a brand new rule is written inline', 'src/main.js', '  const coachLine = playing ? stepCoach(coach, {', "  if (G.wanted > 2 && me.v > 31) G.say = { text: 'FLOORING IT', until: now + 1 }\n  const coachLine = playing ? stepCoach(coach, {"),
  ('the sea never changes colour', 'src/sky.js', '    sea: mixHex(a.sea, b.sea, t),', '    sea: a.sea,'),
  # the reference match: the three constants that made the island cold, and the markings
+ ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
  ('the sand goes back to bleached white', 'src/pixels.js', "'#cab98e'", "'#e3d6a9'"),
  ('the sea goes back to blue', 'src/pixels.js', "'#289099'", "'#179aa6'"),
  ('the daylight goes blue again',  'src/sky.js',   'amb: [0xe0d6c4, .85]', 'amb: [0xbfd4ff, .85]'),

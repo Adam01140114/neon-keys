@@ -82,11 +82,11 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // so did Old Town and South Shore. A map is a diagram, and a diagram's colours are chosen to be
 // told apart, not to match the thing they stand for.
 const DISTRICTS = [
-  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#a25749', '#9c5442', '#8c5f4c', '#8d949c'] },
-  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#af5642', '#b66c49', '#8f5f7a', '#979ea4'] },
-  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#945f4c', '#8c5f4c', '#835a49', '#878d91'] },
-  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#f0e4c4', '#dfe6e2', '#ebc9ae'],           roof: ['#a5634c', '#9c5442', '#9aa2a8'] },
-  { name: 'MARINA', map: '#4a86c4',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
+  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#cac1ad', '#c7bca8', '#c5beae'],           roof: ['#a25749', '#9c5442', '#8c5f4c', '#8d949c'] },
+  { name: 'THE STRIP', map: '#d6568f',   wall: ['#cdc5b3', '#ccbfaa', '#cbb8a7', '#c6bdc0'], roof: ['#af5642', '#b66c49', '#8f5f7a', '#979ea4'] },
+  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#c7c0b0', '#c3bbaa', '#c0b9a9'],           roof: ['#945f4c', '#8c5f4c', '#835a49', '#878d91'] },
+  { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#cbc5b7', '#c6c6c0', '#c9bdb1'],           roof: ['#a5634c', '#9c5442', '#9aa2a8'] },
+  { name: 'MARINA', map: '#4a86c4',      wall: ['#cac9c5', '#c6c6c4', '#c1c2bd'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
 // EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
 // this did. It used to take the column number MODULO the number of districts, so every district
