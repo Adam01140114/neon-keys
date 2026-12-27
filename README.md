@@ -144,6 +144,32 @@ behind it. A green check that has never been seen to fail is not evidence, and
 several in this file turned out to assert nothing when they were finally
 pushed.
 
+What matching actually settled on, surface by surface:
+
+| | his | here |
+|---|---|---|
+| road | `#635b61` | `#625b62` |
+| grass | `#749e45` | `#749d45` |
+| pavement | `#bfad91` | `#baaa92` |
+| sand | `#f4d38f` | `#f6d38f` |
+| sea | `#31a49b` | `#31a49a` |
+| lit wall | `#f6e6ca` | `#f4e1bf` |
+| lit roof | `#ad6546` | `#b66243` |
+| window glass | `#2d464e` | `#253d4d` at source |
+| neon cyan | `#24b5a4` | `#24b5a4` |
+| trim | `#f6eedc` | `#f4efe2`, already right |
+
+Left deliberately unmatched: his neon amber and green, which no frame isolates
+(every scan finds his yellow cars or his HUD money instead); his lit windows,
+where two night scenes give opposite answers; and his render resolution, which
+the video does not carry. Each is argued in AGENTS.md rather than guessed at.
+
+The one difference that is not colour: his blocks are spread out and ours are
+dense. It shows three ways - his road fills 28.6% of frame against our 11.2%,
+his roofs a far smaller share, and half his frame fits in three colour buckets
+where ours needs seven. Matching it would mean a road twenty metres wide and a
+different game underneath. It is his level design, not his art direction.
+
 The island was matched to the reference by measurement, not memory. Its frames
 draw to a canvas untainted, so the palette comes out as numbers; the same
 reading taken off this game puts road, grass, pavement, sand and sea within a
