@@ -208,7 +208,7 @@ MUT = [
  ('the sea never changes colour', 'src/sky.js', '    sea: mixHex(a.sea, b.sea, t),', '    sea: a.sea,'),
  # the reference match: the three constants that made the island cold, and the markings
  ('shadows go back under the pavement', 'src/props.js', 'export function shadow(group, r, h, y = .34)', 'export function shadow(group, r, h, y = .03)'),
- ('buildings stop casting a shadow', 'src/world.js', 'shadow(sh, Math.max(bw, bd) / 2, g.userData.h)', 'void (sh)'),
+ ('buildings stop casting a shadow', 'src/world.js', 'shadow(sh, Math.max(bw, bd) / 2, g.userData.h * .5)', 'void (sh)'),
  ('the strip stops being lit', 'src/world.js', "{ name: 'THE STRIP', lit: 2,", "{ name: 'THE STRIP', lit: 4,"),
  ('every district goes dark', 'src/world.js', 'const lit = districtAt(x).lit || 4', 'const lit = districtAt(x).lit || 99'),
  ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),

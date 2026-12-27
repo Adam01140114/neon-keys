@@ -627,7 +627,13 @@ export function buildWorld(scene) {
         // spot instead, so every shadow on the island points the one way the sun does.
         const sh = new T.Group()
         sh.position.set(x, 0, z)
-        shadow(sh, Math.max(bw, bd) / 2, g.userData.h)
+        // HALF THE HEIGHT, because a building is not a lamp post. SUN.long is 2.35, tuned for
+        // thin props, and a 6.7 m shop throws sixteen metres of shadow at that rate - across the
+        // road and halfway up the next block. Measured against his palette it showed: his road is
+        // 28.6% of frame in ONE bucket, ours was split four ways between lit and shadowed, with
+        // about 44% of road pixels in shadow against his 7%. The strength was right; there was
+        // just far too much of it.
+        shadow(sh, Math.max(bw, bd) / 2, g.userData.h * .5)
         scene.add(sh)
         addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
