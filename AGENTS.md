@@ -202,6 +202,19 @@ and `tools/hooks/pre-commit` refuses while that file exists. Install it in a
 fresh clone with `cp tools/hooks/pre-commit .git/hooks/` - hooks are not
 version-controlled, so a clone without that step has no guard.
 
+**TWO NUMBERS IN TWO FILES THAT MUST AGREE IS WHAT A CHECK IS FOR.** Twice in
+one pass. The sun: view.js places the directional light, props.js says which
+way shadows run, and the z disagreed - every shadow in the game lay on the LIT
+side, for as long as there have been shadows, and it looked fine. The ambient:
+view.js built its lights from literals including 0xbfd4ff, the blue sky.js
+stopped using the moment the island was matched to the reference, so one file
+still carried a colour the game had abandoned.
+
+Neither showed. The first because an isometric shadow on the wrong side of a
+box is not obvious; the second because apply() overwrites it on frame one. When
+the same quantity is written down in two places, do not check that each is
+sensible - check that they AGREE, and better, delete one of them.
+
 **THE GAPS ARE NEXT TO THE CHECKS, NOT AWAY FROM THEM.** Four found by
 probing, and every one sat beside a check that tested the neighbouring
 property. The witness rule: "the chase escalates with the star level" was
