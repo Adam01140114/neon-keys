@@ -110,8 +110,27 @@ Get boxed in at a standstill with stars up and you are arrested: half your
 money, and you are put back on the street. Being clipped at speed is a crash,
 not an arrest.
 
-Not done, and not pretended otherwise: missions, combat, boats and aircraft, and saving. Buildings and other cars are solid now;
-kerbs and palms are not.
+Also done, after a pass through the video's transcript end to end: crimes
+priced in POINTS with a sixth star that never cools, pedestrians you can run
+down, a MISSION system whose missions are data (Brian, the rent and the ice
+cream truck chase, and the sugar run), a SEAPLANE whose dropped load keeps the
+plane's speed so you have to let go about seventy metres early, WEAPONS aimed
+in sixteen quantised directions with a weapon wheel, police who draw at three
+stars, cars that smoke and burn and explode and set each other off, a DOWNTOWN
+and a TRAILER PARK that build differently from the rest, thirty-four
+townspeople from three blank bodies, cars that curve round corners rather than
+snapping, and a black OUTLINE round everything from one depth pass.
+
+Not done, and not pretended otherwise: boats, anything to buy, heists, and
+saving. Buildings and other cars are solid; kerbs and palms are not.
+
+WHERE THIS DIFFERS FROM THE VIDEO, and it does: his people are sprites
+repainted pixel by pixel from a blank body, and ours are boxes - what was taken
+is the arrangement, not the technique. His outlines are per-object; ours come
+from one depth pass over the frame, which is the same look by a cheaper route.
+His cops arrive on foot at one star; ours arrive by car and then arrest you on
+foot. The missions follow his two beat for beat and the dialogue is ours.
+`FROM-THE-VIDEO.md` has the full list, line by line.
 
 
 ## Where it got to
