@@ -119,6 +119,8 @@ MUT = [
  # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
+ ('shadows fall towards the sun', 'src/props.js', "export const SUN = { x: .82, z: -.57, long: 2.35 }", "export const SUN = { x: -.82, z: .57, long: 2.35 }"),
+ ('shadows all point one fixed way', 'src/props.js', '  m.rotation.z = -Math.atan2(SUN.x, SUN.z)', '  m.rotation.z = 0'),
  ('traffic forgets which side of the road', 'src/life.js', '  if (dir === 0) return [0,  LANE]       // east', '  if (dir === 0) return [0, -LANE]       // east'),
  ('every car drives down the centre line', 'src/life.js', 'const LANE = TOWN.lane / 2', 'const LANE = 0'),
  ('plating stops reducing damage', 'src/garage.js', "  DAMAGE.scale   = BASE.scale    * pla.armour[L('plating')]", "  DAMAGE.scale   = BASE.scale"),

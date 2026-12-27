@@ -22,7 +22,13 @@ const T = window.THREE
 // The sun, as a direction on the ground plus a length multiplier. Low and from the north-west, so
 // shadows run down and to the right across the frame - the same way they fall in the reference's
 // beach shot, which is what pins the time of day at late afternoon.
-export const SUN = { x: .62, z: .78, long: 2.35 }
+// THE DIRECTION THE SHADOWS FALL, and it has to agree with the light that is actually in the
+// scene. view.js puts the sun at (-.5, 1, .35), so the light travels toward (+.5, -.35) across
+// the ground and a shadow goes that way. This read (.62, .78): the x agreed and the Z WAS
+// INVERTED, so every shadow on the island lay on the same side as the light rather than opposite
+// it. It looked plausible in an isometric view, which is why it stood - nothing compared the two
+// numbers until a mutation that flipped the whole vector survived and sent me looking.
+export const SUN = { x: .82, z: -.57, long: 2.35 }
 
 // EXPORTED because the day-night cycle fades every cast shadow in the world by setting the
 // opacity on this ONE object. A shadow needs a sun; at midnight there is nothing to cast one.

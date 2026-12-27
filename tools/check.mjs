@@ -3628,6 +3628,44 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   return `${flat} on the floor, ${overlays} unlit overlays (shadows, pools, pads), 0 opaque unlit`
 })
 
+check('shadows fall away from the light that is actually there', () => {
+  // THE DIRECTION WAS NEVER CHECKED, and it was wrong. view.js puts the sun at (-.5, 1, .35), so
+  // the light travels toward (+.5, -.35) across the ground and a shadow goes that way. props.js
+  // said (.62, .78): x agreed and z was INVERTED, so every shadow on the island lay on the same
+  // side as the light. It looked plausible in an isometric view and nothing compared the two
+  // numbers - a mutation that flipped the whole vector survived, which is what sent me looking.
+  //
+  // Two numbers in two files that must agree is exactly what a check is for.
+  const src = codeOf('view.js')
+  const m = src.match(/sun\.position\.set\(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\)/)
+  ok(m, 'cannot find where view.js puts the sun')
+  const lx = parseFloat(m[1]), lz = parseFloat(m[3])
+  // light travels from its position toward the origin, so the shadow runs the other way
+  const wantX = -lx, wantZ = -lz
+  const dot = propsMod.SUN.x * wantX + propsMod.SUN.z * wantZ
+  const mag = Math.hypot(propsMod.SUN.x, propsMod.SUN.z) * Math.hypot(wantX, wantZ)
+  const cos = dot / mag
+  ok(cos > 0.97, `shadows run (${propsMod.SUN.x}, ${propsMod.SUN.z}) while the light at `
+     + `(${lx}, ${lz}) sends them (${wantX.toFixed(2)}, ${wantZ.toFixed(2)}) - cos ${cos.toFixed(3)}. `
+     + 'They are falling on the lit side.')
+  ok(Math.abs(Math.hypot(propsMod.SUN.x, propsMod.SUN.z) - 1) < .05,
+     'the shadow direction is not a unit vector, so shadow length no longer means what it says')
+  // AND THE MESHES MUST ACTUALLY TURN WITH IT. Comparing the two constants still let a mutation
+  // through that set every shadow mesh's rotation to zero: SUN correct, and nothing reading it,
+  // so the whole island's shadows lay one fixed way regardless. Ask the built scene.
+  const scene2 = new stub.THREE.Scene()
+  world.buildWorld(scene2)
+  const want = -Math.atan2(propsMod.SUN.x, propsMod.SUN.z)
+  const wrong = []
+  scene2.traverse(o => {
+    if (!o.isMesh || o.material !== propsMod.shadowMat) return
+    if (Math.abs((o.rotation?.z ?? 0) - want) > 1e-6) wrong.push(+(o.rotation?.z ?? 0).toFixed(3))
+  })
+  eq(wrong.length, 0, `${wrong.length} shadow meshes are turned to ${[...new Set(wrong)].slice(0, 3)
+     .join(', ')} instead of ${want.toFixed(3)} - they are not reading the sun at all`)
+  return `shadows (${propsMod.SUN.x}, ${propsMod.SUN.z}) against light (${lx}, ${lz}), cos ${cos.toFixed(3)}`
+})
+
 check('buildings cast shadows, and shadows lie above the pavement', () => {
   // TWO FAULTS, ONE FEATURE. The buildings - the tallest things on the island - cast nothing at
   // all; the dark bands beside them were their own unlit sides. And every shadow sat at y .03
