@@ -3454,6 +3454,39 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   return `${flat} on the floor, ${overlays} unlit overlays (shadows, pools, pads), 0 opaque unlit`
 })
 
+check('the district called THE STRIP is the lit one', () => {
+  // His night footage is one long frontage of signs close enough that the light pools overlap -
+  // but that is a commercial strip, not his whole island. Raising the rate everywhere would have
+  // turned the quiet districts into the same thing, so it is a property of the district, read
+  // from the same table that gives it its walls and its name.
+  //
+  // Counted as a RATE, not a count: a district with more buildings would otherwise win by having
+  // more of everything. Signs are found by the `word` their group carries, which is what makes
+  // one a sign - matching the neon colours instead finds three on the whole island, because the
+  // board is a texture and its material is plain white.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const signs = {}, shops = {}
+  const districtOf = o => { let n = o, x = 0; while (n) { x += n.position?.x ?? 0; n = n.parent }
+    return world.districtAt(x).name }
+  scene.traverse(o => {
+    if (o.word !== undefined) { const d = districtOf(o); signs[d] = (signs[d] || 0) + 1 }
+    if (o.userData?.footprint) { const d = districtOf(o); shops[d] = (shops[d] || 0) + 1 }
+  })
+  const rate = {}
+  for (const d of Object.keys(shops)) rate[d] = (signs[d] || 0) / shops[d]
+  ok(Object.keys(rate).length >= 4, 'districts have stopped being found at all')
+  const strip = rate['THE STRIP']
+  const others = Object.entries(rate).filter(([d]) => d !== 'THE STRIP').map(([, v]) => v)
+  ok(strip > Math.max(...others) * 1.4,
+     `THE STRIP is ${(strip * 100).toFixed(0)}% lit against a best of ` +
+     `${(Math.max(...others) * 100).toFixed(0)}% elsewhere - it has stopped being a strip`)
+  ok(Math.min(...others) > 0.05, 'a district has gone completely dark - one in four was the rule '
+     + 'for everywhere that is not named after its neon')
+  return `THE STRIP ${(strip * 100).toFixed(0)}% lit, the rest `
+    + others.map(v => (v * 100).toFixed(0) + '%').join('/')
+})
+
 check('nothing blows out to pure white in daylight', () => {
   // A CHANNEL PINNED AT 255 IS DETAIL THROWN AWAY. Warming the stucco for the reference match
   // pushed the walls over: they rendered #ffe895 and #ffffb7, flat white-yellow where there

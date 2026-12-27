@@ -94,7 +94,7 @@ MUT = [
  ('police drive on your upgrades', 'src/crime.js', 'p.tune = tune', 'p.tune = null'),
  ('two sprint gates can share a spot', 'src/sprint.js', 'if (!clean.some(q => Math.hypot(q.x - p.x, q.z - p.z) < TOWN.pitchX * .5)) clean.push(p)', 'clean.push(p)'),
  ('wrecking the car costs nothing', 'src/jobs.js', 'dmgPenalty: 420,', 'dmgPenalty: 0,'),
- ('every district is the same colour on the map', 'src/world.js', "{ name: 'THE STRIP', map: '#d6568f',", "{ name: 'THE STRIP', map: '#d98b4a',"),
+ ('every district is the same colour on the map', 'src/world.js', "{ name: 'THE STRIP', lit: 2, map: '#d6568f',", "{ name: 'THE STRIP', map: '#d98b4a',"),
  ('a returning player is coached again', 'src/coach.js', 'return { at: skip ? COACH.length : 0, since: null, done: !!skip }', 'return { at: 0, since: null, done: false }'),
  # NOT the tune objects - those are built at module load, when DRIVE still holds the shipped
  # values, so pointing them at DRIVE changes nothing. What matters is what stepPolice hands to
@@ -207,6 +207,8 @@ MUT = [
  ('a brand new rule is written inline', 'src/main.js', '  const coachLine = playing ? stepCoach(coach, {', "  if (G.wanted > 2 && me.v > 31) G.say = { text: 'FLOORING IT', until: now + 1 }\n  const coachLine = playing ? stepCoach(coach, {"),
  ('the sea never changes colour', 'src/sky.js', '    sea: mixHex(a.sea, b.sea, t),', '    sea: a.sea,'),
  # the reference match: the three constants that made the island cold, and the markings
+ ('the strip stops being lit', 'src/world.js', "{ name: 'THE STRIP', lit: 2,", "{ name: 'THE STRIP', lit: 4,"),
+ ('every district goes dark', 'src/world.js', 'const lit = districtAt(x).lit || 4', 'const lit = districtAt(x).lit || 99'),
  ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
  ('the sand goes back to bleached white', 'src/pixels.js', "'#cab98e'", "'#e3d6a9'"),
  ('the sea goes back to blue', 'src/pixels.js', "'#289099'", "'#179aa6'"),

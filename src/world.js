@@ -83,7 +83,7 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // told apart, not to match the thing they stand for.
 const DISTRICTS = [
   { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#cac1ad', '#c7bca8', '#c5beae'],           roof: ['#a25749', '#9c5442', '#8c5f4c', '#8d949c'] },
-  { name: 'THE STRIP', map: '#d6568f',   wall: ['#cdc5b3', '#ccbfaa', '#cbb8a7', '#c6bdc0'], roof: ['#af5642', '#b66c49', '#8f5f7a', '#979ea4'] },
+  { name: 'THE STRIP', lit: 2, map: '#d6568f',   wall: ['#cdc5b3', '#ccbfaa', '#cbb8a7', '#c6bdc0'], roof: ['#af5642', '#b66c49', '#8f5f7a', '#979ea4'] },
   { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#c7c0b0', '#c3bbaa', '#c0b9a9'],           roof: ['#945f4c', '#8c5f4c', '#835a49', '#878d91'] },
   { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#cbc5b7', '#c6c6c0', '#c9bdb1'],           roof: ['#a5634c', '#9c5442', '#9aa2a8'] },
   { name: 'MARINA', map: '#4a86c4',      wall: ['#cac9c5', '#c6c6c4', '#c1c2bd'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
@@ -618,7 +618,15 @@ export function buildWorld(scene) {
         addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
         // every shop is lit is a strip; a town where none is, is a housing estate.
-        if (n % 4 === 1) {
+        //
+        // AND THE DISTRICT CALLED THE STRIP SHOULD BE A STRIP. His night footage is one long
+        // frontage of signs, close enough together that the light pools overlap - but it is a
+        // commercial strip, not his whole island, and raising the rate everywhere would make the
+        // quiet districts into the same thing. So the rate is a property of the district, read
+        // from the same table that gives it its walls and its name, and one in four stays the
+        // rule for everywhere that is not named after it.
+        const lit = districtAt(x).lit || 4
+        if (n % lit === 1) {
           const sw = turned ? d : w
           const sg = neonFor(n >>> 2, sw)
           const outX = side === 2 ? -1 : side === 3 ? 1 : 0
