@@ -89,8 +89,8 @@ export const MISSIONS = [
       { type: 'carry', x: SUGAR.x, z: SUGAR.z, r: 8,
         hint: 'COLLECT THE SUGAR AT THE TRAILER PARK',
         say: 'HEAD FOR THE TRAILER PARK' },
-      { type: 'goto', x: PIER.x, z: PIER.z, r: 9,
-        hint: 'TAKE IT TO THE SEAPLANE ON THE PIER',
+      { type: 'goto', x: PIER.x, z: PIER.z, r: 9, atPlane: true,
+        hint: 'TAKE IT TO THE SEAPLANE',
         say: 'GOT IT - NOW THE PIER' },
       { type: 'drop', x: BEACH.x, z: BEACH.z, r: 14,
         hint: 'FLY IT SOUTH AND DROP IT ON THE X',
@@ -119,6 +119,17 @@ export function makeGiverMark(scene) {
   g.position.set(BRIAN.x, 0, BRIAN.z)
   scene.add(g)
   return g
+}
+
+// WHERE A STEP ACTUALLY WANTS YOU. Most steps name a place; the one that sends you to the
+// seaplane names the PLANE, which moves. It sent you to the pier's fixed coordinates, so fly
+// the aircraft anywhere, climb out, and take the job: you walk to an empty pier, the step ticks
+// off, and the next one wants you flying - with the plane miles away and nothing pointing at it.
+// Nothing is broken on screen and there is nothing you can do, which is the shape every one of
+// these has.
+export function targetOf(step, g) {
+  if (step && step.atPlane && g && g.planeAt) return { x: g.planeAt.x, z: g.planeAt.z }
+  return step ? { x: step.x, z: step.z } : null
 }
 
 const missionById = id => MISSIONS.find(m => m.id === id) || null
@@ -164,7 +175,7 @@ export function missionMark(g) {
   const s = m && m.steps[g.mission.step]
   if (!s) return null
   if (s.type === 'ram') return g.mission.truck ? { x: g.mission.truck.x, z: g.mission.truck.z } : null
-  return { x: s.x, z: s.z }
+  return targetOf(s, g)
 }
 
 // SPAWN THE RUNNER. A real car, built the same way every other car is, so it damages, smokes and
@@ -234,8 +245,9 @@ export function stepMission(g, dt, t, scene) {
   if (!p) return null
 
   if (s.type === 'goto') {
-    if (Math.hypot(p.x - s.x, p.z - s.z) > s.r) return null
-    return advance(g, m, run, t, scene, { x: s.x, z: s.z })
+    const at = targetOf(s, g)
+    if (Math.hypot(p.x - at.x, p.z - at.z) > s.r) return null
+    return advance(g, m, run, t, scene, at)
   }
 
   // CARRY: reach the place and the load comes with you.

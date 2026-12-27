@@ -1057,6 +1057,23 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   for (let i = 0; i < 1200; i++) plane.stepPlane(p, { gas: 0, steer: 0 }, 1 / 60)
   ok(!p.flying, 'the plane never comes back down')
 
+  // THE STEP THAT SENDS YOU TO THE SEAPLANE FOLLOWS THE SEAPLANE. It named the pier's fixed
+  // coordinates - so fly the aircraft anywhere, climb out, then take the job: you walk to an
+  // empty pier, the step ticks off, and the next one wants you flying, with the plane miles
+  // away and nothing pointing at it. Nothing broken on screen, and nothing you can do.
+  const flyStep = missions.MISSIONS.find(m => m.id === 'sugar').steps[1]
+  eq(flyStep.atPlane, true, 'the step that wants you in the plane does not follow the plane')
+  const moved = missions.targetOf(flyStep, { planeAt: { x: -300, z: 120 } })
+  eq(`${moved.x},${moved.z}`, '-300,120', 'the step ignored where the plane actually is')
+  // with no plane position known it falls back to where the plane starts, not to nothing
+  const parked = missions.targetOf(flyStep, {})
+  ok(Number.isFinite(parked.x) && Number.isFinite(parked.z),
+     'with no plane position the step points nowhere at all')
+  // an ordinary step is unaffected
+  const walk = missions.MISSIONS.find(m => m.id === 'sugar').steps[0]
+  const fixed = missions.targetOf(walk, { planeAt: { x: -300, z: 120 } })
+  eq(`${fixed.x},${fixed.z}`, `${walk.x},${walk.z}`, 'a fixed step was dragged to the plane')
+
   // YOU CANNOT STEP OUT AT CRUISE. Twenty-four metres onto the island. The test lived in the
   // frame loop where nothing could call it, and the probe that deleted it survived a sweep.
   eq(plane.canExit({ y: 0 }), true, 'you cannot get out of a plane sitting on the water')

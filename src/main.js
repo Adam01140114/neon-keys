@@ -773,6 +773,8 @@ function frame(raw) {
   const said = stepMission(G, dt, now, scene)
   if (said) G.say = { text: said, until: now + 2.2 }
   G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar
+  // where the seaplane is, always - the sugar run's second step follows it rather than the pier
+  G.planeAt = { x: plane.x, z: plane.z }
   G.missionHint = missionHint(G)
   G.atGiver = !G.mission && atGiver(G)
   G.giverPrompt = giverPrompt()
