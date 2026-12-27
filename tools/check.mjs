@@ -1987,7 +1987,12 @@ check('the world is drawn at the scale the reference is drawn at', () => {
   // together give 37 m and 1.11 s - against 1.38 s at the old scale, so the change costs about
   // a fifth of the warning rather than the two thirds the first number suggested.
   const TOP = 33
-  const forward = (view.HEIGHT / view.PPM) / 2 / Math.sin(view.PITCH) + TOP * 0.45
+  // THE LEAD IS READ FROM THE GAME, not typed here. Written as a literal 0.45 this check could
+  // not see the camera stop leading the car at all - the mutation for that survived, because
+  // the sum agreed with itself about a number the game no longer used.
+  const leadM = (codeOf('main.js').match(/who\.vx \|\| 0\) \* \.(\d+)/) || [])[1]
+  ok(leadM, 'the camera no longer leads the car, so there is no warning beyond the screen edge')
+  const forward = (view.HEIGHT / view.PPM) / 2 / Math.sin(view.PITCH) + TOP * Number('0.' + leadM)
   const seconds = forward / TOP
   ok(seconds > 1, `only ${seconds.toFixed(2)} s of road ahead at top speed - nothing can be avoided`)
   return `${across.toFixed(0)} m across, a car ${carPx.toFixed(0)} px long, ${seconds.toFixed(2)} s of warning`
