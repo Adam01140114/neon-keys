@@ -260,7 +260,11 @@ MUT = [
  ('a car at exactly the threshold survives', 'src/car.js', 'export const wrecked = c => (c.hp ?? 100) <= DAMAGE.wreck', 'export const wrecked = c => (c.hp ?? 100) < DAMAGE.wreck'),
  ('the frame loop spells the wreck test out again', 'src/main.js', 'if (wrecked(me) && inCar) {', 'if (me.hp <= 0 && inCar) {'),
  ('a new dead constant slips in', 'src/car.js', 'export const CAR = { wide: 1.9 }', 'export const CAR = { wide: 1.9, tall: 9 }'),
- ('a new key is bound and never written down', 'src/main.js', "if (taps.has('KeyG') || TC.taps.has('KeyG')) {", "if (taps.has('KeyQ') || TC.taps.has('KeyG')) {"),
+ # KeyZ, not KeyQ. This bound Q, and Q was undocumented when the mutation was written - then the
+ # weapon wheel took Q and the README gained a line for it, so the mutation started binding a key
+ # that IS written down and the check passed it. A mutation that names a specific key goes stale
+ # the moment the game adopts that key.
+ ('a new key is bound and never written down', 'src/main.js', "if (taps.has('KeyG') || TC.taps.has('KeyG')) {", "if (taps.has('KeyZ') || TC.taps.has('KeyG')) {"),
  ('the keyboard coach forgets the garage again', 'src/coach.js', "'R  SPRINT   TAB  MAP   G  GARAGE'", "'R  FOR A SPRINT    TAB  FOR THE MAP'"),
  ('the chase rule repeats every star', 'src/coach.js', 'export const needsChaseTip = (wanted, shown) => wanted > 0 && !shown', 'export const needsChaseTip = (wanted, shown) => wanted > 0'),
  ('the tip promises hiding the game does not do', 'src/coach.js', "'DRIVE AWAY FROM WHERE THEY LAST SAW YOU'", "'HIDE BEHIND A BUILDING TO BREAK THEIR SIGHT'"),

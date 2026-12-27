@@ -724,11 +724,24 @@ check('a bullet cannot jump through somebody between two frames', () => {
   for (let i = 0; i < 10 && b3.length; i++) b3 = guns.stepBullets(b3, [me], 1 / 60)
   eq(me.hp, 100, 'the shooter shot themselves')
 
-  // a bullet dies at the end of its range rather than flying to the edge of the map
-  const far = { x: 0, z: 300, hp: 100 }
+  // A BULLET DIES AT THE END OF ITS RANGE. Tested on the bullet's LIFE, not by standing a victim
+  // 300 m away and checking they survive - which is what this did, and it proved nothing: a
+  // pistol scatters by its spread, 0.04 rad, which at 300 m is twelve metres of drift. The
+  // target was missed because of the SPREAD, so deleting the range check entirely changed
+  // nothing and that mutation survived a full sweep.
+  const pistol2 = guns.weaponOf('pistol')
+  const life = pistol2.range / pistol2.speed
   let b4 = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
-  for (let i = 0; i < 600 && b4.length; i++) b4 = guns.stepBullets(b4, [far], 1 / 60)
-  eq(far.hp, 100, 'a pistol killed somebody 300 m away - the range is not being honoured')
+  const start = { x: b4[0].x, z: b4[0].z }
+  let flown = 0
+  for (let i = 0; i < 600 && b4.length; i++) { b4 = guns.stepBullets(b4, [], 1 / 60); flown++ }
+  eq(b4.length, 0, 'the bullet was still in the air after ten seconds - it flies for ever')
+  ok(flown <= Math.ceil(life * 60) + 1,
+     `the bullet lived ${flown} frames, and its range allows ${Math.ceil(life * 60)}`)
+  // and it really did stop near its stated range rather than somewhere arbitrary
+  const went = pistol2.speed * (flown / 60)
+  ok(Math.abs(went - pistol2.range) < pistol2.range * .1,
+     `the bullet carried ${went.toFixed(0)} m, and the pistol's range is ${pistol2.range} m`)
   return `hits at 12 m, stops at the first body, spares the shooter, dies at its range`
 })
 
