@@ -3096,6 +3096,14 @@ check('the streets are furnished, not just lit', () => {
   // rather than adding one, so it cost no meshes at all.
   ok((n.mailbox || 0) > 20, `only ${(n.mailbox || 0)} mailboxes in the whole town`)
 
+  // AND THE GARDENS ARE BOUNDED. The last prop in his street-level frames with no equivalent
+  // here. Four opaque boxes a block, not a row of pickets: a picket at seven pixels per metre is
+  // one pixel wide, so pickets as geometry would be hundreds of meshes drawing something nobody
+  // can see. The yards already taught what an alpha quad costs against an opaque box.
+  ok((n.fence || 0) > 200, `only ${(n.fence || 0)} fences in the whole town`)
+  // housing only - downtown has no front gardens to bound, and neither does his
+  ok((n.fence || 0) < 4 * 15 * 8, `${n.fence} fences - downtown has been fenced too`)
+
   // THE STREETS ARE PLANTED, not merely lit. A lamp was reserved at BOTH ends of every frontage,
   // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's
   // streets are green, with lamps standing between the trees rather than the other way round.

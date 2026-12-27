@@ -337,8 +337,45 @@ export function neonFor(n, w) {
 // is a tree.
 const YARD = { least: 2, most: 4, clear: 15, treeIn: 4 }
 
-export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
+// A FENCE ROUND THE BACK GARDEN - the last prop in the reference's street-level frames that had
+// no equivalent here.
+//
+// It is FOUR OPAQUE BOXES A BLOCK, not a row of pickets. The yards taught the rule: a tree is a
+// quad with alphaTest, which cannot batch and has to be sorted, and 1,046 of them cost five
+// frames a second; a hedge is an ordinary opaque box and costs nothing worth measuring. A picket
+// at seven pixels per metre is one pixel wide, so pickets as geometry would be hundreds of
+// meshes to draw something no one can see. One low rail per side reads as a fence and batches.
+//
+// Housing only. Downtown and the Strip have no front gardens to bound, and his do not either.
+const FENCE = { at: 12.4, high: .9, thick: .14, skip: 5 }
+const FENCE_PAINT = ['#cdc8bd', '#c6c3bb', '#b9b2a4', '#c9c4c4']
+const fencedDistrict = name => name !== 'DOWNTOWN' && name !== 'THE STRIP'
+
+function fenceSide(long, n) {
+  const g = new T.Group()
+  box(g, 0, FENCE.high / 2, 0, long, FENCE.high, FENCE.thick, pick(FENCE_PAINT, n >>> 9))
+  g.userData.prop = 'fence'
+  return g
+}
+
+export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district) {
   const n0 = mix(c + 90, r + 90, 17)
+
+  // the fence goes up before the yard is planted, so a hedge can stand against it
+  if (district && fencedDistrict(district.name)) {
+    for (let side = 0; side < 4; side++) {
+      const n = mix(n0 + 611, side, 23)
+      if (n % FENCE.skip === 0) continue          // a gap where a garden opens onto the next
+      const long = FENCE.at * 2
+      const m = fenceSide(long, n)
+      const off = FENCE.at
+      if (side === 0) m.position.set(bx, 0, bz - off)
+      else if (side === 1) m.position.set(bx, 0, bz + off)
+      else if (side === 2) { m.position.set(bx - off, 0, bz); m.rotation.y = Math.PI / 2 }
+      else { m.position.set(bx + off, 0, bz); m.rotation.y = Math.PI / 2 }
+      scene.add(m)
+    }
+  }
 
   // THE YARD IN THE MIDDLE. The buildings ring the edge of a block and the inside was left as
   // bare lawn - a flat green rectangle in the middle of every block in the town, which from this

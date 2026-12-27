@@ -225,6 +225,8 @@ MUT = [
  ('the stucco drifts away from the colour match', 'src/world.js', "wall: ['#c9c6be', '#c8c4bc', '#c7c3bc', '#c4c6c0', '#cbc1b8', '#c1c3c7'],", "wall: ['#9c968e', '#98948c', '#97938c', '#94968f', '#9b9188', '#919397'],"),
  ('the camera stops leading the car', 'src/main.js', "  const look = groundAimFor(who.x + (who.vx || 0) * .45 + sh.x,\n                            who.z + (who.vz || 0) * .45 + sh.z, who.y || 0)", '  const look = groundAimFor(who.x + sh.x, who.z + sh.z, who.y || 0)'),
  ('the kerbs have no mailboxes', 'src/props.js', '              : what < 16 ? mailbox(n)', '              : what < 16 ? bin(n)'),
+ ('the gardens have no fences', 'src/props.js', '  if (district && fencedDistrict(district.name)) {', '  if (false) {'),
+ ('downtown gets fenced too', 'src/props.js', "const fencedDistrict = name => name !== 'DOWNTOWN' && name !== 'THE STRIP'", 'const fencedDistrict = name => true'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
