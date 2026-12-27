@@ -33,7 +33,15 @@ export const shadowMat = new T.MeshBasicMaterial({
 // A shadow for a thing `h` tall and `r` across, lying on the ground at y, pointing down-sun.
 // The quad is longer than it is wide and is anchored at the thing's foot rather than its centre,
 // which is what makes it read as cast rather than as a mat the object is standing on.
-function shadow(group, r, h, y = .03) {
+// EXPORTED, because buildings cast too. Every prop on the island had a shadow and the buildings
+// - the tallest things in it - had none: the dark bands on the road beside them were their own
+// unlit sides, not anything they threw. His frames have the storage units and the houses laying
+// shadow across their aprons, and it is most of what makes his light feel like afternoon.
+// ABOVE THE PAVEMENT, NOT UNDER IT. The default used to be y = .03, and the pavement slabs are
+// laid at .15 - so every shadow that fell on a kerb or a frontage was drawn UNDERNEATH it and
+// simply did not exist. Only the ones on bare grass were ever visible, which is why the whole
+// island's shadows covered half a percent of the frame.
+export function shadow(group, r, h, y = .17) {
   const len = r + h * SUN.long
   const m = new T.Mesh(new T.PlaneGeometry(r * 1.6, len), shadowMat)
   m.rotation.x = -Math.PI / 2

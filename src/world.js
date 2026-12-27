@@ -14,7 +14,7 @@
 // direction can be judged.
 
 import { mix, pick, PAL, groundTex, sheet, tex, grain } from './pixels.js'
-import { dressBlock, palm, neonFor, SUN } from './props.js'
+import { dressBlock, palm, neonFor, SUN, shadow } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
 const T = window.THREE
@@ -172,11 +172,17 @@ function building(n, w, d, dist) {
   const g = new T.Group()
   const floors = 1 + (n >>> 3) % 3
   const h = 2.9 + floors * 1.9
+  // THE BUILDING CASTS TOO. Every prop on this island had a shadow and the buildings - the
+  // tallest things on it - had none; the dark bands on the road beside them were their own unlit
+  // sides, not anything they threw. Added here rather than at the call site because this is where
+  // the height exists: the call site has the footprint and not the height, and reaching for `h`
+  // there is how three checks went red at once.
   const wall = pick(dist.wall, n)
   const roof = pick(dist.roof, n >>> 5)
   const kind = (n >>> 17) % 5          // what sort of building it is
 
   g.add(at(box(w, h, d, wall), 0, h / 2, 0))
+  g.userData.h = h
 
   // THE ROOF IS A THIRD OF WHAT YOU SEE from this camera, so it carries a third of the character.
   // Flat with a parapet, or pitched - and a town with only one of them reads as a housing estate.
@@ -615,6 +621,14 @@ export function buildWorld(scene) {
         g.userData.building = { w, d }
         g.userData.footprint = { w: bw, d: bd }
         scene.add(g)
+        // THE SHADOW GOES IN THE WORLD, NOT ON THE BUILDING. A building is turned to face its
+        // street, and a shadow parented to it turns too - a row of shops facing south threw
+        // their shadows north, into the sun. It hangs on its own unrotated group at the same
+        // spot instead, so every shadow on the island points the one way the sun does.
+        const sh = new T.Group()
+        sh.position.set(x, 0, z)
+        shadow(sh, Math.max(bw, bd) / 2, g.userData.h)
+        scene.add(sh)
         addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
         // every shop is lit is a strip; a town where none is, is a housing estate.

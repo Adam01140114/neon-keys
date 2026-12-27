@@ -24,15 +24,15 @@ const T = window.THREE
 
 // A key frame per part of the day. Hours are game hours; the cycle interpolates between them.
 const KEYS = [
-  { h: 0,  sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .05 },
-  { h: 5,  sun: [0x2a3356, .10], amb: [0x4760a4, .76], sea: 0x252b43, shade: .08 },
-  { h: 7,  sun: [0xffbb7a, .45], amb: [0xcbbfae, .70], sea: 0x2b7083, shade: .22 },
-  { h: 12, sun: [0xfff1cf, .58], amb: [0xe0d6c4, .85], sea: 0x289099, shade: .26 },
-  { h: 17, sun: [0xffd49a, .52], amb: [0xdccdb6, .78], sea: 0x2b8995, shade: .30 },
-  { h: 19, sun: [0xff9a5c, .34], amb: [0xa89aa0, .60], sea: 0x3b6579, shade: .20 },
-  { h: 20.5, sun: [0x6a4b7a, .14], amb: [0x5468b4, .76], sea: 0x293e52, shade: .09 },
-  { h: 22, sun: [0x1c2648, .06], amb: [0x435ca2, .74], sea: 0x201d33, shade: .05 },
-  { h: 24, sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .05 },
+  { h: 0,  sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .1 },
+  { h: 5,  sun: [0x2a3356, .10], amb: [0x4760a4, .76], sea: 0x252b43, shade: .16 },
+  { h: 7,  sun: [0xffbb7a, .45], amb: [0xcbbfae, .70], sea: 0x2b7083, shade: .44 },
+  { h: 12, sun: [0xfff1cf, .58], amb: [0xe0d6c4, .85], sea: 0x289099, shade: .52 },
+  { h: 17, sun: [0xffd49a, .52], amb: [0xdccdb6, .78], sea: 0x2b8995, shade: .6 },
+  { h: 19, sun: [0xff9a5c, .34], amb: [0xa89aa0, .60], sea: 0x3b6579, shade: .4 },
+  { h: 20.5, sun: [0x6a4b7a, .14], amb: [0x5468b4, .76], sea: 0x293e52, shade: .18 },
+  { h: 22, sun: [0x1c2648, .06], amb: [0x435ca2, .74], sea: 0x201d33, shade: .1 },
+  { h: 24, sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .1 },
 ]
 
 const lerp = (a, b, t) => a + (b - a) * t

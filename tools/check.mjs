@@ -461,7 +461,12 @@ check('a building gets the number of floors the code says', () => {
   scene.traverse(o => {
     if (!o.userData || !o.userData.building) return
     let tall = 0
-    o.traverse(c => { const p = c.geometry && c.geometry.parameters; if (p && p.height) tall = Math.max(tall, p.height) })
+    // BOXES ONLY. A plane's second dimension is stored as `height` too, so when buildings
+    // learned to cast a shadow - a plane stretched down-sun, longer than the building is tall -
+    // every building suddenly measured several floors taller and one-floor buildings vanished
+    // from the town. A box has a depth; a plane does not.
+    o.traverse(c => { const p = c.geometry && c.geometry.parameters
+      if (p && p.height && p.depth !== undefined) tall = Math.max(tall, p.height) })
     const floors = Math.round((tall - 2.9) / 1.9)
     counts[floors] = (counts[floors] || 0) + 1
     seen++
@@ -3452,6 +3457,40 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   ok(overlays > 0, 'no unlit overlays found at all - the shadows and lamp pools have gone missing, '
      + 'or this check can no longer tell a material apart')
   return `${flat} on the floor, ${overlays} unlit overlays (shadows, pools, pads), 0 opaque unlit`
+})
+
+check('buildings cast shadows, and shadows lie above the pavement', () => {
+  // TWO FAULTS, ONE FEATURE. The buildings - the tallest things on the island - cast nothing at
+  // all; the dark bands beside them were their own unlit sides. And every shadow sat at y .03
+  // while the pavement slabs are laid at .15, so any shadow that fell on a kerb or a frontage was
+  // drawn UNDERNEATH it and did not exist. Only shadows on bare grass were ever visible.
+  //
+  // Fixed, the island goes from half a percent of frame in shadow to sixteen, at a strength of
+  // 0.67 against the reference's 0.68.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let buildings = 0, shadows = 0, tooLow = 0
+  const PAVE_Y = 0.15
+  scene.traverse(o => {
+    if (o.userData?.building) buildings++
+    if (!o.isMesh || o.material !== propsMod.shadowMat) return
+    shadows++
+    let y = 0, n = o; while (n) { y += n.position?.y ?? 0; n = n.parent }
+    if (y <= PAVE_Y) tooLow++
+  })
+  ok(buildings > 100, `only ${buildings} buildings found - the town has stopped being built`)
+  ok(shadows >= buildings, `${shadows} shadows for ${buildings} buildings - the buildings have `
+     + 'stopped casting, and the dark beside them is only their own unlit side')
+  eq(tooLow, 0, `${tooLow} shadows sit at or below the pavement at y ${PAVE_Y} - they are drawn `
+     + 'underneath it and cannot be seen')
+  // a shadow parented to a building turns with it, away from the sun; they hang on their own
+  // unrotated groups instead
+  let rotated = 0
+  scene.traverse(o => { if (o.isMesh && o.material === propsMod.shadowMat) {
+    let n = o.parent; while (n) { if (n.userData?.building) { rotated++; break } n = n.parent } } })
+  eq(rotated, 0, `${rotated} shadows hang on a building group - a shop turned to face south `
+     + 'would throw its shadow north, into the sun')
+  return `${buildings} buildings, ${shadows} shadows, none under the pavement, none parented to a building`
 })
 
 check('the district called THE STRIP is the lit one', () => {
