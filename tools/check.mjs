@@ -47,6 +47,7 @@ const jobs = await import('../src/jobs.js')
 const missions = await import('../src/missions.js')
 const wreck = await import('../src/wreck.js')
 const guns = await import('../src/guns.js')
+const plane = await import('../src/plane.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
@@ -895,6 +896,90 @@ check('the nicer a car is, the rarer it is', () => {
   // and the traffic actually uses it, rather than the stride it replaced
   ok(/bodyByWeight\(/.test(codeOf('life.js')), 'the traffic does not pick its bodies by weight')
   return `${car.BODIES.length} shapes, ${(100 * hatch).toFixed(0)}% hatch down to ${(100 * sports).toFixed(0)}% sports`
+})
+
+check('the sugar keeps the plane\'s speed, so you have to let go early', () => {
+  // THE ONE LINE THAT IS THE WHOLE MISSION: "since the package keeps some of the plane speed
+  // when you drop it, you have to let go a little early. So there's a tiny bit of skill
+  // involved." If the load simply fell straight down, the drop would be "fly over the X and
+  // press the button", which is not a mission, it is a formality.
+  const fall = plane.fallTime()
+  ok(fall > .5, `the load is in the air for ${fall.toFixed(2)}s - too short to need any lead`)
+  const lead = plane.leadDistance()
+  ok(lead > 40, `the load lands ${lead.toFixed(0)} m ahead - barely a lead at all`)
+
+  // released heading north at cruise, it must land well NORTH of where it was let go
+  const p = { x: 0, z: 0, y: plane.PLANE.height, a: 0, v: plane.PLANE.speed }
+  const spot = plane.landingSpot(p)
+  ok(spot.z > 40, `released at speed, the load landed ${spot.z.toFixed(0)} m along - it fell straight down`)
+  ok(Math.abs(spot.x) < .001, 'the load drifted sideways from a straight run')
+
+  // and simulating the fall agrees with the prediction, which is what makes a HUD lead marker
+  // honest rather than decorative
+  const pkg = plane.release(p)
+  let guard = 0
+  while (!pkg.landed && guard++ < 10000) plane.stepPackage(pkg, 1 / 120)
+  ok(pkg.landed, 'the dropped load never came down')
+  const err = Math.hypot(pkg.x - spot.x, pkg.z - spot.z)
+  ok(err < spot.z * .12, `the load landed ${err.toFixed(1)} m from where landingSpot promised`)
+
+  // SLOWER MEANS LESS LEAD, which is the skill: how early you let go depends on your speed
+  const slow = { x: 0, z: 0, y: plane.PLANE.height, a: 0, v: plane.PLANE.speed * .4 }
+  ok(plane.landingSpot(slow).z < spot.z * .6,
+     'flying slower does not shorten the drop - then speed is not part of the decision')
+  return `${fall.toFixed(2)}s in the air, ${lead.toFixed(0)} m of lead at cruise`
+})
+
+check('the plane flies like a car, and the sugar run is three steps', () => {
+  // "I made the flying mechanics pretty easy and basic, so the plane pretty much just steers
+  // like a car." Same two inputs as everything else on the island: gas and steer.
+  const p = { x: 0, z: 0, y: 0, a: 0, v: 0 }
+  for (let i = 0; i < 400; i++) plane.stepPlane(p, { gas: 1, steer: 0 }, 1 / 60)
+  ok(p.v > plane.PLANE.liftAt, `held at full throttle the plane only reached ${p.v.toFixed(1)} m/s`)
+  ok(p.flying, 'the plane never left the water')
+  ok(p.y > plane.PLANE.height * .8, `it climbed to ${p.y.toFixed(1)} m, not its cruise height`)
+  // steering turns it, and only while it has speed
+  const before = p.a
+  for (let i = 0; i < 60; i++) plane.stepPlane(p, { gas: 1, steer: 1 }, 1 / 60)
+  ok(p.a > before, 'the plane does not steer')
+  const still = { x: 0, z: 0, y: 0, a: 0, v: 0 }
+  plane.stepPlane(still, { gas: 0, steer: 1 }, 1 / 60)
+  eq(still.a, 0, 'a stopped plane turns on the spot')
+  // let go of the throttle and it comes down
+  for (let i = 0; i < 1200; i++) plane.stepPlane(p, { gas: 0, steer: 0 }, 1 / 60)
+  ok(!p.flying, 'the plane never comes back down')
+
+  // THE MISSION, and it is locked until the rent is collected
+  const sugar = missions.MISSIONS.find(m => m.id === 'sugar')
+  ok(sugar, 'the sugar run is gone')
+  eq(sugar.steps.map(st => st.type).join(' '), 'carry goto drop',
+     'the sugar run is not collect, deliver, fly and drop')
+  const fresh = { player: { x: 0, z: 0 }, money: 0, t: 0, mission: null, missionsDoneIds: [] }
+  eq(missions.startMission(fresh, 'sugar', 0), null, 'Brian hands out the flying job first')
+  fresh.missionsDoneIds = ['rent']
+  ok(missions.startMission(fresh, 'sugar', 0), 'the sugar run never unlocks')
+
+  // walk it: collect, deliver, then drop - and a drop that misses does NOT finish it
+  const g = fresh
+  const st = sugar.steps
+  g.player.x = st[0].x; g.player.z = st[0].z
+  missions.stepMission(g, .1, 0, { add() {} })
+  eq(g.mission.step, 1, 'collecting the sugar did not advance the mission')
+  eq(g.mission.cargo, true, 'the load is not being carried')
+  g.player.x = st[1].x; g.player.z = st[1].z
+  missions.stepMission(g, .1, 0, { add() {} })
+  eq(g.mission.step, 2, 'reaching the pier did not start the flight')
+
+  // drop it from miles off: it must miss and leave the mission running
+  g.plane = { x: st[2].x + 400, z: st[2].z + 400, y: plane.PLANE.height, a: 0, v: plane.PLANE.speed }
+  g.mission.wantDrop = true
+  missions.stepMission(g, 1 / 60, 0, null)
+  ok(g.mission.pkg, 'pressing the drop did not let the load go')
+  let n = 0
+  while (g.mission && g.mission.pkg && n++ < 10000) missions.stepMission(g, 1 / 60, 0, null)
+  ok(g.mission, 'a drop 400 m from the X finished the mission anyway')
+  eq(g.money, 0, 'a missed drop paid out')
+  return `gas and steer only, ${sugar.steps.length} steps, and a miss does not count`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {

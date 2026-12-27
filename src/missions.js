@@ -16,6 +16,7 @@
 // the HUD keeps on screen while it runs.
 
 import { buildCar, bodyOf } from './car.js'
+import { PACK, release, stepPackage } from './plane.js'
 
 // three comes off the window, as it does in every other module here: the game loads it from a
 // CDN with no build step, so there is no bare 'three' specifier for node to resolve
@@ -43,6 +44,13 @@ export const CHASE = {
   shove: 4,         // metres: how close counts as a ram
 }
 
+// MISSION TWO'S THREE PLACES. The trailer park where the load is, the end of the pier where the
+// seaplane sits, and the spot on the beach it has to come down on. Like Brian's door, these are
+// spots the running game agreed a car could occupy, not numbers read off a map.
+const SUGAR = { x: -70, z: 46 }      // the trailer park's own street
+export const PIER  = { x: 110, z: 100 }     // off the end, where a seaplane would moor
+const BEACH = { x: -26, z: -40 }     // the drop, right down the other end of the island
+
 export const MISSIONS = [
   {
     id: 'rent',
@@ -64,6 +72,28 @@ export const MISSIONS = [
         say: "HE'S RUNNING - IN THE TRUCK!" },
     ],
     done: 'HE PAID UP',
+  },
+  {
+    id: 'sugar',
+    name: 'THE SUGAR RUN',
+    // "Brian wants you to go pick up a load of powdered sugar, wink wink, at the trailer park and
+    // bring it to the sea plane off the end of the pier. Then he wants you to fly it across the
+    // island to drop it off on a drop spot on the beach."
+    brief: 'BRIAN: GRAB A LOAD OF POWDERED SUGAR AT THE TRAILER PARK. WINK.',
+    pay: 900,
+    needs: 'rent',           // he does not hand you the big one first
+    steps: [
+      { type: 'carry', x: SUGAR.x, z: SUGAR.z, r: 8,
+        hint: 'COLLECT THE SUGAR AT THE TRAILER PARK',
+        say: 'HEAD FOR THE TRAILER PARK' },
+      { type: 'goto', x: PIER.x, z: PIER.z, r: 9,
+        hint: 'TAKE IT TO THE SEAPLANE ON THE PIER',
+        say: 'GOT IT - NOW THE PIER' },
+      { type: 'drop', x: BEACH.x, z: BEACH.z, r: 14,
+        hint: 'FLY IT SOUTH AND DROP IT ON THE X',
+        say: 'IN THE AIR - DROP IT ON THE X' },
+    ],
+    done: 'DELIVERED',
   },
 ]
 
@@ -103,6 +133,8 @@ export function atGiver(g) {
 export function startMission(g, id, t) {
   const m = missionById(id)
   if (!m || g.mission) return null
+  // he does not hand you the flying job before you have collected his rent
+  if (m.needs && !(g.missionsDoneIds || []).includes(m.needs)) return null
   g.mission = { id, step: 0, hits: 0, since: t, truck: null }
   g.say = { text: m.brief, until: t + 3.4 }
   return g.mission
@@ -175,6 +207,37 @@ export function stepMission(g, dt, t, scene) {
   if (s.type === 'goto') {
     if (Math.hypot(p.x - s.x, p.z - s.z) > s.r) return null
     return advance(g, m, run, t, scene, { x: s.x, z: s.z })
+  }
+
+  // CARRY: reach the place and the load comes with you.
+  if (s.type === 'carry') {
+    if (Math.hypot(p.x - s.x, p.z - s.z) > s.r) return null
+    run.cargo = true
+    return advance(g, m, run, t, scene, { x: s.x, z: s.z })
+  }
+
+  // DROP: you are flying, and you let go. The package is a projectile that keeps the plane's own
+  // speed, so it lands a long way ahead of where you released - "you have to let go a little
+  // early". The step is judged on where the SUGAR lands, never on where the plane was.
+  if (s.type === 'drop') {
+    if (run.pkg) {
+      stepPackage(run.pkg, dt)
+      if (!run.pkg.landed) return null
+      // the crate has a size, so its edge touching the X counts as on it
+      const miss = Math.max(0, Math.hypot(run.pkg.x - s.x, run.pkg.z - s.z) - PACK.r)
+      run.pkg = null
+      if (miss <= s.r) return advance(g, m, run, t, scene, null)
+      run.cargo = true          // still yours: go round and try again
+      return `MISSED BY ${Math.round(miss)}M - GO ROUND AGAIN`
+    }
+    if (run.wantDrop && g.plane) {
+      run.wantDrop = false
+      run.cargo = false
+      run.pkg = release(g.plane)
+      return 'LET GO'
+    }
+    run.wantDrop = false
+    return null
   }
 
   if (s.type === 'ram') {

@@ -12,7 +12,8 @@ import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, D
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
-import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
+import { PLANE, stepPlane, buildPlane, landingSpot, leadDistance } from './plane.js'
+import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
@@ -76,6 +77,15 @@ dropMesh = makeDrop(scene)
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
 makeGiverMark(scene)   // Brian's door, or there is no way to find the missions
+// THE SEAPLANE, moored off the end of the pier where the sugar run collects it. It is always
+// there, like the garage: a vehicle that only exists during one mission is a vehicle nobody ever
+// learns to fly.
+const planeMesh = buildPlane()
+planeMesh.position.set(PIER.x, 0, PIER.z)
+scene.add(planeMesh)
+const plane = { x: PIER.x, z: PIER.z, y: 0, a: Math.PI, v: 0, flying: false, mesh: planeMesh }
+let inPlane = false
+
 const tracers = makeTracers(scene)
 const flash = makeFlash(scene)
 for (const c of traffic) { c.beam = makeBeam(); c.g.add(c.beam) }
@@ -216,6 +226,19 @@ function act() {
   // with nothing said, and nothing tells you to press it again. The game is half driving and
   // his missions begin by driving to a marker. Once a mission is running this is false again,
   // so the key goes back to being the car door.
+  // GETTING IN AND OUT OF THE PLANE, on the same key as a car. It only lets go on the water,
+  // because stepping out at cruise height would drop you onto the island from 24 metres.
+  if (inPlane) {
+    if (plane.y > PLANE.onWater) { G.say = { text: 'NOT UP HERE', until: G.t + 1.2 }; return }
+    inPlane = false
+    foot.x = plane.x + 3; foot.z = plane.z
+    return
+  }
+  if (!inCar && Math.hypot(foot.x - plane.x, foot.z - plane.z) < PLANE.aboard) {
+    inPlane = true
+    return
+  }
+
   if (!G.mission && atGiver(G)) {
     const next = MISSIONS.find(m => !(G.missionsDoneIds || []).includes(m.id))
     if (next) { startMission(G, next.id, G.t); return }
@@ -569,7 +592,23 @@ function frame(raw) {
     }
   }
 
-  const who = inCar ? me : foot
+  // FLY IT, with the same two inputs that drive a car - which is the video's whole design for
+  // this: "I made the flying mechanics pretty easy and basic, so the plane pretty much just
+  // steers like a car."
+  if (inPlane) {
+    stepPlane(plane, input, dt)
+    plane.mesh.position.set(plane.x, plane.y, plane.z)
+    plane.mesh.rotation.y = plane.a
+    G.plane = plane
+    // the fire button lets the load go
+    if (AIM.firing && !G.heldFire && G.mission) G.mission.wantDrop = true
+    G.heldFire = AIM.firing
+    // and the HUD wants to know how far ahead a drop would land
+    G.lead = plane.flying ? leadDistance(plane.y) : 0
+    G.landing = plane.flying ? landingSpot(plane, plane.y) : null
+  } else G.plane = null
+
+  const who = inPlane ? plane : (inCar ? me : foot)
   stepTraffic(traffic, who, dt, now)
   // everything that can shove somebody out of the way: the car you are driving, when you are in
   // one, and all the traffic. Built fresh each frame rather than kept, because `inCar` changes.
