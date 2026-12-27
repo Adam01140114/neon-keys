@@ -17,6 +17,7 @@
 
 import { buildCar, bodyOf } from './car.js'
 import { PACK, release, stepPackage } from './plane.js'
+import { buildPerson } from './people.js'
 import { surfaceAt } from './world.js'
 
 // three comes off the window, as it does in every other module here: the game loads it from a
@@ -29,7 +30,7 @@ const T = window.THREE
 // building: the game shoved the player 10 m clear every time, so you could never be at his door
 // and the mission could never be taken. These were found by asking the running game to place the
 // player on a grid and keeping the spots it did not move you out of - roadside, on the strip.
-export const BRIAN = { x: 42, z: 0, r: 6, name: 'BRIAN' }
+export const BRIAN = { x: 42, z: 0, r: 6, name: 'BRIAN', who: 25 }   // `who` picks his outfit
 
 // what the chase van is, and it is a van: his is an ice cream truck
 const TRUCK = { paint: '#f2f0e6', body: 'van', name: 'ICE CREAM TRUCK' }
@@ -113,6 +114,14 @@ export const MISSIONS = [
 // delivery pads and cyan is the garage, and a third colour saying "something happens here" is
 // cheaper to learn than a third shape.
 export function makeGiverMark(scene) {
+  // AND BRIAN HIMSELF, standing under it. The prompt says TALK TO BRIAN and there was nobody
+  // there - just a post, which is a strange thing to talk to. He is built out of the same
+  // townspeople parts as everybody else, from a fixed hash so he is the same man every run.
+  const brian = buildPerson(BRIAN.who)
+  brian.position.set(BRIAN.x + 1.6, 0, BRIAN.z + .6)
+  brian.rotation.y = Math.PI * .25
+  scene.add(brian)
+
   const g = new T.Group()
   const lit = new T.MeshBasicMaterial({ color: 0xffc94a })
   const post = new T.Mesh(new T.BoxGeometry(.7, 6.2, .7), lit)

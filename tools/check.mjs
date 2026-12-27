@@ -492,6 +492,15 @@ check('a mission is data, and the stepper knows nothing about which one is runni
   // and the shipped one is reachable: Brian hands it over when you stand at his door
   const g2 = { player: { x: missions.BRIAN.x, z: missions.BRIAN.z }, money: 0, t: 0, mission: null }
   eq(missions.atGiver(g2), true, "standing on Brian's spot did not count as being at his door")
+
+  // AND THERE IS A BRIAN TO TALK TO. The prompt says TALK TO BRIAN and for most of today there
+  // was nobody there - just an amber post, which is a strange thing to talk to.
+  const giverScene = { added: [], add(o) { this.added.push(o) } }
+  missions.makeGiverMark(giverScene)
+  const person = giverScene.added.find(o => o.userData && o.userData.person)
+  ok(person, 'nobody is standing at the place the game tells you to talk to somebody')
+  ok(Math.hypot(person.position.x - missions.BRIAN.x, person.position.z - missions.BRIAN.z) < 4,
+     'Brian is standing a long way from his own marker')
   g2.player.x += 200
   eq(missions.atGiver(g2), false, 'Brian hands out missions from 200 m away')
   return `${missions.MISSIONS.length} shipped mission(s), plus one invented here that ran unchanged`

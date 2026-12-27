@@ -188,6 +188,7 @@ MUT = [
  ('the HUD is never handed the mission marker', 'src/main.js', '    hitMark: G.hitMark, missionMark: G.missionMark,', '    hitMark: G.hitMark,'),
  ('a field is worked out every frame and never read', 'src/main.js', '  G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar', '  G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar; G.unusedThing = 1'),
  ('the ice cream truck is a plain white van', 'src/missions.js', '  const mesh = dressAsIceCreamTruck(buildCar(TRUCK.paint, body), body)', '  const mesh = buildCar(TRUCK.paint, body)'),
+ ('there is nobody at Brian\'s door', 'src/missions.js', '  scene.add(brian)', '  void brian'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
