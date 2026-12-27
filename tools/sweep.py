@@ -119,6 +119,11 @@ MUT = [
  # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
+ ('plating stops reducing damage', 'src/garage.js', "  DAMAGE.scale   = BASE.scale    * pla.armour[L('plating')]", "  DAMAGE.scale   = BASE.scale"),
+ ('upgrades stop climbing after level one', 'src/garage.js', "  const L = k => Math.max(0, Math.min(MAX_LEVEL, (levels && levels[k]) || 0))", "  const L = k => Math.min(1, Math.max(0, Math.min(MAX_LEVEL, (levels && levels[k]) || 0)))"),
+ ('an engine upgrade does nothing', 'src/garage.js', "  DRIVE.power    = BASE.power    * eng.power[L('engine')]       * b.power", "  DRIVE.power    = BASE.power    * b.power"),
+ ('tyres stop improving grip', 'src/garage.js', "  DRIVE.grip     = BASE.grip     * tyr.grip[L('tyres')]         * b.grip", "  DRIVE.grip     = BASE.grip     * b.grip"),
+ ('an upgrade costs the same at every level', 'src/garage.js', 'export function priceOf(u, level) {', 'export function priceOf(u, level) {\n  return u.cost'),
  ('a wrecked car delivers for full price', 'src/jobs.js', '    (ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat) * rate))', '    (ORDER.pay + ORDER.heatBonus * heat) * rate))'),
  ('a chase pays no bonus on delivery', 'src/jobs.js', '    (ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat) * rate))', '    (ORDER.pay - ORDER.dmgPenalty * dmg) * rate))'),
  ('you can deliver on foot', 'src/jobs.js', '  if (!inCar) return null', '  if (false) return null'),

@@ -71,6 +71,36 @@ check('the shipped tuning is frozen and upgrades never touch it', () => {
   return `base top speed still ${car.BASE_DRIVE.topSpeed}`
 })
 
+check('every upgrade actually buys what it says it buys', () => {
+  // ONE OF THE THREE WAS UNGUARDED. Making tyres do nothing - grip left at its base value
+  // whatever you paid - survived the whole suite, while the same mutation on the engine died.
+  // The shop takes your money either way, and nothing here could tell.
+  //
+  // Each upgrade is checked against the thing its own blurb promises: the engine pulls harder
+  // and runs faster, the tyres hold the line and turn tighter, the plating makes a wall cost
+  // less. And at EVERY level, because a ladder that stops climbing after the first rung is the
+  // same con more slowly.
+  const read = () => ({ power: car.DRIVE.power, topSpeed: car.DRIVE.topSpeed,
+                        grip: car.DRIVE.grip, turn: car.DRIVE.turn, scale: car.DAMAGE.scale })
+  const at = lv => { garage.applyUpgrades(lv, 'hatch'); return read() }
+  const none = at({})
+  const climbs = (key, field, better) => {
+    let last = none[field]
+    for (let lv = 1; lv <= garage.MAX_LEVEL; lv++) {
+      const got = at({ [key]: lv })[field]
+      ok(better(got, last), `${key} level ${lv} left ${field} at ${got.toFixed(3)} against `
+         + `${last.toFixed(3)} the level before - the shop took the money and changed nothing`)
+      last = got
+    }
+  }
+  const up = (a, b) => a > b + 1e-9, down = (a, b) => a < b - 1e-9
+  climbs('engine', 'power', up);  climbs('engine', 'topSpeed', up)
+  climbs('tyres', 'grip', up);    climbs('tyres', 'turn', up)
+  climbs('plating', 'scale', down)          // less damage per hit
+  garage.applyUpgrades({}, 'hatch')
+  return `engine, tyres and plating all climb across ${garage.MAX_LEVEL} levels`
+})
+
 check('upgrades do not compound when applied twice', () => {
   garage.applyUpgrades({ engine: 2 }, 'hatch')
   const once = car.DRIVE.power
