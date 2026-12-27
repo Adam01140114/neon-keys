@@ -43,7 +43,7 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` at zero health it CATCHES FIRE and eventually BLOWS UP
 - `HAVE` PARTS FALL OFF when enough damage is dealt
 - `HAVE` an explosion can set off OTHER CARS - a chain reaction
-- `TODO` a PLANE in the lineup (he added it before it flew)
+- `HAVE` a PLANE, and it flies - see mission two
 - `HAVE` a couple of hundred cars parked in driveways and lots
 - `HAVE` the nicer a car is, the LESS chance it has of spawning
 - `HAVE` each car's colour randomised from a palette for that model
@@ -53,10 +53,10 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` invisible lines down each lane that cars follow
 - `TODO` intersections have CURVED lines for every possible turn
 - `HAVE` no traffic lights - he decided against them too
-- `TODO` THREE blank bodies (a regular guy, a woman, a bigger person); every part
+- `HAVE` THREE blank bodies (a regular guy, a woman, a bigger person); every part
   drawn in a placeholder colour and repainted per outfit, so a new person is one
   line of text. He ended with 34 townspeople.
-- `TODO` hair, hats and sunglasses as separate pieces attached to the head
+- `HAVE` hair, hats and sunglasses as separate pieces attached to the head
 - `PART` an invisible map of every sidewalk, crosswalk and doorway
 
 ## 8-9. Crime, police and weapons
@@ -88,7 +88,7 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` BRIAN, a mission giver you do errands for (GTA 6 chapter 1)
 - `HAVE` MISSION ONE - collect rent: knock on a man's door, he takes off in an
   ICE CREAM TRUCK, chase and RAM the van until he gives up and pays
-- `TODO` MISSION TWO - pick up a load of "powdered sugar" at the TRAILER PARK,
+- `HAVE` MISSION TWO - pick up a load of "powdered sugar" at the TRAILER PARK,
   bring it to the SEAPLANE at the end of the pier, FLY across the island and
   drop it on a spot on the beach. The plane steers like a car. The package keeps
   the plane's speed, so you have to release early - "a tiny bit of skill".
