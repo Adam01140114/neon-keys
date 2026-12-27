@@ -189,6 +189,19 @@ pavement, #739e44 grass - so his palette was settled before the detail was, and
 nothing here rests on a frame from the wrong build. Worth re-checking if anyone
 samples new timestamps.
 
+**His lit windows: two samples, opposite answers, so nothing changed.** One
+night scene gives #ffb759 on 22 pixels - more orange than our #ffd28a - and
+four readings from it agree within three units, which looks like evidence until
+you notice all four are the SAME scene sampled four times. Hunting a second,
+independent night scene turned up #ffd794 on three pixels, which is essentially
+our colour already. One says change it, one says it is right, neither is worth
+a constant. Left alone.
+
+Note also what the first measurement of "his windows" actually found: the
+brightest warm pixels in a night frame, which were a SIGN. Looking at the frame
+is what showed his windows are amber squares, nothing like the near-whites that
+scan returned.
+
 **His neon took four attempts, and the answer was in the first one.** Three
 detectors found something else: bright-and-saturated found his lit WINDOWS, a
 cyan filter on 144 pixels found a sign at #25b5a5, and widening it to 6,575
