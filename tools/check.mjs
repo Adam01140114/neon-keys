@@ -509,6 +509,8 @@ check('the rent mission runs the chase the video describes', () => {
   return `knock, ${missions.CHASE.hits} rams (a scrape is one), $${missions.CHASE.pay} collected`
 })
 
+const CHASE_RUN = 20   // metres of clear water a genuinely fleeing truck puts between you in 3 s
+
 check('the truck actually runs, and every number it moves by is a number', () => {
   // THE BUG THIS EXISTS FOR. The chase drive was eight lines typed into the frame loop and it
   // multiplied by TRAFFIC.speed - which is a RANGE, [7, 13], not a scalar. Every position the
@@ -520,14 +522,19 @@ check('the truck actually runs, and every number it moves by is a number', () =>
   // number it produces is finite.
   const truck = { x: 0, z: 0, a: 0, live: true, fleeing: true }
   const player = { x: 0, z: -10 }          // behind it
-  for (let i = 0; i < 60; i++) missions.driveTruck(truck, player, 1 / 60)
+  // THREE seconds, not one. At one second the turn rate caps how far it can swing, so a truck
+  // steering the WRONG way still drifts off and the gap still grows - the check passed while
+  // the truck drove at the player. Three seconds is long enough for the wrong heading to show.
+  for (let i = 0; i < 180; i++) missions.driveTruck(truck, player, 1 / 60)
   ok(Number.isFinite(truck.x) && Number.isFinite(truck.z) && Number.isFinite(truck.a),
      `the truck drove to a non-number: x=${truck.x} z=${truck.z} a=${truck.a}`)
   const moved = Math.hypot(truck.x, truck.z)
   ok(moved > 1, `the truck moved ${moved.toFixed(2)} m in a second - it is not running`)
   // and it ran AWAY from the player, not toward
   const gap0 = 10, gap1 = Math.hypot(truck.x - player.x, truck.z - player.z)
-  ok(gap1 > gap0, `the truck ran toward the player: ${gap0} m became ${gap1.toFixed(1)} m`)
+  // running flat out for three seconds covers ~40 m, so a truck genuinely fleeing ends far off;
+  // one that turned toward the player drives through them and stays near
+  ok(gap1 > gap0 + CHASE_RUN, `the truck ran toward the player: ${gap0} m became ${gap1.toFixed(1)} m`)
   // a truck that has given up stays put
   const done = { x: 5, z: 5, a: 0, live: true, fleeing: false }
   missions.driveTruck(done, player, 1)
@@ -550,11 +557,24 @@ check('every line the game can say fits on the screen', () => {
     for (const st of m.steps) { if (st.say) lines.push(st.say); if (st.hint) lines.push(st.hint) }
   }
   lines.push(missions.giverPrompt())
+  // DRAW THEM, rather than repeating the HUD's arithmetic here. Doing the sum in the check is
+  // how this passed while the banner was still clipping: the check agreed with itself about what
+  // the HUD ought to do and never asked the HUD. Now it reads back the pixels actually filled.
+  const hudObj = hud.makeHud()
   const tooWide = []
   for (const line of lines) {
-    // the widest the banner will ever draw it: scale 2 if that fits, else scale 1
-    const w = hud.textWidth(line, 2) <= view.WIDTH - 12 ? hud.textWidth(line, 2) : hud.textWidth(line, 1)
-    if (w > view.WIDTH - 12) tooWide.push(`${line} (${w}px of ${view.WIDTH})`)
+    stub.forgetFills()
+    hud.drawHud(hudObj, {
+      x: 0, z: 0, money: 0, wanted: 0, cool: 0, t: 1, speed: 0, say: line, sayLeft: 2,
+      order: null, orderHot: false, sprint: null, records: {}, peak: 0, clock: null,
+      coach: null, hour: 12, touch: false, place: 'OLD TOWN', heading: 0,
+      districts: world.DISTRICTS,
+    })
+    const marks = stub.drawnFills().filter(f => f.c === '#7af0a0')   // the banner's own colour
+    if (!marks.length) { tooWide.push(`${line} (drew nothing)`); continue }
+    const lo = Math.min(...marks.map(f => f.x))
+    const hi = Math.max(...marks.map(f => f.x + f.w))
+    if (lo < 0 || hi > view.WIDTH) tooWide.push(`${line} (${lo.toFixed(0)}..${hi.toFixed(0)} of ${view.WIDTH})`)
   }
   eq(tooWide.length, 0, 'lines that run off the screen: ' + tooWide.join('; '))
   // and the fallback is real: a line too wide for scale 2 must still fit at scale 1
