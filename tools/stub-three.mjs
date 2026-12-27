@@ -23,6 +23,10 @@ class Col {
     else { this.r = this.g = this.b = 1 }
     return this
   }
+  // multiplyScalar, because real three.js has it and the game now uses it to shade a car's roof
+  // a few steps below its bodywork. Without it the check for that threw instead of answering,
+  // which is the stub being asked a question it had never been taught - the third time today.
+  multiplyScalar(k) { this.r *= k; this.g *= k; this.b *= k; return this }
   setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this }
   setHex(h) { return this.set(h) }
   copy(o) { this.r = o.r; this.g = o.g; this.b = o.b; return this }

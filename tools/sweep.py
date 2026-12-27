@@ -211,6 +211,7 @@ MUT = [
  ('the night stops being blue',    'src/sky.js',   'amb: [0x3f58a0, .74]', 'amb: [0xa09080, .74]'),
  ('the grass loses its yellow',    'src/pixels.js','#5f8a45', '#3a7a38'),
  ('the pavement goes blue-grey',   'src/world.js', "box(w, .3, d, '#9c9791')", "box(w, .3, d, '#9aa0ab')"),
+ ("a car roof goes flat again", 'src/car.js', 'const ROOF_SHADE = .78', 'const ROOF_SHADE = 1'),
  ('the road paint stops being lit','src/world.js', 'new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: col })', 'new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: col })'),
  ('the markings run through junctions', 'src/world.js', 'if (hi < at || lo > to) continue', 'if (true) continue'),
  ('the shadows never lengthen', 'src/sky.js', '    shade: lerp(a.shade, b.shade, t),', '    shade: a.shade,'),

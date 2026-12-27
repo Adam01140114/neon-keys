@@ -75,6 +75,13 @@ export const BODIES = [
 
 export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]
 
+// darken a colour by a factor, for the roof panel and anything else that wants to sit a shade
+// below the bodywork it belongs to
+const shade = (col, k) => '#' + [0, 2, 4].map(i => {
+  const v = Math.round(parseInt(String(col).replace('#', '').slice(i, i + 2), 16) * k)
+  return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')
+}).join('')
+
 export function buildCar(paint, body = BODIES[0]) {
   const g = new T.Group()
   const { len, wide } = body
@@ -86,7 +93,19 @@ export function buildCar(paint, body = BODIES[0]) {
   // tagged as bodywork, so a car can be resprayed when you steal a different one - without the
   // tag the only way to change colour is to rebuild the mesh.
   slab(g, 0, low, 0, wide, .58, len, paint).userData.paint = true
-  slab(g, 0, low + .5, body.cabZ * len, wide - .34, body.cabH, len * body.cabLen, paint).userData.paint = true
+  // A DARKER ROOF THAN THE BODY. Every car in the reference is two-tone this way - the roof panel
+  // sits a few shades down from the sides - and it is not decoration: at five pixels to the metre
+  // the roof is most of what you see of a car from above, so a roof the same colour as the body
+  // makes the whole thing one flat lozenge. Shading it is what turns it back into a shape.
+  //
+  // The shade travels with the mesh rather than being baked in, because a respray has to keep it:
+  // repaint() multiplies by this when it recolours, so a stolen car that gets a new coat still
+  // has a roof. Bake the colour in instead and the first respray flattens the car again.
+  const ROOF_SHADE = .78
+  const cab = slab(g, 0, low + .5, body.cabZ * len, wide - .34, body.cabH, len * body.cabLen,
+                   shade(paint, ROOF_SHADE))
+  cab.userData.paint = true
+  cab.userData.shade = ROOF_SHADE
   // glass, as a single darker box slightly proud of the cabin so it catches the light differently
   slab(g, 0, low + .53, body.cabZ * len - .05, wide - .26, body.cabH * .74, len * body.cabLen * .84, '#2d4668')
   // A PICKUP IS A CAB WITH A HOLE BEHIND IT, and the hole is the whole read. Two low side walls
@@ -401,8 +420,10 @@ export function repaint(mesh, col, hp = 100) {
   const c = new T.Color(col)
   mesh.traverse(o => {
     if (o.userData && o.userData.paint && o.material) {
-      o.userData.base = c.clone()
-      o.material.color.copy(c)
+      // the roof keeps its shade through a respray - see ROOF_SHADE in buildCar
+      const cc = c.clone().multiplyScalar(o.userData.shade ?? 1)
+      o.userData.base = cc.clone()
+      o.material.color.copy(cc)
     }
   })
   paintDamage(mesh, hp)

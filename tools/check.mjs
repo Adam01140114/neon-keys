@@ -1893,13 +1893,38 @@ check('a stolen car is the colour of the car you stole', () => {
     mesh.traverse(o => { if (o.userData && o.userData.paint && o.material) seen.push(String(o.material.color)) })
     return seen
   }
+  // THE ROOF IS A SHADE DOWN FROM THE BODY, on purpose, so "every panel is exactly the car's
+  // colour" is no longer the right question - it would force the two-tone back out. The right
+  // question is that every panel is the car's colour TIMES ITS OWN SHADE, which still catches a
+  // respray that misses a panel, and now also catches a respray that flattens the roof.
+  const want = (base, o) => {
+    const k = o.userData.shade ?? 1
+    const n = parseInt(base.slice(1), 16)
+    const px = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * k))
+    return '#' + px.map(v => v.toString(16).padStart(2, '0')).join('')
+  }
+  const wrong = base => {
+    const bad = []
+    mesh.traverse(o => { if (o.userData?.paint && o.material) {
+      const got = String(o.material.color).toLowerCase(), exp = want(base, o).toLowerCase()
+      // one unit of rounding either way, because the colour makes a round trip through floats
+      const d = [1, 3, 5].map(i => Math.abs(parseInt(got.slice(i, i + 2), 16) - parseInt(exp.slice(i, i + 2), 16)))
+      if (Math.max(...d) > 1) bad.push(got + ' wanted ' + exp)
+    } })
+    return bad
+  }
   const before = painted()
   ok(before.length > 0, 'nothing on the car is tagged as paintwork')
-  ok(before.every(c => c.toLowerCase() === blue), `a car built blue has ${before.filter(c => c.toLowerCase() !== blue).length} panels that are not`)
+  eq(wrong(blue).length, 0, `a car built blue has panels that are not: ${wrong(blue).join(', ')}`)
+  // and the two-tone is REAL: at least one panel is genuinely darker than the body
+  const shades = []
+  mesh.traverse(o => { if (o.userData?.paint) shades.push(o.userData.shade ?? 1) })
+  ok(shades.some(k => k < .95), 'no panel on the car is shaded - the roof has gone the same '
+     + 'colour as the body, which is the flat lozenge the reference does not have')
   car.repaint(mesh, red)
   const after = painted()
   eq(after.length, before.length, 'repainting changed how many panels there are')
-  ok(after.every(c => c.toLowerCase() === red), `after a respray ${after.filter(c => c.toLowerCase() !== red).length} of ${after.length} panels are still the old colour`)
+  eq(wrong(red).length, 0, `after a respray these panels are wrong: ${wrong(red).join(', ')}`)
   return `${after.length} painted panels, all of them resprayed`
 })
 
