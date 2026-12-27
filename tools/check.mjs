@@ -3310,25 +3310,32 @@ check('every junction has a crossing on all four arms', () => {
   const scene = new stub.THREE.Scene()
   world.buildWorld(scene)
   const T2 = world.TOWN
+  // BY ARM CENTRE, AND WITH A WIDTH. Written first as "is there any bar left of this junction?"
+  // and both mutations walked straight through it: the north arm's bars span either side of the
+  // centre line, so they answered for the WEST arm too and dropping the west arm changed nothing;
+  // and painting every bar zero wide leaves 3,552 meshes in place, so counting them still passed.
+  // A crossing is bars AT AN ARM'S OWN POSITION, each of them actually wide enough to see.
   const bars = []
   scene.traverse(o => {
     if (!o.isMesh || !o.geometry?.parameters) return
     const y = o.position?.y ?? 1
     if (Math.abs(y - 0.022) > 1e-6 && Math.abs(y - 0.032) > 1e-6) return
-    bars.push(o.position)
+    const g = o.geometry.parameters
+    if (Math.min(g.width, g.height) < .2) return     // a bar too thin to be paint is not a bar
+    bars.push({ p: o.position, w: g.width, d: g.height })
   })
   const junctions = []
   for (let c = 0; c <= T2.cols; c++) for (let r = 0; r <= T2.rows; r++)
     junctions.push([(c - T2.cols / 2) * T2.pitchX, (r - T2.rows / 2) * T2.pitchZ])
   // every junction needs bars on all four sides of it, within a short reach of the centre
-  const reach = T2.highway / 2 + 8
+  // where each arm's bars must actually sit, from the same arithmetic the town uses
   const bare = []
   for (const [jx, jz] of junctions) {
-    const near = bars.filter(p => Math.abs(p.x - jx) < reach && Math.abs(p.z - jz) < reach)
-    const arms = [near.some(p => p.z < jz - 1 && Math.abs(p.x - jx) < reach),
-                  near.some(p => p.z > jz + 1 && Math.abs(p.x - jx) < reach),
-                  near.some(p => p.x < jx - 1 && Math.abs(p.z - jz) < reach),
-                  near.some(p => p.x > jx + 1 && Math.abs(p.z - jz) < reach)]
+    const wide = Math.abs(jz - world.highwayZ) < .01 ? T2.highway : T2.road
+    const offNS = wide / 2 + 1.0 + 3.2 / 2, offEW = T2.road / 2 + 1.0 + 3.2 / 2
+    const at = (x, z) => bars.some(b => Math.abs(b.p.x - x) < T2.road && Math.abs(b.p.z - z) < 2)
+    const arms = [at(jx, jz - offNS), at(jx, jz + offNS),
+                  at(jx - offEW, jz), at(jx + offEW, jz)]
     if (arms.some(a => !a)) bare.push(`${jx},${jz} has ${arms.filter(Boolean).length}/4`)
   }
   eq(bare.length, 0, `${bare.length} junctions are missing a crossing: ${bare.slice(0, 3).join('; ')}`)
