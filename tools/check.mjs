@@ -1621,6 +1621,18 @@ check('the light lands in three tones, not a smooth gradient', () => {
   for (let i = 1; i < walk.length; i++)
     ok(walk[i] >= walk[i - 1], 'the bands are not in order, so brighter light draws darker')
 
+  // WHERE THEY SWITCH, which is a different question from what they are and the one that cost an
+  // afternoon. A WALL IS VERTICAL: the sun strikes it at an angle, so it sits around half light.
+  // With the top band starting at two thirds - which is what an even three-pixel texture gives -
+  // every wall in the town drops into the middle tone and reads fifty units too dark. The top
+  // band has to begin at or before halfway or the biggest surface in the game is in shadow.
+  const topStarts = walk.indexOf(d[2]) / walk.length
+  ok(topStarts <= 0.5, `the lit band starts at ${(topStarts * 100).toFixed(0)}% of full light, so a `
+     + 'wall at half light is not lit')
+  // and the shadow band does not swallow everything either
+  const midStarts = walk.indexOf(d[1]) / walk.length
+  ok(midStarts <= 0.34, `nothing is lit at all below ${(midStarts * 100).toFixed(0)}% of full light`)
+
   // and every solid in the town is made through the one helper, so this is one decision
   const files = readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))
   const stragglers = files.filter(f => /new T\.MeshLambertMaterial/.test(codeOf(f)))
