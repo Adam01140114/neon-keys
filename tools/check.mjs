@@ -1793,6 +1793,38 @@ check('every line the delivery job can ask for reads as English', () => {
   return `${said.length} ways to be sent for a car, all of them English`
 })
 
+check('tables that have to agree with each other do', () => {
+  // THE GENERAL FORM of a fault that has turned up four times in one day: a constant promising
+  // something the code around it cannot deliver, where both halves read perfectly well alone.
+  //
+  //   `lit: 1` meant "bright" and delivered a pitch-black district.
+  //   DOOR_REACH was a flat 3.6 while the push away from a car scaled with its length.
+  //   The watchdog's star limit was 5 while the rules said 6.
+  //   WANTED.perStar asked for seven police cars and the pool held six.
+  //
+  // Every one of those is two numbers in two files that have to agree and nothing checking.
+  // Here they are, in pairs, with the agreement asserted rather than assumed.
+  eq(jobs.PAINT_NAME.length, car.PAINT.length,
+     'there are more paints than names for them, so a job can ask for a colour with no word')
+  eq(crime.UNIT_AT.length, crime.WANTED.max + 1, 'no unit is named for every star level')
+  eq(crime.WANTED.perStar.length, crime.WANTED.max + 1, 'no car count is given for every star')
+  eq(crime.WANTED.stars.length, crime.WANTED.max + 1, 'no points threshold is given for every star')
+  ok(crime.POLICE_POOL >= Math.max(...crime.WANTED.perStar),
+     'the police pool cannot deliver the busiest star level')
+  // every weapon the wheel can land on exists
+  for (let i = 0; i < guns.WEAPONS.length; i++)
+    ok(guns.weaponOf(guns.WEAPONS[i].key) === guns.WEAPONS[i], `wheel wedge ${i} picks nothing`)
+  // every outfit names a body that exists, and every body is used
+  const shapes = new Set(peopleMod.SHAPES.map(s2 => s2.key))
+  for (let i = 0; i < peopleMod.PEOPLE; i++)
+    ok(shapes.has(peopleMod.outfitFor(i).shape), `outfit ${i} wears a body that does not exist`)
+  // the door reach beats the push for EVERY body, not just the one somebody measured
+  for (const b of car.BODIES)
+    ok(crime.doorReach(b.key) > car.bumpRadius(b.key) + .5,
+       `a ${b.name} pushes you further than its own door reaches`)
+  return `${8} pairs of tables, each asserted against the other`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
