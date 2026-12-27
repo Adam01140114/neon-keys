@@ -135,6 +135,8 @@ MUT = [
  ('a missed drop counts as a hit', 'src/missions.js', '      if (miss <= s.r) return advance(g, m, run, t, scene, null)', '      return advance(g, m, run, t, scene, null)'),
  ('the plane never gets off the water', 'src/plane.js', '  const want = p.v >= PLANE.liftAt ? PLANE.height : 0', '  const want = 0'),
  ('the flying job is offered before the rent', 'src/missions.js', "  if (m.needs && !(g.missionsDoneIds || []).includes(m.needs)) return null", '  if (false) return null'),
+ ('the camera aims away from a flying thing', 'src/view.js', '  return { x: x - Math.sin(yaw) * k, z: z - Math.cos(yaw) * k }', '  return { x: x + Math.sin(yaw) * k, z: z + Math.cos(yaw) * k }'),
+ ('the camera ignores height entirely', 'src/view.js', '  const k = (y || 0) / Math.tan(pitch)', '  const k = 0'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

@@ -991,6 +991,36 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   return `gas and steer only, ${sugar.steps.length} steps, and a miss does not count`
 })
 
+check('the camera keeps a flying thing on the screen', () => {
+  // Following the plane's x and z put it 148 pixels ABOVE the top of a 240-pixel screen: the
+  // camera aims at a point on the ground, and at cruise height the aircraft is most of a screen
+  // away from the ground beneath it. You flew by watching the island slide past with no
+  // aeroplane anywhere in shot.
+  //
+  // The first correction made it WORSE - twice as far off - because the sign was backwards. That
+  // is the cleanest possible signal, and the way to find it was to measure where the thing
+  // actually projects rather than to reason about the direction again.
+  const y = plane.PLANE.height
+  const aim = view.groundAimFor(100, 100, y)
+  // the correction moves the aim toward the camera, along its own heading
+  const moved = Math.hypot(aim.x - 100, aim.z - 100)
+  ok(moved > 1, 'a flying thing is aimed at exactly as if it were on the ground')
+  const wantedShift = y / Math.tan(view.PITCH)
+  ok(Math.abs(moved - wantedShift) < .01,
+     `the aim moved ${moved.toFixed(2)} m, and the height asks for ${wantedShift.toFixed(2)}`)
+  // TOWARD the camera, which sits along +sin(YAW), +cos(YAW) from what it looks at
+  ok(aim.x < 100 && aim.z < 100,
+     'the aim moved away from the camera - that puts the plane twice as far off screen')
+  // on the ground it does nothing at all
+  const flat = view.groundAimFor(100, 100, 0)
+  eq(flat.x, 100, 'a thing on the ground is no longer aimed at where it stands')
+  eq(flat.z, 100, 'a thing on the ground is no longer aimed at where it stands')
+  // and the main loop actually asks for it, with the height of whatever it is following
+  ok(/groundAimFor\([\s\S]{0,120}who\.y/.test(codeOf('main.js')),
+     'the camera does not aim for the height of what it is following')
+  return `at ${y} m the aim shifts ${moved.toFixed(1)} m toward the camera, and nothing on the ground moves`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

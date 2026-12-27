@@ -6,7 +6,7 @@
 // handling is the thing a game of this kind lives or dies on, so it gets settled before anything
 // is built on top of it.
 
-import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT } from './view.js'
+import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor } from './view.js'
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
@@ -852,7 +852,11 @@ function frame(raw) {
   // screen shake" is a list of things the player FEELS - a shake that only exists in a variable
   // is the one kind of polish that is worse than none, because it looks done.
   const sh = shakeOffset(G, now)
-  aimAt(cam, who.x + (who.vx || 0) * .45 + sh.x, who.z + (who.vz || 0) * .45 + sh.z)
+  // aimed for whatever height `who` is at, so a plane at cruise is in shot rather than a screen
+  // above the top edge
+  const look = groundAimFor(who.x + (who.vx || 0) * .45 + sh.x,
+                            who.z + (who.vz || 0) * .45 + sh.z, who.y || 0)
+  aimAt(cam, look.x, look.z)
 
   gl.render(scene, cam)
 

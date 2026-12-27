@@ -31,6 +31,23 @@ export const WIDTH = 426, HEIGHT = 240   // 16:9, and 426 is wide enough to read
 // Exported because a check reads them: these two angles ARE the art direction, and the comment at
 // the top of this file says so at length while nothing held them to it. A camera at 20 degrees is
 // a different game.
+// AIMING AT SOMETHING THAT IS NOT ON THE GROUND. The camera looks at a point on the ground, so
+// anything with height appears further up the screen than the point it stands on - a lamp post
+// leans away from you, which is right. A PLANE at cruise height is a whole screen away from the
+// ground beneath it, and following its x and z put it off the top edge entirely: you flew by
+// watching the island slide past, with no aircraft anywhere in shot.
+//
+// The ground point that puts a thing of height y in the middle is y / tan(PITCH) further along
+// the camera's own heading. On the ground this is zero and nothing changes.
+export const groundAimFor = (x, z, y, pitch = PITCH, yaw = YAW) => {
+  // MINUS, toward the camera. Plus put the plane twice as far off the top of the screen as
+  // leaving it alone did - the correction and the error added up instead of cancelling, which is
+  // the clearest possible sign you have the direction backwards and the cleanest way to find out:
+  // measure where the thing actually projects rather than reasoning about the sign.
+  const k = (y || 0) / Math.tan(pitch)
+  return { x: x - Math.sin(yaw) * k, z: z - Math.cos(yaw) * k }
+}
+
 export const PITCH = 52 * Math.PI / 180  // degrees above the horizon
 export const YAW   = 32 * Math.PI / 180  // and round from due north
 // PIXELS PER METRE - the scale of the whole game, and the number that decides how much town you
