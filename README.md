@@ -130,11 +130,19 @@ the road each with its own headlights on the tarmac - which they ramp into from
 nothing at five in the afternoon through a fifth of full beam at seven. Run `npm run check` for the current
 count; it has only ever gone up.
 
-Every check in the suite has been watched failing. `tools/proven.py` runs each
-deliberate regression in `tools/sweep.py` and records which checks it trips;
-the list of checks no mutation has ever reached is currently empty. A green
-check that has never been seen to fail is not evidence, and five in this file
-turned out to assert nothing when they were finally pushed.
+Every check in the suite has been watched failing, bar one. `tools/proven.py`
+runs each deliberate regression in `tools/sweep.py` and records which checks it
+trips, and it names exactly one that no mutation has ever reached: the check
+that the mutations all still have something to grab. That one cannot be reached
+by a sweep, because it stands down while a mutation is in the tree - without
+that it reddens for every mutation and the whole sweep becomes vacuous. It was
+proved by hand instead, and it has since caught a real staleness.
+
+This file used to say that list was empty. It was not, and had not been since
+that check learned to stand down; the claim was stronger than the tooling
+behind it. A green check that has never been seen to fail is not evidence, and
+several in this file turned out to assert nothing when they were finally
+pushed.
 
 The town runs with room to spare. Measured by cloning cars into the visible
 frame until the frame budget gives way: it holds 60 Hz with about 308 extra
