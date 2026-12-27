@@ -1042,6 +1042,23 @@ check('the sugar keeps the plane\'s speed, so you have to let go early', () => {
   ok(Math.abs(pkg.x) > 30, `the load carried ${pkg.x.toFixed(1)} m sideways - it lost the `
      + "plane's sideways speed on the way out of the hatch")
 
+  // AND THE CRATE IS DRAWN WHILE IT FALLS. It existed only as numbers: you pressed the drop and
+  // nothing happened on screen until the mission advanced or told you how far you had missed by.
+  // The skill of this mission is leading the target, and watching the crate fall short or long
+  // is the only thing that teaches it.
+  const crate = { visible: null, position: { set(x, y, z) { this.x = x; this.y = y; this.z = z } },
+                  rotation: { x: 0, y: 0 } }
+  missions.stepPack(crate, { x: 5, y: 12, z: 7, live: true })
+  eq(crate.visible, true, 'the falling crate is not drawn')
+  eq(crate.position.x, 5, 'the crate is drawn somewhere other than where it is')
+  ok(crate.rotation.y !== 0, 'the crate falls without tumbling, so it reads as sliding')
+  missions.stepPack(crate, null)
+  eq(crate.visible, false, 'the crate stays on screen when there is no drop')
+
+  // and the game actually hands it the package every frame
+  ok(/stepPack\(packMesh, G\.mission && G\.mission\.pkg\)/.test(codeOf('main.js')),
+     'the game never gives the crate its position, so nothing falls')
+
   // SLOWER MEANS LESS LEAD, which is the skill: how early you let go depends on your speed
   const slow = { x: 0, z: 0, y: plane.PLANE.height, a: 0, v: plane.PLANE.speed * .4 }
   ok(plane.landingSpot(slow).z < spot.z * .6,
