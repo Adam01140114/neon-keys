@@ -1549,3 +1549,15 @@ This is the same shape as cooling that dropped the star and left the points -
 a broken mechanism hiding the check for the rule above it - and the same shape
 as the sixth-star mutation surviving because cooling was already dead. When a
 mutation survives, ask what ELSE changed since it last passed.
+
+- **A count cannot tell you where something is.** The fence check bounded how
+  many fences the town held, which could not catch fencing every district - and
+  worse, hid six fences that were already downtown in the build it passed. A
+  block's props are placed metres either side of its centre, so a block
+  straddling a district line does not belong wholly to one district. Ask each
+  piece where it stands.
+- **A lesson in a comment is not a check.** "A tree is an alphaTest quad that
+  cannot batch; a hedge is an opaque box" cost five frames a second to learn,
+  was written into props.js, AGENTS.md and the commit log, and was used to
+  design the fences - and the sweep still found that refilling the yards with
+  trees broke nothing. Budget the thing that costs, in the suite.

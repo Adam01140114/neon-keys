@@ -164,13 +164,10 @@ fifth of the forward warning - 1.11 seconds at top speed against 1.38.
 Also added from that frame: mailboxes on the kerb, which took a slot in the
 frontage mix and so cost nothing.
 
-**What is still missing, honestly:** FENCES around properties. His yards are
-bounded by low white fencing and ours are open. It is the one prop left in his
-street-level frames with no equivalent here. It was not added because every
-mesh has a measured price in this game - the yards cost five frames a second
-and the car lamps another five - and a fence around each block is several
-hundred meshes with no slot to take them from. It is worth doing properly with
-a budget, not squeezed in.
+**Fences are in.** 277 of them, four opaque boxes a block, housing districts
+only - a picket at seven pixels per metre is one pixel wide, so pickets as
+geometry would be several hundred meshes drawing something nobody can see. One
+low rail a side reads as a fence and batches. Measured at 60 frames a second.
 
-Nothing else in those frames is missing. The colours were matched by
+Nothing else in his street-level frames is missing. The colours were matched by
 measurement, the density gaps are closed, and the framing now matches.
