@@ -1238,6 +1238,15 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   // walk it: collect, deliver, then drop - and a drop that misses does NOT finish it
   const g = fresh
   const st = sugar.steps
+  // FROM ACROSS THE ISLAND FIRST. The walk below starts by standing ON the pickup, so it never
+  // asked whether arriving is required - the mutation that deletes the distance test from the
+  // CARRY branch survived a full sweep because every check that touches carry begins at the
+  // spot. The goto branch had this covered and carry, three lines away, did not.
+  g.player.x = st[0].x + 400; g.player.z = st[0].z + 400
+  missions.stepMission(g, .1, 0, { add() {} })
+  eq(g.mission.step, 0, 'the sugar was collected from 560 m away')
+  eq(!!g.mission.cargo, false, 'the load was picked up without going to it')
+
   g.player.x = st[0].x; g.player.z = st[0].z
   missions.stepMission(g, .1, 0, { add() {} })
   eq(g.mission.step, 1, 'collecting the sugar did not advance the mission')
