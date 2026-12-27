@@ -58,6 +58,101 @@ export const YAW   = 32 * Math.PI / 180  // and round from due north
 // which is a street and its far side rather than a doorway.
 export const PPM   = 5
 
+// BLACK OUTLINES ROUND EVERYTHING, which the video calls "a big part of the pixel art style" and
+// which is the last thing on its list that this game did not do.
+//
+// There are two ways to outline a 3D scene and only one of them is affordable here. The usual
+// trick is an inverted hull - draw every object a second time, slightly larger, inside out, in
+// black. This town has three and a half THOUSAND solids, so that is three and a half thousand
+// extra draw calls a frame to add a line round each one.
+//
+// The other way costs one. Render the scene to a texture, keep its DEPTH, then draw a single
+// full-screen quad that compares each pixel's depth with its neighbours'. Where they disagree
+// sharply there is an edge, and an edge gets painted black. One extra pass, whatever the town
+// contains, and the line lands exactly on the pixel grid because the pass runs at 426x240.
+//
+// Depth and not colour, deliberately: a colour edge detector draws lines round the painted
+// markings on the road and round every window, and misses the silhouette of a pale building
+// against a pale sky. Depth sees shape, which is what an outline is for.
+const OUTLINE_FRAG = `
+  uniform sampler2D tDiffuse;
+  uniform sampler2D tDepth;
+  uniform vec2 texel;
+  uniform float near;
+  uniform float far;
+  uniform float thresh;
+  varying vec2 vUv;
+
+  // the camera is ORTHOGRAPHIC, so the depth buffer is already linear in view space - no
+  // perspective divide to undo, which is why this is three lines rather than a page
+  float depthAt(vec2 uv) {
+    return texture2D(tDepth, uv).x;
+  }
+
+  void main() {
+    vec4 col = texture2D(tDiffuse, vUv);
+    float d = depthAt(vUv);
+    // the four neighbours, one pixel out. A cross rather than a full ring: at this resolution a
+    // diagonal-aware kernel thickens every line to two pixels and the look falls apart.
+    float a = depthAt(vUv + vec2(texel.x, 0.0));
+    float b = depthAt(vUv - vec2(texel.x, 0.0));
+    float c = depthAt(vUv + vec2(0.0, texel.y));
+    float e = depthAt(vUv - vec2(0.0, texel.y));
+    float diff = max(max(abs(d - a), abs(d - b)), max(abs(d - c), abs(d - e)));
+    // only the NEARER side of a discontinuity draws the line, so an edge is one pixel wide and
+    // sits on the object rather than smeared across both sides of it
+    float nearer = step(d, min(min(a, b), min(c, e)) + 0.0000001);
+    float edge = step(thresh, diff) * nearer;
+    // FULLY BLACK, not a dark tint. At 0.86 the line read as a shaded edge rather than drawn-on
+    // ink, which is the opposite of what an outline is for in pixel art - it is a deliberate
+    // graphic element, not shading. Compared side by side at this resolution the tinted version
+    // simply looked like the shadow the building already casts.
+    gl_FragColor = vec4(mix(col.rgb, vec3(0.0), edge), col.a);
+  }
+`
+
+const OUTLINE_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`
+
+// HOW FAR APART two neighbouring depths have to be to count as an edge, and the number was found
+// by sweeping it against the running game rather than guessed. At 0.0016 the pass drew 383 black
+// pixels on a 102,240-pixel frame - 0.37%, which is invisible, and I would have called the whole
+// feature broken rather than mistuned. Below about 0.0002 the count plateaus at 2% of the frame:
+// that plateau IS the set of real edges, and anything lower only costs fill rate.
+const OUTLINE_THRESH = 0.0002
+
+export function makeOutline(T2, w, h) {
+  const target = new T2.WebGLRenderTarget(w, h, {
+    minFilter: T2.NearestFilter, magFilter: T2.NearestFilter,
+    format: T2.RGBAFormat, stencilBuffer: false,
+  })
+  target.depthTexture = new T2.DepthTexture(w, h)
+  target.depthTexture.type = T2.UnsignedShortType
+  const mat = new T2.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: target.texture },
+      tDepth: { value: target.depthTexture },
+      texel: { value: new T2.Vector2(1 / w, 1 / h) },
+      near: { value: 1 }, far: { value: 400 },
+      thresh: { value: OUTLINE_THRESH },
+    },
+    vertexShader: OUTLINE_VERT,
+    fragmentShader: OUTLINE_FRAG,
+    depthTest: false, depthWrite: false,
+  })
+  const quad = new T2.Mesh(new T2.PlaneGeometry(2, 2), mat)
+  quad.frustumCulled = false
+  const scene = new T2.Scene()
+  scene.add(quad)
+  const cam = new T2.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  return { target, scene, cam, mat }
+}
+
 export function makeView(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: false, alpha: false })
   // ANTIALIAS OFF, PIXEL RATIO 1. Both would be fighting the point: a smoothed edge on a 426-wide

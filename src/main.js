@@ -6,7 +6,7 @@
 // handling is the thing a game of this kind lives or dies on, so it gets settled before anything
 // is built on top of it.
 
-import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor } from './view.js'
+import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline } from './view.js'
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
@@ -85,6 +85,11 @@ planeMesh.position.set(PIER.x, 0, PIER.z)
 scene.add(planeMesh)
 const plane = { x: PIER.x, z: PIER.z, y: 0, a: Math.PI, v: 0, flying: false, mesh: planeMesh }
 let inPlane = false
+
+// outlines, if the machine will give us a depth texture - and the game is playable without them,
+// so a device that cannot do it gets the old single-pass render rather than a black screen
+let outline = null
+try { outline = makeOutline(T, WIDTH, HEIGHT) } catch (e) { outline = null }
 
 const tracers = makeTracers(scene)
 const flash = makeFlash(scene)
@@ -858,7 +863,15 @@ function frame(raw) {
                             who.z + (who.vz || 0) * .45 + sh.z, who.y || 0)
   aimAt(cam, look.x, look.z)
 
-  gl.render(scene, cam)
+  // THE OUTLINE PASS. The scene goes to a texture with its depth kept, then one full-screen quad
+  // compares each pixel's depth with its neighbours' and paints the disagreements black. One
+  // extra draw call for an outline round every object in a town of 3,500 solids.
+  if (outline) {
+    gl.setRenderTarget(outline.target)
+    gl.render(scene, cam)
+    gl.setRenderTarget(null)
+    gl.render(outline.scene, outline.cam)
+  } else gl.render(scene, cam)
 
   // THE NAME COMES FROM THE SAME TABLE AS THE COLOURS. It used to be its own list of five
   // strings next to world.js's own list of five palettes - two lists that agree only as long as
@@ -1089,7 +1102,7 @@ addEventListener('keydown', e => { if (!playing && ['Space','Enter','KeyW'].incl
 
 window.__nk = { taps, TC, records, view, scene, cam, T, me, PPM, CAR, traffic, walkers, hud, you, police, foot, G, pushOut, solidCount, audio,
   setHour: h => { pinned = h; hour = h; applySky(h) }, unpin: () => { pinned = null }, getHour: () => hour, skyAt,
-  act, inCar: () => inCar,
+  act, inCar: () => inCar, outline: () => outline,
   put: (x, z, a) => { me.x = x; me.z = z; me.a = a ?? me.a; me.v = me.vx = me.vz = 0 },
   drive: (secs, input) => {            // for checks: run the model without a browser frame
     const n = Math.round(secs / STEP)

@@ -82,6 +82,14 @@ class Mat {
 
 export const THREE = {
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
+  // enough of a render target and a shader material for the outline pass to be built and
+  // inspected without a GPU - the checks can then read its uniforms rather than its source text
+  WebGLRenderTarget: class { constructor(w, h, o = {}) { this.width = w; this.height = h
+    Object.assign(this, o); this.texture = { isTexture: true }; this.depthTexture = null } },
+  DepthTexture: class { constructor(w, h) { this.width = w; this.height = h; this.isDepthTexture = true } },
+  ShaderMaterial: class { constructor(o = {}) { Object.assign(this, o); this.isShaderMaterial = true } },
+  Vector2: class { constructor(x = 0, y = 0) { this.x = x; this.y = y } },
+  UnsignedShortType: 1012, RGBAFormat: 1023,
   BoxGeometry: BoxGeo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
   CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
   // EACH MATERIAL ITS OWN CLASS. They were all one Mat, so the stub could not tell a lit

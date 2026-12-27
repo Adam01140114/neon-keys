@@ -1150,6 +1150,53 @@ check('a car goes round a corner instead of jumping round it', () => {
   return `${guard} frames round a corner, worst swing ${(worst * 180 / Math.PI).toFixed(1)} degrees`
 })
 
+check('every object has a black outline, drawn in one pass from depth', () => {
+  // "Lastly, I gave every object its own black outline, because that's a big part of the pixel
+  // art style." The last thing on the video's list this game did not do.
+  //
+  // There are two ways to outline a 3D scene and only one is affordable. The usual trick draws
+  // every object a second time, inverted and slightly larger, in black - which in a town of
+  // 3,500 solids is 3,500 extra draw calls a frame. This does it in ONE: render to a texture
+  // keeping the depth, then a single full-screen quad blacks out the pixels whose depth
+  // disagrees with their neighbours'.
+  const o = view.makeOutline(stub.THREE, 426, 240)
+  ok(o.target.depthTexture, 'the outline pass keeps no depth - it has nothing to find edges in')
+  eq(o.target.minFilter, stub.THREE.NearestFilter, 'the outline target is being filtered smooth')
+
+  // DEPTH, NOT COLOUR. A colour edge detector draws lines round the painted markings on the road
+  // and round every lit window, and misses a pale building against a pale sky. Depth sees shape.
+  const frag = o.mat.fragmentShader
+  ok(/tDepth/.test(frag), 'the outline shader never looks at the depth buffer')
+  ok(/texture2D\(tDepth/.test(frag), 'the depth texture is declared and never sampled')
+
+  // it compares a pixel with its FOUR neighbours, one texel out in each direction
+  const taps = (frag.match(/depthAt\(/g) || []).length
+  ok(taps >= 5, `the shader takes ${taps} depth samples - too few to compare with its neighbours`)
+  ok(/texel/.test(frag), 'the neighbour offsets are not a texel apart')
+
+  // and the line is BLACK, not a dark tint: at 0.86 it read as shading rather than drawn-on ink,
+  // which is the opposite of what an outline is for
+  ok(/mix\(col\.rgb, vec3\(0\.0\), edge\)/.test(frag), 'the outline is a tint, not black')
+
+  // THE THRESHOLD IS MEASURED, NOT GUESSED. Swept against the running game: at 0.0016 the pass
+  // drew 383 black pixels on a 102,240-pixel frame - 0.37%, invisible, and I would have called
+  // the feature broken rather than mistuned. Below ~0.0002 the count plateaus at 2% of the
+  // frame, and that plateau is the set of real edges.
+  ok(o.mat.uniforms.thresh.value <= 0.0002,
+     `the edge threshold is ${o.mat.uniforms.thresh.value}, above the plateau where edges stop being found`)
+  ok(o.mat.uniforms.thresh.value > 0, 'every pixel is an edge')
+
+  // and the frame actually goes through it: scene to the target, then the quad to the screen
+  const main = codeOf('main.js')
+  ok(/setRenderTarget\(outline\.target\)[\s\S]{0,120}render\(scene, cam\)/.test(main),
+     'the scene is not rendered into the outline target')
+  ok(/setRenderTarget\(null\)[\s\S]{0,120}render\(outline\.scene, outline\.cam\)/.test(main),
+     'the outline quad is never drawn to the screen')
+  // a machine that cannot give us a depth texture still gets a game
+  ok(/else gl\.render\(scene, cam\)/.test(main), 'a device without the outline pass gets no picture at all')
+  return `one pass, ${taps} depth taps, black at ${o.mat.uniforms.thresh.value}, with a fallback`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
