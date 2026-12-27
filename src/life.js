@@ -28,6 +28,11 @@ export const TRAFFIC = {
   stop: 6,            // and where it stops rather than creeping the last few metres in
 }
 // `rarest` is the traffic slot always given the rarest body; see makeTraffic
+// how a pedestrian crosses: `span` is how far over the far pavement is, `chance` how often
+// they take it rather than turning the corner, `give` how far they may stray before the
+// crossing is abandoned and they go back to walking a ring
+export const CROSS = { span: 13, chance: 11, give: 26 }
+
 export const WALKERS = { count: 26, rarest: 0, near: 70, far: 95, speed: [1.1, 1.9], apart: .9 }
 
 // The grid lines a car can drive along. Asking for the nearest one is how a car finds its lane and
@@ -463,8 +468,32 @@ export function stepWalkers(ws, player, dt, t, cars) {
     // overlaps the block it runs past, so a walker can be inside its own ring and standing on
     // the carriageway. Asking onRoad for the step it is about to take covers that, and any other
     // road that is ever made a different width, without the walk knowing what a highway is.
-    if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3 || onRoad(nx, nz)) {
-      w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2
+    // CROSSING THE ROAD. "Just like the lanes for the cars, there's an invisible map of every
+    // sidewalk, crosswalk, and doorway in town."
+    //
+    // Ours had the sidewalk half and nothing else: a walker turned at every corner and walked its
+    // own block's ring for its entire life. Measured over 900 frames, pedestrians stood in the
+    // road ZERO times - which sounds like a clean result and means nobody in this town has ever
+    // crossed the street. A pavement nobody steps off is a decoration.
+    //
+    // At a corner, some of them cross instead of turning. They go straight over to the next
+    // block's pavement, which is where the zebra is drawn, and while they are on the tarmac they
+    // are in the road - correctly, and briefly.
+    if (w.cross) {
+      w.x = nx; w.z = nz
+      if (!onRoad(w.x, w.z) && Math.hypot(w.x - w.cross.x, w.z - w.cross.z) > CROSS.span * .5) w.cross = null
+      if (Math.hypot(w.x - w.cross?.x ?? 0, w.z - (w.cross?.z ?? 0)) > CROSS.give) w.cross = null
+    } else if (Math.abs(nx - bx) > edge + .3 || Math.abs(nz - bz) > edge + .3 || onRoad(nx, nz)) {
+      const n2 = mix(Math.round(w.x), Math.round(w.z), w.id)
+      // the far pavement, straight ahead across the road
+      const overX = w.x + Math.sin(w.a) * CROSS.span
+      const overZ = w.z + Math.cos(w.a) * CROSS.span
+      if (n2 % 100 < CROSS.chance && !onRoad(overX, overZ) && surfaceAt(overX, overZ) !== 'water'
+          && !(wallFn && wallFn(overX, overZ, .4))) {
+        w.cross = { x: w.x, z: w.z }        // where they stepped off, so the crossing can end
+      } else {
+        w.a += (n2 & 1 ? 1 : -1) * Math.PI / 2
+      }
     } else { w.x = nx; w.z = nz }
     // A CAR AND A PERSON CANNOT STAND IN THE SAME PLACE. The car bumped traffic and it bumped
     // police, and pedestrians were in neither list - so you drove through them, and they through

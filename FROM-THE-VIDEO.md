@@ -55,7 +55,9 @@ Robert asked for all of it: "I want the same missions and cops and everything".
   drawn in a placeholder colour and repainted per outfit, so a new person is one
   line of text. He ended with 34 townspeople.
 - `HAVE` hair, hats and sunglasses as separate pieces attached to the head
-- `PART` an invisible map of every sidewalk, crosswalk and doorway
+- `HAVE` pavements and crossings - a walker follows its block's pavement and crosses
+  the road at corners. Doorways are not modelled: people are born on pavements,
+  not out of buildings.
 
 ## 8-9. Crime, police and weapons
 

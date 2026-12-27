@@ -1698,6 +1698,39 @@ check('the marina has a harbour in it', () => {
   return `${g.children.length} pieces, ${propsMod.HARBOUR.shops} shops, tallest ${tallest.toFixed(1)}m`
 })
 
+check('pedestrians cross the road, and only to cross it', () => {
+  // "To get around, just like the lanes for the cars, there's an invisible map of every sidewalk,
+  // crosswalk, and doorway in town."
+  //
+  // We had the sidewalk half and nothing else: a walker turned at every corner and walked its own
+  // block's ring for its whole life. The check for it insisted pedestrians were NEVER in the
+  // road, which passed cleanly for months and meant nobody in this town had ever crossed the
+  // street. A pavement nobody steps off is a decoration.
+  ok(lifeMod.CROSS.chance > 0 && lifeMod.CROSS.chance < 50,
+     `${lifeMod.CROSS.chance}% of corners taken as crossings is not a town, it is a stampede`)
+  ok(lifeMod.CROSS.span > 8, 'a crossing that short does not reach the far pavement')
+
+  const s2 = new stub.THREE.Scene()
+  const people = lifeMod.makeWalkers(s2)
+  const player = { x: 0, z: 0, v: 0 }
+  let everCrossed = 0, stuckOnRoad = 0, longest = 0
+  const since = new Map()
+  for (let t = 0; t < 2400; t++) {
+    lifeMod.stepWalkers(people, player, 1 / 60, t * .017, [])
+    for (const p of people) {
+      if (!p.live) { since.delete(p); continue }
+      if (p.cross) { everCrossed++; since.set(p, (since.get(p) || 0) + 1); longest = Math.max(longest, since.get(p)) }
+      else { since.delete(p); if (world.onRoad(p.x, p.z)) stuckOnRoad++ }
+    }
+  }
+  ok(everCrossed > 0, 'nobody crossed a road in forty seconds')
+  eq(stuckOnRoad, 0, `${stuckOnRoad} pedestrian-frames standing in the road while not crossing`)
+  // A CROSSING ENDS. Without a way out they would walk in a straight line for ever, over the
+  // kerb, through the next block and off the island.
+  ok(longest < 60 * 20, `a crossing lasted ${(longest / 60).toFixed(0)} seconds - it never ends`)
+  return `${everCrossed} crossing-frames, none loitering, longest ${(longest / 60).toFixed(1)}s`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
@@ -2253,7 +2286,7 @@ check('traffic stays on the road and people stay off it', () => {
   // in a screenshot, decide you imagined, and never look for again.
   const cars = lifeMod.makeTraffic({ add() {} })
   const people = lifeMod.makeWalkers({ add() {} })
-  let carsOnRoad = 0, carsOff = 0, peopleOff = 0, peopleInRoad = 0
+  let carsOnRoad = 0, carsOff = 0, peopleOff = 0, peopleInRoad = 0, crossing = 0
   for (const [x, z] of [[0, 0], [-300, 100], [200, -150], [400, 0], [-450, -200]]) {
     // SAMPLED EVERY FRAME, not once at the end. A car is only off the road for the second or so
     // it takes to go round a bad corner, and then the lane lock puts it back - so looking after
@@ -2263,12 +2296,24 @@ check('traffic stays on the road and people stay off it', () => {
       lifeMod.stepTraffic(cars, { x, z, v: 0 }, 1 / 60, t * 0.017)
       lifeMod.stepWalkers(people, { x, z, v: 0 }, 1 / 60, t * 0.017)
       for (const c of cars) if (c.live) (world.onRoad(c.x, c.z) ? carsOnRoad++ : carsOff++)
-      for (const p of people) if (p.live) (world.onRoad(p.x, p.z) ? peopleInRoad++ : peopleOff++)
+      // A PEDESTRIAN IN THE ROAD IS CROSSING IT, or they should not be there. This used to insist
+      // on NEVER, which passed cleanly and meant nobody in the town had ever crossed the street -
+      // a pavement nobody steps off is a decoration. What it has to catch now is a pedestrian
+      // standing on the tarmac for reasons of their own.
+      for (const p of people) if (p.live) {
+        if (!world.onRoad(p.x, p.z)) peopleOff++
+        else if (p.cross) crossing++
+        else peopleInRoad++
+      }
     }
   }
   eq(carsOff, 0, `${carsOff} of ${carsOnRoad + carsOff} traffic cars were off the road`)
-  eq(peopleInRoad, 0, `${peopleInRoad} of ${peopleOff + peopleInRoad} pedestrians were standing in the road`)
-  return `${carsOnRoad} cars all on roads, ${peopleOff} people all off them`
+  eq(peopleInRoad, 0, `${peopleInRoad} pedestrians were standing in the road without crossing it`)
+  // and SOME of them do cross, or the crosswalk half of the map is not there
+  ok(crossing > 0, 'not one pedestrian crossed a road - the pavements are a closed loop')
+  const share = crossing / (crossing + peopleOff)
+  ok(share < .1, `${(share * 100).toFixed(0)}% of all pedestrian-time is spent on the tarmac`)
+  return `${carsOnRoad} cars on roads, ${peopleOff} people off them, ${crossing} crossing`
 })
 
 check('nothing reimplements the road test', () => {

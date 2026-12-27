@@ -83,7 +83,7 @@ MUT = [
  ('a car turns as sharply at 30 as at 2', 'src/car.js', 'turnAt: v => Math.min(1, v / 6) * (1 - .45 * Math.min(1, Math.max(0, (v - 12) / 24))),', 'turnAt: v => 1,'),
  ('a chop shop drop is next door',  'src/jobs.js', 'const MIN_DRIVE = 95', 'const MIN_DRIVE = 5'),
  ('a person on a car centre is skipped', 'src/car.js', 'const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0', 'if (d < 1e-4) return 0\n  const ux = dx / d, uz = dz / d'),
- ('walkers never turn the corner', 'src/life.js', 'w.a += (mix(Math.round(w.x), Math.round(w.z), w.id) & 1 ? 1 : -1) * Math.PI / 2', 'w.a += 0'),
+ ('walkers never turn the corner', 'src/life.js', '        w.a += (n2 & 1 ? 1 : -1) * Math.PI / 2', 'w.a += 0'),
  # the older checks, written before mutation-testing each one became the habit here. Forty-four
  # of eighty-eight had never been tripped by anything in this file; these are the first of them.
  ('upgrades compound when re-applied', 'src/garage.js', 'DRIVE.power    = BASE.power    * eng.power', 'DRIVE.power    = DRIVE.power    * eng.power'),
@@ -199,6 +199,8 @@ MUT = [
  ('the rarest car may not exist at all this session', 'src/life.js', '    const body = i === WALKERS.rarest ? rarestBody() : bodyByWeight(mix(i, 17, 5))', '    const body = bodyByWeight(mix(i, 17, 5))'),
  ('the harbour is built inland', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 300, z: 0, run: 110, shops: 5 }'),
  ('the harbour has one shop, not a row', 'src/props.js', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 5 }', 'export const HARBOUR = { x: 515, z: 0, run: 110, shops: 1 }'),
+ ('nobody ever crosses the road', 'src/life.js', 'export const CROSS = { span: 13, chance: 11, give: 26 }', 'export const CROSS = { span: 13, chance: 0, give: 26 }'),
+ ('a crossing never ends', 'src/life.js', "      if (Math.hypot(w.x - w.cross?.x ?? 0, w.z - (w.cross?.z ?? 0)) > CROSS.give) w.cross = null", '      void CROSS.give'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
