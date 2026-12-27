@@ -10,6 +10,14 @@
 #
 # Same refusal as the sweep: commit first.
 import subprocess, re, os, sys
+
+# THE SAME LOCK sweep.py takes - this rewrites a source file too, and a commit landing in that
+# window captures a mutation while git reports a clean tree. See tools/hooks/pre-commit.
+import atexit as _atexit, pathlib as _pathlib
+_LOCK = _pathlib.Path(__file__).resolve().parent.parent / '.sweep-running'
+_LOCK.write_text(str(os.getpid()))
+_atexit.register(lambda: _LOCK.exists() and _LOCK.unlink())
+
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 dirty = subprocess.run(['git', 'status', '--porcelain'], capture_output=True, text=True).stdout.strip()

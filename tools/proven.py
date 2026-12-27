@@ -5,6 +5,14 @@
 # tool exists to catch, sitting in its own header.
 import subprocess, re, os, sys
 
+# THE SAME LOCK sweep.py takes - this rewrites a source file too, and a commit landing in that
+# window captures a mutation while git reports a clean tree. See tools/hooks/pre-commit.
+import atexit as _atexit, pathlib as _pathlib
+_LOCK = _pathlib.Path(__file__).resolve().parent.parent / '.sweep-running'
+_LOCK.write_text(str(os.getpid()))
+_atexit.register(lambda: _LOCK.exists() and _LOCK.unlink())
+
+
 # Usage: python3 tools/proven.py
 # Takes a few minutes: it runs the whole suite once per mutation.
 os.chdir('/Users/platnm/Documents/NeonKeys')
