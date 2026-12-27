@@ -71,14 +71,20 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // Keyed off the COLUMN of blocks, the same number the HUD uses to name where you are, so the
 // name and the look can never drift apart.
 // `map` is a SIXTH colour that no building uses. Tinting the map with the architecture's own
+// A SLATE ROOF IN EVERY DISTRICT. His towns are mixed - grey roofs sitting among the terracotta
+// in every wide shot - and ours had warm roofs everywhere except the two coastal districts, which
+// is why the island read as one long stretch of red. The warm-roof detector run over his footage
+// returns 3.8% against our 29%, and a good part of that gap is simply that half his roofs are not
+// warm at all and were never being counted on either side.
+//
 // palette sounds tidy and is unreadable: the walls are shades of pale stucco that wash toward
 // one grey, and the roofs come in matching pairs, so North Key and The Strip looked identical and
 // so did Old Town and South Shore. A map is a diagram, and a diagram's colours are chosen to be
 // told apart, not to match the thing they stand for.
 const DISTRICTS = [
-  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#a25749', '#9c5442', '#8c5f4c'] },
-  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#af5642', '#b66c49', '#8f5f7a'] },
-  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#945f4c', '#8c5f4c', '#835a49'] },
+  { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#eed6a2', '#e2c492', '#dccca4'],           roof: ['#a25749', '#9c5442', '#8c5f4c', '#8d949c'] },
+  { name: 'THE STRIP', map: '#d6568f',   wall: ['#f6e3b6', '#f2cf96', '#efb98e', '#dfc9e2'], roof: ['#af5642', '#b66c49', '#8f5f7a', '#979ea4'] },
+  { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#e3d2aa', '#d5c399', '#ccbb94'],           roof: ['#945f4c', '#8c5f4c', '#835a49', '#878d91'] },
   { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#f0e4c4', '#dfe6e2', '#ebc9ae'],           roof: ['#a5634c', '#9c5442', '#9aa2a8'] },
   { name: 'MARINA', map: '#4a86c4',      wall: ['#eef1f2', '#dfe8ee', '#cfd9d8'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
