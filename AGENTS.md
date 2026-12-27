@@ -189,6 +189,19 @@ pavement, #739e44 grass - so his palette was settled before the detail was, and
 nothing here rests on a frame from the wrong build. Worth re-checking if anyone
 samples new timestamps.
 
+**NEVER COMMIT WHILE A SWEEP IS RUNNING - and there is now a hook so you
+cannot.** A sweep rewrites a source file, runs the suite, and puts it back.
+During that window `git status` is CLEAN, because the sweep restored the file
+to whatever was on disk when it started - so `git add -A` stages a live
+mutation and nothing warns you. It happened twice: once caught in time, once
+not, and a commit went in with every delivery drop pinned to the island's
+centre, inside a commit whose message was about finding faults.
+
+sweep.py now writes `.sweep-running` at the repo root and removes it on exit,
+and `tools/hooks/pre-commit` refuses while that file exists. Install it in a
+fresh clone with `cp tools/hooks/pre-commit .git/hooks/` - hooks are not
+version-controlled, so a clone without that step has no guard.
+
 **MUTATE A RULE AND SEE IF ANYTHING NOTICES - it is the only way to find what
 the suite does not cover.** A green suite tells you nothing about the rules it
 never looks at. Picking core mechanics and deliberately breaking them found

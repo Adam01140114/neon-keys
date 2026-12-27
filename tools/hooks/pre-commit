@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse to commit while a sweep has a file rewritten.
+#
+# A sweep edits a source file, runs the suite, and puts it back. During that window the tree looks
+# clean to git - the sweep restored it to whatever was there when it started - so `git add -A`
+# happily stages a mutation and nothing complains. It has happened twice: once caught before the
+# commit, once not, and a commit went in with every delivery drop pinned to the island's centre.
+root=$(git rev-parse --show-toplevel)
+if [ -f "$root/.sweep-running" ]; then
+  echo "pre-commit: a sweep is running (pid $(cat "$root/.sweep-running"))." >&2
+  echo "It rewrites source files in place, so anything you stage now may be a mutation." >&2
+  echo "Wait for it to finish, or stop it, then commit." >&2
+  exit 1
+fi

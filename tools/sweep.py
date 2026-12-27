@@ -310,6 +310,17 @@ if os.environ.get('NK_SWEEPING'):
     print('sweep.py: refusing to sweep from inside a sweep'); raise SystemExit(2)
 os.environ['NK_SWEEPING'] = '1'
 os.environ['NK_MUTATING'] = '1'   # so the anchor check stands down: anchors go missing by design
+
+# A LOCK, SO NOTHING COMMITS WHILE A FILE IS REWRITTEN. Twice now a `git add -A` has run during a
+# sweep and captured a live mutation - once nearly, once for real: a commit went in with every
+# delivery drop pinned to the island's centre. The tree looks CLEAN at that moment, because the
+# sweep restores each file to whatever was on disk when it started, so git has nothing to warn
+# about. The pre-commit hook in tools/hooks/ reads this file and refuses.
+import atexit, pathlib
+LOCK = pathlib.Path(__file__).resolve().parent.parent / '.sweep-running'
+LOCK.write_text(str(os.getpid()))
+atexit.register(lambda: LOCK.exists() and LOCK.unlink())
+
 bad = sum(go(*m) or 0 for m in MUT)
 print(f'\n{len(MUT) - bad} of {len(MUT)} regressions caught')
 raise SystemExit(1 if bad else 0)
