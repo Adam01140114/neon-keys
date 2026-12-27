@@ -169,6 +169,8 @@ function placeCar(c, px, pz, seed, others) {
 // of one lane's width. Turning left you have to reach the far lane on the far side, which is
 // three times as far. One radius for both put cars in the grass on every left turn.
 const TURN = { right: LANE, left: LANE * 2, speed: 7.5 }
+// how hard a car pulls back to the middle of its lane, per second
+const LANE_PULL = 1.4
 export const turnRadius = sign => sign > 0 ? TURN.right : TURN.left
 
 // set a car onto the arc that takes it from where it is, heading `from`, to the lane heading
@@ -318,6 +320,19 @@ export function stepTraffic(cars, player, dt, t) {
       c.x += fx * c.v * dt
       c.z += fz * c.v * dt
       c.a = DIRA[c.dir]
+      // AND IT TRACKS ITS LANE. A car only ever moves along its heading, so any sideways shove
+      // is permanent: the frame loop separates cars that touch (bumpCars), and a car pushed a
+      // metre wide of its lane drives on in the grass beside the road for ever. Measured in the
+      // live game: 82 off-road sightings in 900 frames, none of them turning, all of them
+      // driving dead straight.
+      //
+      // The checks could not see it because the shove happens in main.js and they only ever
+      // called stepTraffic. A real driver drifts back to the middle of the lane, so this one
+      // does too - gently, over about a second, which also tidies up after every bump.
+      const [ox, oz] = laneOffset(c.dir)
+      const pull = Math.min(1, dt * LANE_PULL)
+      if (fx) c.z += ((nearestZ(c.z) + oz) - c.z) * pull
+      else c.x += ((nearestX(c.x) + ox) - c.x) * pull
     }
 
     c.g.position.set(c.x, 0, c.z)

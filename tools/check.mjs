@@ -1228,6 +1228,31 @@ check('a car goes round a corner instead of jumping round it', () => {
   // width, left has to reach the far lane on the far side.
   ok(lifeMod.turnRadius(1) < lifeMod.turnRadius(-1), 'a left turn is not wider than a right turn')
 
+  // A SHOVED CAR FINDS ITS LANE AGAIN. The frame loop separates cars that touch, and a car only
+  // ever moves along its heading - so without this a sideways shove is PERMANENT and the car
+  // drives on in the grass beside the road for ever. Measured in the live game before the fix:
+  // 82 off-road sightings in 900 frames, none of them turning, all driving dead straight.
+  //
+  // No check could see it, because the shove happens in main.js and every check called only
+  // stepTraffic. So this one does the shoving itself.
+  const s3 = new stub.THREE.Scene()
+  const fleet2 = lifeMod.makeTraffic(s3)
+  const shoved = fleet2[0]
+  for (let t = 0; t < 120; t++) lifeMod.stepTraffic(fleet2, { x: 0, z: 0 }, 1 / 60, t * .017)
+  ok(shoved.live, 'the test car never came alive')
+  const beforeX = shoved.x, beforeZ = shoved.z
+  // push it four metres sideways, as a bump would
+  const acrossX = (shoved.dir === 0 || shoved.dir === 2) ? 0 : 4
+  const acrossZ = (shoved.dir === 0 || shoved.dir === 2) ? 4 : 0
+  shoved.x += acrossX; shoved.z += acrossZ
+  const strayed = Math.hypot(shoved.x - beforeX - 0, shoved.z - beforeZ - 0)
+  ok(strayed > 3, 'the test did not actually shove the car')
+  for (let t = 0; t < 180; t++) lifeMod.stepTraffic(fleet2, { x: 0, z: 0 }, 1 / 60, t * .017)
+  // it should be back on the road, whatever else it did in those three seconds
+  ok(world.onRoad(shoved.x, shoved.z),
+     `a car shoved four metres sideways was still off the road three seconds later, at `
+     + `${shoved.x.toFixed(1)}, ${shoved.z.toFixed(1)}`)
+
   // AND A CAR ALREADY GOING ROUND ONE DOES NOT START ANOTHER. Mid-arc it is between lanes with
   // its position driven by the curve, so deciding again restarts the arc from halfway round the
   // last - it spirals, or cuts the junction diagonally. Run the real traffic loop over a car

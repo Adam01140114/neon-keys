@@ -171,6 +171,7 @@ MUT = [
  ('the outline reads colour instead of depth', 'src/view.js', '    return texture2D(tDepth, uv).x;', '    return texture2D(tDiffuse, uv).r;'),
  ('a building ignores its district floors', 'src/world.js', '  const floors = span[0] + (n >>> 3) % (span[1] - span[0] + 1)', '  const floors = span[1]'),
  ('the sixth star sends no more cars than the fifth', 'src/crime.js', '  perStar: [0, 1, 2, 3, 4, 5, 7],   // police cars that come for each level', '  perStar: [0, 1, 2, 3, 4, 5, 5],'),
+ ('a shoved car never finds its lane again', 'src/life.js', '      const pull = Math.min(1, dt * LANE_PULL)', '      const pull = 0'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
