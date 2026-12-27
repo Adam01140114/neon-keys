@@ -81,11 +81,26 @@ TOWN.sandN = [-TOWN.depth / 2 - 27, -TOWN.depth / 2 - 1]    // and the northern 
 // one grey, and the roofs come in matching pairs, so North Key and The Strip looked identical and
 // so did Old Town and South Shore. A map is a diagram, and a diagram's colours are chosen to be
 // told apart, not to match the thing they stand for.
+// AND EACH ONE IS A DIFFERENT KIND OF PLACE, not the same town in another colour. The video's
+// island is built out of named neighbourhoods that look nothing like each other - "like Kento in
+// the real game, I wanted the highway to be the town's main street, so it's lined with businesses
+// almost the whole way down: gas stations, bars, diners. The houses went on the back streets
+// behind everything. Here I added a little trailer park tucked away on its own street. And up at
+// the top, a little downtown area, a small harbor with a row of shops and the fish house and
+// marina across the water."
+//
+// `floors` is the range of storeys a building there may have, so DOWNTOWN is tall and the
+// TRAILER PARK is one low row. Without it every district was 1 to 3 floors and the island read
+// as one long suburb with the map colour changing underfoot.
 const DISTRICTS = [
+  { name: 'DOWNTOWN', map: '#b06ad0', floors: [3, 6],
+    wall: ['#c6c7cb', '#c2c4ca', '#c8c9cc'],          roof: ['#7d8794', '#8d949c', '#6f7a88'] },
   { name: 'NORTH KEY', map: '#d98b4a',   wall: ['#cbc6bd', '#c9c4bb', '#c9c5be'],           roof: ['#995847', '#965643', '#8d5c49', '#8d949c'] },
   { name: 'THE STRIP', lit: 2, map: '#d6568f',   wall: ['#ccc8c0', '#cbc6bc', '#cbc3bb', '#c9c5c5'], roof: ['#a15743', '#a46347', '#8f5f7a', '#979ea4'] },
   { name: 'OLD TOWN', map: '#8a7a52',    wall: ['#c9c6be', '#c8c4bc', '#c7c3bc'],           roof: ['#925c49', '#8d5c49', '#885a47', '#878d91'] },
   { name: 'SOUTH SHORE', map: '#4aa36a', wall: ['#cbc8c1', '#c9c8c5', '#cac5bf'],           roof: ['#9b5e49', '#965643', '#9aa2a8'] },
+  { name: 'TRAILER PARK', map: '#6ad0c0', floors: [1, 1],
+    wall: ['#cdc9be', '#c9c6bc', '#cbc7bd'],          roof: ['#9aa2a8', '#8d949c', '#a3a9ad'] },
   { name: 'MARINA', map: '#4a86c4',      wall: ['#cbcac7', '#c9c8c6', '#c7c7c4'],           roof: ['#51708f', '#9aa2a8', '#6f8aa8'] },
 ]
 // EACH DISTRICT OWNS A CONTIGUOUS STRETCH OF THE ISLAND, which sounds obvious and was not what
@@ -178,7 +193,9 @@ const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
 // it read as a building, and it costs one extra box.
 function building(n, w, d, dist) {
   const g = new T.Group()
-  const floors = 1 + (n >>> 3) % 3
+  // the district decides how tall it may be; everywhere that does not say gets the old 1 to 3
+  const span = (dist && dist.floors) || [1, 3]
+  const floors = span[0] + (n >>> 3) % (span[1] - span[0] + 1)
   const h = 2.9 + floors * 1.9
   // THE BUILDING CASTS TOO. Every prop on this island had a shadow and the buildings - the
   // tallest things on it - had none; the dark bands on the road beside them were their own unlit
@@ -655,7 +672,10 @@ export function buildWorld(scene) {
         // quiet districts into the same thing. So the rate is a property of the district, read
         // from the same table that gives it its walls and its name, and one in four stays the
         // rule for everywhere that is not named after it.
-        const lit = districtAt(x).lit || 4
+        // `lit` is a ONE-IN-N divisor, so the smaller it is the brighter the district. The trap
+        // is that 1 reads as "always lit" and means NEVER: n % 1 is 0 for every n, so it can
+        // never equal 1. DOWNTOWN was written with lit: 1 and came out pitch black.
+        const lit = Math.max(2, districtAt(x).lit || 4)
         if (n % lit === 1) {
           const sw = turned ? d : w
           const sg = neonFor(n >>> 2, sw)

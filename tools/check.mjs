@@ -1156,11 +1156,26 @@ check('a building gets the number of floors the code says', () => {
   })
   ok(seen > 1000, `only ${seen} buildings in the town`)
   ok(!counts[0] && !counts[-1], `${(counts[0] || 0) + (counts[-1] || 0)} buildings have no floors at all`)
-  for (const f of [1, 2, 3]) {
-    const share = (counts[f] || 0) / seen
-    ok(share > .25 && share < .42, `${f}-floor buildings are ${(share * 100).toFixed(0)}% of the town`)
+  // THE RULE CHANGED, SO THE CHECK CHANGED. It used to insist each of 1, 2 and 3 floors was
+  // about a third of the town, because every district built the same 1-to-3 spread. Districts
+  // now declare their own range - DOWNTOWN is 3 to 6 and the TRAILER PARK is a single storey -
+  // so an even split across three heights is exactly what this should NOT see any more.
+  //
+  // What still has to hold: nothing is built outside what some district allows, every height a
+  // district declares actually gets built, and no single height swallows the town.
+  const allowed = new Set()
+  for (const d of world.DISTRICTS) {
+    const [lo, hi] = d.floors || [1, 3]
+    for (let f = lo; f <= hi; f++) allowed.add(f)
   }
-  return `${seen} buildings, floors 1/2/3 at ${[1, 2, 3].map(f => (100 * (counts[f] || 0) / seen).toFixed(0) + '%').join(' ')}`
+  const built = Object.keys(counts).map(Number).filter(f => counts[f] > 0)
+  const strays = built.filter(f => !allowed.has(f))
+  eq(strays.length, 0, `buildings with ${strays.join('/')} floors, which no district allows`)
+  const never = [...allowed].filter(f => !counts[f])
+  eq(never.length, 0, `heights a district declares and the town never builds: ${never.join('/')}`)
+  const commonest = Math.max(...built.map(f => counts[f])) / seen
+  ok(commonest < .6, `${(commonest * 100).toFixed(0)}% of the town is one height - it has flattened out`)
+  return `${seen} buildings across ${built.length} heights, commonest ${(commonest * 100).toFixed(0)}%`
 })
 
 check('nothing the generators produce is NaN, undefined or out of range', () => {
