@@ -381,6 +381,39 @@ check('the camera follows you, and lands on the pixel grid', () => {
   return `follows ${moved.toFixed(0)} m for a 144 m move, 80 targets on the grid`
 })
 
+check('crimes are priced in points, and the sixth star never cools', () => {
+  // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
+  // points you rack up, the more stars you get... punching a random civilian in front of someone
+  // is worth 12 points, which is just enough for one star." So heat is a running score and the
+  // stars are read off it, rather than each crime nudging the star count by one.
+  //
+  // And: "just like GTA 6, I added a sixth star. And once you hit six, the cops never stop
+  // looking for you." Six is the top, and the cooling clock does not run there.
+  eq(crime.WANTED.max, 6, 'there is no sixth star')
+  eq(crime.WANTED.stars[1], 12, 'one star is not twelve points, which is the number he gives')
+  const g = () => ({ wanted: 0, heat: 0, police: [], walkers: [] })
+  const a = g(); crime.commitCrime(a, 'steal')
+  eq(a.wanted, 1, 'a theft somebody saw did not reach one star')
+  const b = g(); crime.commitCrime(b, 'steal', false)
+  eq(b.wanted, 0, 'a theft nobody saw still raised the stars')
+  // points accumulate: small crimes add up to a big star, which is the point of pricing them
+  const c = g()
+  for (let i = 0; i < 3; i++) crime.commitCrime(c, 'steal')
+  ok(c.wanted >= 2, `three thefts came to ${c.wanted} stars - the points are not accumulating`)
+  // the sixth star does not cool, however long nobody is looking
+  const six = { wanted: 6, heat: 400, cool: 0, peak: 6, money: 0, t: 0, police: [],
+                player: { x: 0, z: 0 }, seenAt: null }
+  for (let i = 0; i < 200; i++) crime.stepWanted(six, 0.1)
+  eq(six.wanted, 6, `six stars cooled to ${six.wanted} after twenty seconds unseen - at six they `
+     + 'never stop looking, dead or alive')
+  // and five still does
+  const five = { wanted: 5, heat: 0, cool: 0, peak: 5, money: 0, t: 0, police: [],
+                 player: { x: 0, z: 0 }, seenAt: null }
+  for (let i = 0; i < 200; i++) crime.stepWanted(five, 0.1)
+  ok(five.wanted < 5, 'five stars never cooled either - then nothing ever cools')
+  return `12 points a star, six stars, six never cools and five does`
+})
+
 check('a theft in front of a crowd is seen', () => {
   // THE COST IS IN WHO SAW YOU, not in what you took - the line the whole crime system turns on,
   // and it lived inside main.js's act() where no check could reach it. A mutation that deleted
@@ -2836,8 +2869,12 @@ check('ramming a police car is a crime, and the worst hit is the one that counts
 
   // and main.js has to turn a police shunt into heat
   const main = codeOf('main.js')
-  ok(/worstWasPolice[\s\S]{0,120}WANTED\.heatPerHit/.test(main),
-     'main.js never adds heatPerHit when the worst hit was a police car')
+  // THE MECHANISM CHANGED, THE RULE DID NOT. Heat used to be a per-crime nudge to the star
+  // count; the video prices crimes in POINTS and reads the stars off the total, so ramming now
+  // goes through commitCrime(G, 'ram'). What this asks is unchanged: that hitting the police
+  // costs you something, and that it is the WORST hit that decides.
+  ok(/worstWasPolice[\s\S]{0,160}commitCrime\(G, 'ram'\)/.test(main),
+     'main.js never charges for the ram when the worst hit was a police car')
   return `graze, slam and miss all told apart; the worst hit decides who you hit`
 })
 
@@ -2952,7 +2989,10 @@ check('no tuning constant is decoration', () => {
   eq(dead.length, 0,
      `tuning keys nothing reads, so changing them changes nothing: ${dead.join(', ')}`)
   // and the scan has to be able to SEE a key, or it passes by reading nothing at all
-  ok(/\bWANTED\.heatPerHit\b/.test(code), 'the scan can no longer find a key it is meant to police')
+  // a canary: a key this scan is meant to police must exist, or it is policing nothing.
+  // Was WANTED.heatPerHit, which the points system replaced - crimes are priced in CRIME now
+  // and the stars read off the total, so the canary is a constant that still exists.
+  ok(/\bWANTED\.runDown\b/.test(code), 'the scan can no longer find a key it is meant to police')
   return `${files.length} files scanned, every tuning key is read somewhere`
 })
 

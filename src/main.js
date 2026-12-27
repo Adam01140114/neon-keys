@@ -11,7 +11,7 @@ import { groundTex, PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
-import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, WANTED } from './crime.js'
+import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
 import { makeSky, makeBeam, skyAt, DAY_SECONDS, startHour } from './sky.js'
 import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
@@ -248,7 +248,7 @@ function act() {
   inCar = true
   foot.g.visible = false
   // seen? the rule lives in crime.js so a check can reach it - see witnessed()
-  if (witnessed(me.x, me.z, police, walkers)) G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerCar)
+  commitCrime(G, 'steal', witnessed(me.x, me.z, police, walkers))
   const filled = offerCar(G, got, me, G.t)
   if (filled) G.say = { text: 'ORDER MATCHED  DELIVER IT', until: G.t + 2.6 }
 }
@@ -477,7 +477,7 @@ function frame(raw) {
     // day and the only cost was your own paintwork. A constant that describes a consequence and
     // is never used is worse than no constant: it reads, to anyone looking, as a thing that works.
     if (worstWasPolice && worst > DAMAGE.shunt) {
-      G.wanted = Math.min(WANTED.max, G.wanted + WANTED.heatPerHit)
+      commitCrime(G, 'ram')   // the police saw it by definition: it was them
       G.seenAt = { x: me.x, z: me.z }
     }
     if (worst > DAMAGE.shunt) {
@@ -510,6 +510,22 @@ function frame(raw) {
   // everything that can shove somebody out of the way: the car you are driving, when you are in
   // one, and all the traffic. Built fresh each frame rather than kept, because `inCar` changes.
   stepWalkers(walkers, who, dt, now, inCar ? [me, ...traffic] : traffic)
+  // RUNNING SOMEBODY DOWN. The video's whole reason for pedestrians existing - "you need some
+  // helpless victims to terrorize" - and until now they were scenery you could drive through
+  // without consequence. A walker under the wheels at speed goes down and costs you four stars'
+  // worth of points, if anyone was there to see it.
+  if (inCar && Math.abs(me.v) > WANTED.runDown) {
+    for (const w of walkers) {
+      if (!w.live || w.down) continue
+      if (Math.hypot(w.x - me.x, w.z - me.z) > CAR.wide) continue
+      w.down = true
+      w.g.visible = false
+      commitCrime(G, 'kill', witnessed(me.x, me.z, police, walkers))
+      G.say = { text: 'HIT AND RUN', until: now + 1.4 }
+      G.seenAt = { x: me.x, z: me.z }
+      break
+    }
+  }
   G.t = now; G.player = who
   G.foot = foot; G.inCar = inCar; G.traffic = traffic; G.walkers = walkers
   if (watchdog) watchdog.tick(step)

@@ -24,14 +24,40 @@ import { TOWN, surfaceAt } from './world.js'
 
 const T = window.THREE
 
+// POINTS, NOT STARS. The video is explicit about this: "every crime is worth a certain amount of
+// points, and the more points you rack up, the more stars you get" - punching a civilian in front
+// of someone is twelve points, "which is just enough for one star". So heat is a running score
+// and the star count is read off it, rather than each crime nudging the stars directly. It makes
+// a small crime in front of a crowd add up to the same star as one big one, which is the point.
+//
+// AND A SIXTH STAR, as he says: "just like GTA 6, I added a sixth star. And once you hit six, the
+// cops never stop looking for you." Six does not cool down - see stepWanted.
+const CRIME = {
+  steal: 12,         // taking a car somebody saw you take: one star exactly, by his example
+  ram: 10,           // hitting a police car
+  kill: 48,          // running a pedestrian down - four stars' worth on its own
+}
+// PUNCHING, which the video prices at twelve points, is not here yet because there are no fists
+// to throw. It goes in with the weapons, and this note is the reminder - a constant for a crime
+// the game cannot commit would sit unread, and this project fails a check for that on purpose.
 export const WANTED = {
-  max: 5,
+  max: 6,
   seen: 42,          // how far a police car can see you, in metres
   cool: 7.5,         // seconds out of sight before a star drops
-  heatPerCar: 1,     // stealing a car in front of someone
-  heatPerHit: 1,     // ramming a police car
-  perStar: [0, 1, 2, 3, 4, 5],   // police cars that come for each level
+  perStar: [0, 1, 2, 3, 4, 5, 7],   // police cars that come for each level
+  // the points at which each star lands. Twelve is one star, by his example.
+  stars: [0, 12, 36, 72, 120, 180, 260],
+  never: 6,          // at this many stars the heat never cools: they never stop looking
+  runDown: 6,        // m/s under which a car nudging a pedestrian is a nudge, not a hit-and-run
 }
+
+// how many stars a pile of points is worth
+const starsFor = points => {
+  let n = 0
+  for (let i = 1; i < WANTED.stars.length; i++) if (points >= WANTED.stars[i]) n = i
+  return n
+}
+
 
 const POLICE_PAINT = '#20264a'
 
@@ -53,7 +79,7 @@ const INTERCEPTOR = {
   turn: BASE_DRIVE.turn * 1.08,
 }
 // which rank turns up at each star level: cruisers until it is serious
-export const UNIT_AT = [0, 0, 0, 1, 1, 1]
+export const UNIT_AT = [0, 0, 0, 1, 1, 1, 1]   // and the sixth star, which never cools
 
 function buildPolice() {
   const g = buildCar(POLICE_PAINT)
@@ -153,6 +179,18 @@ export function carNear(x, z, lists, reach = DOOR_REACH) {
 }
 
 // ------------------------------------------------------------------------------- the wanted level
+// COMMIT A CRIME, BY NAME. Points go on the running score and the stars follow from it, which is
+// the video's rule: twelve points is one star, and punching a civilian in front of someone is
+// worth exactly twelve. Crimes nobody sees cost nothing, the same as taking a car nobody saw.
+export function commitCrime(g, kind, seen = true) {
+  const worth = CRIME[kind]
+  if (!worth || !seen) return 0
+  g.heat = (g.heat || 0) + worth
+  const now = starsFor(g.heat)
+  if (now > (g.wanted || 0)) g.wanted = now
+  return worth
+}
+
 export function stepWanted(g, dt) {
   // can anything see you? a police car within sight, with nothing claimed about walls - at this
   // scale a line-of-sight test through the buildings would be invisible to the player and would
@@ -163,6 +201,12 @@ export function stepWanted(g, dt) {
     if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < WANTED.seen) { watched = true; break }
   }
   g.watched = watched
+  // THE STARS ARE READ OFF THE POINTS. g.heat is the running score every crime adds to; the star
+  // count is whatever that score is worth. Keeping both means an old call that nudges g.wanted
+  // directly still works, so this did not have to land in one piece.
+  if (g.heat === undefined) g.heat = 0
+  const fromPoints = starsFor(g.heat)
+  if (fromPoints > g.wanted) g.wanted = fromPoints
   // WHERE THEY ARE LOOKING. The first version spawned replacements 95 m from the PLAYER, which
   // means they re-find you the instant they arrive and the level can never cool - measured: three
   // stars, twenty-six seconds with nothing alive to see me, and still three stars. Escaping was
@@ -183,7 +227,11 @@ export function stepWanted(g, dt) {
   if (g.wanted > 0 && g.heatSince == null) g.heatSince = g.t
   if (g.wanted <= 0 && g.peak === 0) g.heatSince = null
 
-  if (g.wanted > 0 && !watched) {
+  // AT SIX, THEY NEVER STOP. His words: "once you hit six, the cops never stop looking for you.
+  // Dead or alive, they're going to get you. It's only a matter of time." So the cooling clock
+  // does not run at all up there - there is no waiting it out, only being taken.
+  if (g.wanted >= WANTED.never) g.cool = 0
+  else if (g.wanted > 0 && !watched) {
     g.cool += dt
     if (g.cool >= WANTED.cool) {
       g.cool = 0; g.wanted--
@@ -242,7 +290,7 @@ export function stepWanted(g, dt) {
 export function stepPolice(g, dt, t) {
   // the rank follows the CURRENT star level, so a chase that escalates while it is happening
   // escalates the cars already on the road rather than only the next ones to arrive
-  const tune = UNIT_AT[Math.max(0, Math.min(5, Math.round(g.wanted || 0)))] ? INTERCEPTOR : CRUISER
+  const tune = UNIT_AT[Math.max(0, Math.min(WANTED.max, Math.round(g.wanted || 0)))] ? INTERCEPTOR : CRUISER
   for (const p of g.police) {
     if (!p.live) continue
     p.tune = tune
