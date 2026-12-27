@@ -248,7 +248,7 @@ down while a mutation is applied and so cannot be reached by one - it was
 proved by hand instead, and `tools/check.mjs` says so beside it.
 
 WHAT THE WATCHDOG IS FOR, and it earned its keep on 26 December: it found three
-faults that 157 headless checks and 320 mutations all missed. Police cars drove
+faults that the whole headless suite and every mutation in it missed. Police cars drove
 into the sea while chasing - 332 frames of 753 in one pursuit - because they
 were born on dry land and nothing kept them there afterwards. Cars shoved off
 their lane by a collision never came back, because a car only moves along its
