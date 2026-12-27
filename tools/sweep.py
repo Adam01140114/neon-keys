@@ -211,6 +211,8 @@ MUT = [
  ('the night stops being blue',    'src/sky.js',   'amb: [0x3f58a0, .74]', 'amb: [0xa09080, .74]'),
  ('the grass loses its yellow',    'src/pixels.js','#5f8a45', '#3a7a38'),
  ('the pavement goes blue-grey',   'src/world.js', "box(w, .3, d, '#9c9791')", "box(w, .3, d, '#9aa0ab')"),
+ ('the median grows into the traffic', 'src/world.js', 'const MED = 2.0', 'const MED = 4.0'),
+ ('the median is planted on every street', 'src/world.js', 'const med = wide > 11', 'const med = wide > 1'),
  ('the crossings lose an arm', 'src/world.js', "for (const sgn of [-1, 1]) zebra(jx + sgn * (halfNS + clear + depth / 2), jz, false, wide - 1.2, depth)", "for (const sgn of [1]) zebra(jx + sgn * (halfNS + clear + depth / 2), jz, false, wide - 1.2, depth)"),
  ('the crossings stop being drawn', 'src/world.js', 'const bar = .62, gap = .52, step = bar + gap', 'const bar = 0, gap = .52, step = bar + gap'),
  ("a car roof goes flat again", 'src/car.js', 'const ROOF_SHADE = .78', 'const ROOF_SHADE = 1'),

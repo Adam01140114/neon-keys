@@ -447,11 +447,30 @@ export function buildWorld(scene) {
         dashesAlong(a, b, (t, len) => paint(x + off, t + len / 2, .15, len, WHITE, 0.021))
     }
   }
+  // A GRASS MEDIAN ON THE WIDE ROADS. His highway is two carriageways with a planted strip down
+  // the middle, a double yellow either side of IT rather than one down the centre of the tarmac,
+  // and the lamps standing in the strip. Ours was one flat sheet of asphalt.
+  //
+  // MED is 2 m and that is not an aesthetic choice: traffic sits at TOWN.lane / 2 = 2.2 m off the
+  // centre line and a car is 1.9 m wide, so its inner flank runs at 1.25 m. A strip wider than
+  // 2.5 m would have cars driving through the planting. This one clears them with room to spare,
+  // and if the lane width ever changes the arithmetic above is where to look.
+  const MED = 2.0
   for (const [z, wide] of crossZ) {
+    const med = wide > 11
+    const edge = med ? MED / 2 + .3 : .26
     for (const [a, b] of runs(-TOWN.width / 2 - TOWN.overX, TOWN.width / 2 + TOWN.overX, crossX)) {
-      for (const off of [-.26, .26]) paint((a + b) / 2, z + off, b - a, .17, YELLOW, 0.031)
-      if (wide > 11) for (const off of [-wide / 4, wide / 4])
-        dashesAlong(a, b, (t, len) => paint(t + len / 2, z + off, len, .15, WHITE, 0.031))
+      for (const off of [-edge, edge]) paint((a + b) / 2, z + off, b - a, .17, YELLOW, 0.031)
+      if (med) {
+        // the planting itself, laid over the road and broken at every junction like the paint
+        const g = groundTex('grass'); g.repeat.set((b - a) / 4, MED / 4)
+        const m = new T.Mesh(new T.PlaneGeometry(b - a, MED), new T.MeshLambertMaterial({ map: g }))
+        m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, 0.05, z)
+        m.userData.ground = 'grass'
+        scene.add(m)
+        for (const off of [-wide / 4, wide / 4])
+          dashesAlong(a, b, (t, len) => paint(t + len / 2, z + off, len, .15, WHITE, 0.031))
+      }
     }
   }
 

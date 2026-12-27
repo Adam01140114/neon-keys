@@ -3302,6 +3302,32 @@ check('no material is given a property it ignores', () => {
 // mutation at all: `((hour % 24) + 24) % 24` guards against a negative hour, and the clock is
 // `(startHour + elapsed) % 24` with startHour 16.5, so a negative can never arrive. Defensive
 // code against an impossible input is not a gap, and a check for it would assert nothing.
+check('the wide road has a planted median and the narrow ones do not', () => {
+  // His highway is two carriageways with a planted strip between them. The width is pinned by
+  // traffic, not taste: cars sit at TOWN.lane / 2 off the centre line and are CAR.wide across, so
+  // their inner flank is what the planting must not reach. This checks the geometry rather than
+  // the look, because the look is fine right up until a car is driving through a hedge.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const T2 = world.TOWN
+  const strips = []
+  scene.traverse(o => {
+    if (!o.isMesh || o.userData?.ground !== 'grass') return
+    if (Math.abs((o.position?.y ?? 0) - 0.05) > 1e-6) return
+    strips.push(o)
+  })
+  ok(strips.length > 0, 'no median anywhere - the wide road is one flat sheet of asphalt again')
+  const wrongRoad = strips.filter(o => Math.abs(o.position.z - world.highwayZ) > .01)
+  eq(wrongRoad.length, 0, `${wrongRoad.length} median strips are not on the wide road - a side `
+     + 'street has been planted, which would put traffic through it')
+  const widest = Math.max(...strips.map(o => o.geometry.parameters.height))
+  const innerFlank = T2.lane / 2 - car.CAR.wide / 2
+  ok(widest / 2 < innerFlank, `the median is ${widest} m wide, reaching ${widest / 2} m from the `
+     + `centre line, and a car's inner flank runs at ${innerFlank.toFixed(2)} m - traffic would `
+     + 'be driving through the planting')
+  return `${strips.length} strips, ${widest} m wide, clear of a flank at ${innerFlank.toFixed(2)} m`
+})
+
 check('every junction has a crossing on all four arms', () => {
   // His intersections all have them and they are the most legible thing on his tarmac after the
   // centre line. Ours had bare asphalt. They live at their own two heights, just above the lane
