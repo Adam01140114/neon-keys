@@ -209,6 +209,7 @@ MUT = [
  ('the pool is smaller than the rules ask for', 'src/crime.js', 'export const POLICE_POOL = Math.max(...WANTED.perStar)', 'export const POLICE_POOL = 6'),
  ('a paint has no name to ask for it by', 'src/jobs.js', "  'RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE',", "  'RED', 'ORANGE', 'YELLOW', 'GREEN',"),
  ('a star level has no points threshold', 'src/crime.js', '  stars: [0, 12, 36, 72, 120, 180, 260],', '  stars: [0, 12, 36, 72, 120, 180],'),
+ ('the load falls instantly, so no lead is needed', 'src/plane.js', 'export const fallTime = (h = PLANE.height, g = PLANE.gravity) => Math.sqrt(2 * h / g)', 'export const fallTime = (h = PLANE.height, g = PLANE.gravity) => 0.01'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
