@@ -140,6 +140,16 @@ asking why. .34 and .36 clear the top: light hidden by the kerb went from 4.0%
 of a night frame to 0.6%. I read .15 as "the height of the pavement" three
 times in one day. Flat things on this island must clear .30, not .15.
 
+**The video shows his EARLY build too, and it did not poison the palette -
+checked, not assumed.** Four seconds before the frame I measured hardest, the
+same stretch of road is greybox: flat, untextured, no props. A progression
+video mixes builds, and sampling across that is exactly how a palette gets
+fitted to something he later threw away. Measured the greybox frame against the
+finished ones and they return the SAME colours - #635b61 road, #bfad91
+pavement, #739e44 grass - so his palette was settled before the detail was, and
+nothing here rests on a frame from the wrong build. Worth re-checking if anyone
+samples new timestamps.
+
 **His neon could not be measured, so his neon did not change anything here.**
 Three detectors in a row caught something else: bright-and-saturated found his
 lit WINDOWS, a cyan filter on 144 pixels found a sign at #25b5a5, and widening
