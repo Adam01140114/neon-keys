@@ -1509,3 +1509,24 @@ crude and it works.
 The strongest version of this is the check that reads every `g.field` drawHud
 touches and insists main.js passes it. One check, and it has caught seven
 fields so far.
+
+#### Two numbers in two files that have to agree
+This turned up four times in one day, each time with both halves reading
+perfectly well on their own:
+
+- `lit: 1` meant "bright" and delivered a pitch-black district, because the
+  test is `n % lit === 1` and `n % 1` is always 0.
+- `DOOR_REACH` was a flat 3.6 m while the push that moves a person clear of a
+  car scales with the car's LENGTH - so a 7.4 m box truck left 0.28 m of slack.
+- The watchdog's star limit was 5 while the rules said 6, so it would have
+  called correct play a fault at the top of a chase.
+- `WANTED.perStar` asked for seven police cars and the pool held six, so the
+  sixth star quietly delivered a five-star chase.
+
+The shape is always the same: a constant promising something the code around it
+cannot deliver. Neither half looks wrong. Nothing throws.
+
+**Derive one from the other where you can** - the police pool is
+`Math.max(...WANTED.perStar)` now, and the door reach is the car's own bump
+radius plus a constant gap. Where you cannot, assert the pair: see "tables that
+have to agree with each other do", which holds eight of them.
