@@ -15,7 +15,8 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` the camera moves ONE PIXEL AT A TIME so nothing shimmers
 - `HAVE` lighting picks three colours per object - lit, kind of lit, shadow
 - `HAVE` shadows are PURPLE, not grey, because outside shadows are lit by the blue sky
-- `TODO` every object has its own BLACK OUTLINE - "a big part of the pixel art style"
+- `HAVE` every object has its own BLACK OUTLINE - "a big part of the pixel art style"
+  (`makeOutline` in `src/view.js`, a depth-based edge pass wired in `src/main.js`)
 
 ## 3. Driving
 
@@ -25,9 +26,10 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 
 - `HAVE` a narrow strip of land with a HIGHWAY RUNNING DOWN THE MIDDLE (his Kento,
   from GTA 6's chapter 1), "lived-in, working-class"
-- `TODO` the highway is the town's MAIN STREET, lined with businesses almost the
+- `HAVE` the highway is the town's MAIN STREET, lined with businesses almost the
   whole way: GAS STATIONS, BARS, DINERS
-- `TODO` houses on the BACK STREETS behind the highway
+- `HAVE` houses on the BACK STREETS behind the highway (both from `buildingKind`
+  in `src/world.js`: 70% shops within `FRONTAGE` of the highway, 60% houses beyond it)
 - `HAVE` a TRAILER PARK, one storey
 - `HAVE` a DOWNTOWN, 3 to 6 storeys
 - `HAVE` a HARBOUR with a row of shops and a FISH HOUSE, on the marina's shore
@@ -49,7 +51,8 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 ## 7. Traffic and NPCs
 
 - `HAVE` invisible lines down each lane that cars follow
-- `TODO` intersections have CURVED lines for every possible turn
+- `HAVE` intersections have CURVED lines for every possible turn (`turnPath` in
+  `src/life.js`; cars arc through a corner over 55 frames, never more than 1.6 deg a frame)
 - `HAVE` no traffic lights - he decided against them too
 - `HAVE` THREE blank bodies (a regular guy, a woman, a bigger person); every part
   drawn in a placeholder colour and repainted per outfit, so a new person is one

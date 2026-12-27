@@ -1561,3 +1561,7 @@ mutation survives, ask what ELSE changed since it last passed.
   was written into props.js, AGENTS.md and the commit log, and was used to
   design the fences - and the sweep still found that refilling the yards with
   trees broke nothing. Budget the thing that costs, in the suite.
+- **The video checklist has lied in both directions.** It said `HAVE` for parked
+  cars when the town had none, and `TODO` for the outline pass, the highway
+  frontage, the back-street houses and the curved turn paths months after all
+  four landed. Check a claim against the code before trusting or repeating it.
