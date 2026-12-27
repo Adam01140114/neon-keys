@@ -1654,9 +1654,37 @@ check('nothing is exported that nobody reads', () => {
       private_.push(`${f}: ${name}`)
     }
   }
+  // AND AN IMPORT IS NOT A USE. shakeOffset was imported into main.js and never called: every
+  // shot added to a number nothing read, so the screen never moved. This scan passed it, because
+  // the import line mentions the name twice and that was enough to look like a reader. A
+  // function that is imported and never called is exactly as dead as one nobody imports, and it
+  // is worse to find, because the import line makes it look wired up.
+  const importOnly = []
+  for (const f of files) {
+    for (const m of text(f).matchAll(/export function (\w+)/g)) {
+      const name = m[1]
+      for (const other of files) {
+        if (other === f) continue
+        const body = text(other)
+        // does this file import the name, and then never call it?
+        const imp = body.match(new RegExp(`import \\{([^}]*\\b${name}\\b[^}]*)\\} from`))
+        if (!imp) continue
+        // AN ALIASED IMPORT IS STILL A USE. `load as loadSave` mentions `load` once on the import
+        // line and never again - the body says loadSave. Look for whichever name the body uses.
+        const alias = imp[1].match(new RegExp(`\\b${name}\\s+as\\s+(\\w+)`))
+        const wanted = alias ? alias[1] : name
+        // MENTIONED AGAIN AT ALL, not necessarily CALLED. Insisting on a `name(` call reported
+        // ten files that pass the function somewhere as a value, which is a real use. What is
+        // never a use is a name that appears on the import line and nowhere else in the file.
+        const withoutImports = body.replace(/^import [^\n]*$/gm, '')
+        if (!new RegExp(`\\b${wanted}\\b`).test(withoutImports)) importOnly.push(`${other} imports ${name} and never uses it`)
+      }
+    }
+  }
+  eq(importOnly.length, 0, 'imported but never used: ' + importOnly.join(', '))
   eq(unused.length, 0, 'exported and never read: ' + unused.join(', '))
   eq(private_.length, 0, 'exported but nothing outside the file takes it: ' + private_.join(', '))
-  return `${files.length} modules, every export read somewhere and taken by somebody`
+  return `${files.length} modules, every export read somewhere, taken by somebody, and called`
 })
 
 check('every push-apart distance comes from the car, not a literal', () => {

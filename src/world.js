@@ -13,7 +13,7 @@
 // taken now and one taken after a change differ ONLY by the change, which is the only way an art
 // direction can be judged.
 
-import { mix, pick, PAL, groundTex, sheet, tex, grain, windowTex } from './pixels.js'
+import { mix, pick, PAL, groundTex, windowTex } from './pixels.js'
 import { dressBlock, palm, neonFor, SUN, shadow } from './props.js'
 import { buildCar, PAINT } from './car.js'
 

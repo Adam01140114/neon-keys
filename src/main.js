@@ -7,11 +7,11 @@
 // is built on top of it.
 
 import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT } from './view.js'
-import { groundTex, PAL } from './pixels.js'
+import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, SHAKE, POLICE_GUN } from './guns.js'
-import { BURN, gradeDamage, stepBurn, ignite, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
+import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, MISSIONS, BRIAN, CHASE } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
@@ -20,7 +20,7 @@ import { makeAudio } from './audio.js'
 import { makeGate, startSprint, stepSprint, sprintLeft, SPRINT } from './sprint.js'
 import { shadowMat, LAMP, applyLights } from './props.js'
 import { buildCar, newCar, repaint, stepCar, setWalls, setSurface, bumpCars, worstImpact, wrecked, thumbDrive, hurt, paintDamage, bumpRadius, DAMAGE, SINK, PAINT, CAR, BODIES, bodyOf, DRIVE, BASE_DRIVE } from './car.js'
-import { makeDrop, newOrder, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
+import { makeDrop, offerCar, stepOrder, orderName, ORDER, PAINT_NAME } from './jobs.js'
 import { UPGRADES, MAX_LEVEL, LOCKUP, priceOf, applyUpgrades } from './garage.js'
 import { makeCoach, stepCoach, CHASE_TIP, needsChaseTip } from './coach.js'
 import { makeRecords, offer, addEarned, format, RECORDS } from './records.js'
@@ -787,7 +787,12 @@ function frame(raw) {
   // The camera sits ahead of the car by a little of its own velocity, so you see where you are
   // going rather than where you are. Snapped to the pixel grid by aimAt - without that the whole
   // world shimmers as you drive, which is the single most common way pixel art in 3D goes wrong.
-  aimAt(cam, who.x + (who.vx || 0) * .45, who.z + (who.vz || 0) * .45)
+  // AND THE SHAKE ACTUALLY MOVES THE CAMERA. It did not: shakeOffset was imported and never
+  // called, so every shot added to a number that nothing read. "Muzzle flash, hit markers,
+  // screen shake" is a list of things the player FEELS - a shake that only exists in a variable
+  // is the one kind of polish that is worse than none, because it looks done.
+  const sh = shakeOffset(G, now)
+  aimAt(cam, who.x + (who.vx || 0) * .45 + sh.x, who.z + (who.vz || 0) * .45 + sh.z)
 
   gl.render(scene, cam)
 

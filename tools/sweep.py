@@ -122,6 +122,8 @@ MUT = [
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
  ('a long spoken line never drops to a smaller font', 'src/hud.js', '    const scale = textWidth(g.say, 2) + SAY_PAD * 2 <= WIDTH ? 2 : 1', '    const scale = 2'),
  ("the player's own car never shows smoke", 'src/wreck.js', '  plume.visible = on && car.live !== false', '  plume.visible = on && car.live'),
+ ('the screen shake never reaches the camera', 'src/main.js', '  const sh = shakeOffset(G, now)', '  const sh = { x: 0, z: 0 }'),
+ ('the shake never fades', 'src/guns.js', '  g.shake = Math.max(0, g.shake - SHAKE.decay * dt * (g.shake / SHAKE.max + .35))', '  g.shake = g.shake'),
  ('the gun follows the cursor instead of sixteen directions', 'src/guns.js', '  const snapped = snapAim(aim)', '  const snapped = aim'),
  ('there are thirty-two aim directions, not sixteen', 'src/guns.js', 'export const AIMS = 16', 'export const AIMS = 32'),
  ('a bullet steps once a frame and jumps through people', 'src/guns.js', '    const slices = 4', '    const slices = 1'),
