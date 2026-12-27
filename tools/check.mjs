@@ -239,6 +239,12 @@ check('the colour names match the paints one for one', () => {
   return `${car.PAINT.length} paints, ${jobs.PAINT_NAME.length} names`
 })
 
+const ctx2dFills = () => {
+  // the stub's single shared 2d context records every fillRect; this reads the last tile drawn
+  const c = stub.THREE && globalThis.document ? globalThis.document.createElement('canvas') : null
+  return c ? c.getContext('2d')._fills.slice(-4) : []
+}
+
 check('a window is panes, not a painted stripe', () => {
   // His buildings have a frame round each pane and a gap between them, and that is most of what
   // makes them look built. Every floor here was ONE unbroken band of glass the width of the
@@ -249,10 +255,20 @@ check('a window is panes, not a painted stripe', () => {
   const t = pixels.windowTex('#3c5878', '#c9c2b2')
   ok(t.repeat.x > 1, `the window texture repeats ${t.repeat.x} times across a wall - one pane `
      + 'stretched the width of the building is the stripe this replaced')
-  // the tile must actually have a frame: glass must not fill it
+  // AND THE TILE MUST ACTUALLY HAVE A FRAME. Checking only the repeat let a mutation that fills
+  // the whole tile with glass walk through: five panes a wall, every one of them frameless, which
+  // is five stripes instead of one. The stub records every fillRect, so ask what was painted.
   const sh = pixels.sheet(8, 4)
-  ok(sh.x, 'the sheet helper stopped returning a context')
-  return `${t.repeat.x} panes per wall, framed`
+  sh.x._fills.length = 0
+  pixels.windowTex('#3c5878', '#c9c2b2')
+  const fills = ctx2dFills()
+  const frame = fills.find(f => f.c === '#c9c2b2')
+  const glass = fills.find(f => f.c === '#3c5878')
+  ok(frame && glass, 'the window tile no longer paints both a frame and a pane')
+  ok(glass.w < frame.w && glass.h < frame.h,
+     `the pane is ${glass.w}x${glass.h} inside a frame of ${frame.w}x${frame.h} - it fills the `
+     + 'tile, so every pane is frameless and the wall is striped again')
+  return `${t.repeat.x} panes per wall, pane ${glass.w}x${glass.h} inside ${frame.w}x${frame.h}`
 })
 
 check('every tool that rewrites a source file takes the lock', () => {
