@@ -19,8 +19,13 @@ const T = window.THREE
 // saturated car in full sun lost the top of its range, and while a car is small enough that the
 // silhouette carries it - the shaded faces were nowhere near clipping - there is no reason to
 // throw the detail away. The hue is untouched; only the brightness moves, by a few units.
+// The yellow is his. A flat panel in his diner car park reads #fbbe0a across 5,898 pixels, and
+// ours rendered (252,198,56) against his (251,190,10) - the red and the green already matched and
+// the blue did not, which is the difference between a taxi yellow and a pale one. Blue dropped to
+// 10 at source. The rest of that car park is specific VEHICLES - a garbage truck, pickups - not a
+// palette, so nothing else here was fitted to it.
 export const PAINT = [
-  '#d04547', '#d08834', '#d0ae37', '#4aa35c', '#2f7fd8',
+  '#d04547', '#d08834', '#d0ae0a', '#4aa35c', '#2f7fd8',
   '#8a56c4', '#d0cdc5', '#2b2f3a', '#28b4a8', '#d0548f',
 ]
 
