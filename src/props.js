@@ -318,7 +318,13 @@ export function neonFor(n, w) {
 // street every time you drive down it.
 // how full a back yard is, and how far in from the block edge it starts - far enough that
 // nothing lands inside the ring of buildings round the outside
-const YARD = { least: 3, most: 6, clear: 15 }
+// AND WHAT A YARD COSTS. Three to six things per block was 1,046 extra meshes and took the
+// frame rate from a steady 60 to 55 - eight per cent for the back gardens, which is a lot. The
+// cost is not the mesh count: a tree is a QUAD WITH alphaTest, which cannot batch and has to be
+// sorted, while a hedge is an ordinary opaque box. So a yard leans to hedges and holds fewer
+// things, and the look survives because a hedge at five pixels per metre is a green mass and so
+// is a tree.
+const YARD = { least: 2, most: 4, clear: 15, treeIn: 4 }
 
 export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
   const n0 = mix(c + 90, r + 90, 17)
@@ -338,7 +344,7 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
     const ox = (((n >>> 3) % 1000) / 1000 - .5) * 2 * INNER
     const oz = (((n >>> 13) % 1000) / 1000 - .5) * 2 * INNER
     const what = n % 10
-    const g = what < 6 ? tree(n) : hedge(n, 2 + (n >>> 23) % 3)
+    const g = what < YARD.treeIn ? tree(n) : hedge(n, 2 + (n >>> 23) % 3)
     g.position.set(bx + ox, 0, bz + oz)
     g.rotation.y = ((n >>> 19) % 4) * Math.PI / 2
     scene.add(g)

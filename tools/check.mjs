@@ -3041,6 +3041,19 @@ check('the streets are furnished, not just lit', () => {
   })
   ok(inner.length > 400, `only ${inner.length} things growing inside the blocks - the yards are bare`)
   ok(new Set(inner).size >= 2, 'every yard holds the same one thing')
+
+  // AND THE YARDS ARE CHEAP. Three to six things a block was 1,046 extra meshes and took the
+  // frame rate from a steady 60 to 55 - eight per cent for the back gardens, measured by
+  // building the town with and without them. The cost is not the count: a tree is a QUAD WITH
+  // alphaTest, which cannot batch and has to be sorted, while a hedge is an opaque box.
+  //
+  // So most of a yard is hedges. This holds the ratio rather than the totals, because the thing
+  // that costs is the share of the greenery that is transparent.
+  const yardTrees = inner.filter(p2 => p2 === 'tree').length
+  ok(yardTrees < inner.length * .55,
+     `${yardTrees} of ${inner.length} things in the yards are alphaTest quads - too many to sort`)
+  ok((n.tree || 0) + (n.hedge || 0) + (n.palm || 0) < 1400,
+     `${(n.tree||0)+(n.hedge||0)+(n.palm||0)} pieces of vegetation is past what 60 fps allows`)
   for (const k of ['bin', 'bench', 'hedge', 'palm'])
     ok(share(k) > 2, `${k}: only ${n[k] || 0} in the whole town (${share(k).toFixed(1)}%) - effectively not there`)
   return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')
