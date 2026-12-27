@@ -1530,3 +1530,22 @@ cannot deliver. Neither half looks wrong. Nothing throws.
 `Math.max(...WANTED.perStar)` now, and the door reach is the car's own bump
 radius plus a constant gap. Where you cannot, assert the pair: see "tables that
 have to agree with each other do", which holds eight of them.
+
+#### A later change can hide an earlier check
+Two mutations survived a sweep that the same check had caught an hour before.
+Nothing about either change was wrong:
+
+The streets were planted, and a check compared every plant in the town against
+every lamp. Then the back YARDS were planted - four hundred trees and hedges
+that have nothing to do with the street frontage. After that the frontage could
+go back to a lamp at both ends and a row of bins and the total still passed.
+
+**A check that sums over the whole world can be satisfied by a part of the
+world the change never touched.** Count the thing where it lives: the frontage
+check now looks only at props near block edges, and the yard check only at
+props near block centres.
+
+This is the same shape as cooling that dropped the star and left the points -
+a broken mechanism hiding the check for the rule above it - and the same shape
+as the sixth-star mutation surviving because cooling was already dead. When a
+mutation survives, ask what ELSE changed since it last passed.
