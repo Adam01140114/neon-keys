@@ -693,13 +693,21 @@ check('aiming is quantised to sixteen directions, and bullets obey them', () => 
 })
 
 check('a bullet cannot jump through somebody between two frames', () => {
-  // A pistol round does 95 m/s. At 60 fps that is 1.6 m a frame - wider than a person. Stepped
-  // once a frame it walks straight past anyone it should have hit, and the miss gets blamed on
-  // aiming. The bullet is stepped in slices for exactly this reason.
+  // A pistol round does 95 m/s. At a clean 60 fps that is 1.58 m a frame, which is still inside
+  // twice the hit radius, so it cannot tunnel and testing at 60 proves nothing - the mutation
+  // that steps once a frame SURVIVED a version of this check that used 1/60.
+  //
+  // It is the DROPPED frame that matters. A stutter to 20 fps moves the bullet 4.75 m in one
+  // step and it steps clean over anyone standing between. Frames get dropped in this game: the
+  // town is 3,500 solids and the first garage visit of a session builds meshes. A bullet that
+  // only connects when the machine keeps up is a bullet that misses for reasons the player
+  // cannot see.
+  const SLOW = 1 / 20
   const victim = { x: 0, z: 12, hp: 100 }
   let bs = guns.shoot({ x: 0, z: 0 }, 0, 'pistol', 0)
-  for (let i = 0; i < 40 && bs.length; i++) bs = guns.stepBullets(bs, [victim], 1 / 60)
-  ok(victim.hp < 100, 'a bullet fired straight at somebody twelve metres away missed entirely')
+  for (let i = 0; i < 40 && bs.length; i++) bs = guns.stepBullets(bs, [victim], SLOW)
+  ok(victim.hp < 100, 'a bullet fired straight at somebody twelve metres away stepped over them '
+     + 'on a dropped frame')
 
   // it stops at what it hits rather than carrying on through the queue
   const first = { x: 0, z: 8, hp: 100 }, second = { x: 0, z: 9.5, hp: 100 }
