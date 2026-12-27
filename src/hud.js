@@ -111,7 +111,11 @@ export function drawHud(hud, g) {
   const w = textWidth(money, 2)
   x.fillStyle = 'rgba(12,18,32,.72)'
   x.fillRect(426 - w - 12, 6, w + 8, 16)
-  text(x, money, 426 - w - 8, 10, '#f5d76e', 2)
+  // HIS GREEN, measured off the video rather than guessed: the money in his top-right reads
+  // #a6ed6b, a bright lime, where ours was a warm gold. Picking it out took some care - the
+  // commonest green in that corner of his frame by a factor of sixteen is the GRASS behind the
+  // HUD, at the very colour this game's grass was matched to earlier today.
+  text(x, money, 426 - w - 8, 10, '#a6ed6b', 2)
 
   // the time, under the money - small, because it is reference rather than a readout you watch
   if (g.hour != null) {

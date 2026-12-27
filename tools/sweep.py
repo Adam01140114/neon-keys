@@ -152,7 +152,7 @@ MUT = [
  # centre, the lane offset, over two minutes - the same as shipped. The turn-snap re-computes a
  # value the car already has. Dropped rather than defended; see the three outcomes in AGENTS.md.
  # hud.js had ONE mutation against it, and the HUD is what the player looks at every frame.
- ('the money readout runs off the right edge', 'src/hud.js', "text(x, money, 426 - w - 8, 10, '#f5d76e', 2)", "text(x, money, 426 - 8, 10, '#f5d76e', 2)"),
+ ('the money readout runs off the right edge', 'src/hud.js', "text(x, money, 426 - w - 8, 10, '#a6ed6b', 2)", "text(x, money, 426 - 8, 10, '#a6ed6b', 2)"),
  ('the speed is always zero', 'src/hud.js', 'const mph = Math.round(Math.abs(g.speed) * 2.23694)', 'const mph = 0'),
  ('every wanted star reads as earned', 'src/hud.js', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted)', 'star(x, 213 - (n * sw) / 2 + i * sw, 7, true)'),
  ('the sprint clock loses its decimal', 'src/hud.js', 'const c = g.clock.toFixed(1)', 'const c = String(Math.round(g.clock))'),
