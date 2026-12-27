@@ -21,8 +21,8 @@ export const PAL = {
   // wide for contrast and the ground came out as television static - at one texel per screen
   // pixel, a palette that reads as "nice variety" in a swatch reads as noise on a field. Texture
   // is meant to be noticed when you look for it, not before.
-  sea:      ['#179aa6', '#1ba4b0', '#139099', '#2ab6bd'],
-  sand:     ['#e3d6a9', '#ecdfb5', '#d8ca9c', '#f2e8c6'],
+  sea:      ['#289099', '#2c9aa3', '#24868c', '#3bacb0'],
+  sand:     ['#cab98e', '#d3c29a', '#bfad81', '#d9cbab'],
   grass:    ['#5f8a45', '#68964b', '#587d40', '#72a252'],
   road:     ['#515061', '#585768', '#4b4a5a', '#616173'],
   neonCyan: '#45f2e6',
@@ -90,6 +90,11 @@ export function groundTex(kind) {
   if (kind === 'road')       grain(sh, 0, 0, 32, 32, PAL.road,  11, .07)
   else if (kind === 'sand')  grain(sh, 0, 0, 32, 32, PAL.sand,  23, .06)
   else if (kind === 'grass') grain(sh, 0, 0, 32, 32, PAL.grass, 31, .12)
+  // PAL.sea is the WATER - the plane you can drive into and sink in. The sky table's `sea` is a
+  // different thing with the same name: the renderer's clear colour, the void past the island's
+  // edge. Matching his water and editing only the sky moved the horizon and left the sea exactly
+  // as it was, and the measurement said so - the colour had not shifted by a single unit. They
+  // are kept in step on purpose, so the water meets the horizon without a seam.
   else                       grain(sh, 0, 0, 32, 32, PAL.sea,   43, .04)
   return tex(sh)
 }
