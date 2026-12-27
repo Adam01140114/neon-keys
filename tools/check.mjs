@@ -1241,12 +1241,18 @@ check('a car goes round a corner instead of jumping round it', () => {
   for (let t = 0; t < 120; t++) lifeMod.stepTraffic(fleet2, { x: 0, z: 0 }, 1 / 60, t * .017)
   ok(shoved.live, 'the test car never came alive')
   const beforeX = shoved.x, beforeZ = shoved.z
-  // push it four metres sideways, as a bump would
-  const acrossX = (shoved.dir === 0 || shoved.dir === 2) ? 0 : 4
-  const acrossZ = (shoved.dir === 0 || shoved.dir === 2) ? 4 : 0
+  // CLEAR OF THE ROAD, not four metres. A road is 8.8 m wide, so a four-metre shove leaves the
+  // car on tarmac and `onRoad` says yes however badly the lane tracking works - that version
+  // passed with the tracking deleted entirely. Push it until it is genuinely in the grass, and
+  // check it was in the grass before carrying on.
+  const across = 9
+  const acrossX = (shoved.dir === 0 || shoved.dir === 2) ? 0 : across
+  const acrossZ = (shoved.dir === 0 || shoved.dir === 2) ? across : 0
   shoved.x += acrossX; shoved.z += acrossZ
-  const strayed = Math.hypot(shoved.x - beforeX - 0, shoved.z - beforeZ - 0)
-  ok(strayed > 3, 'the test did not actually shove the car')
+  const strayed = Math.hypot(shoved.x - beforeX, shoved.z - beforeZ)
+  ok(strayed > across - 1, 'the test did not actually shove the car')
+  ok(!world.onRoad(shoved.x, shoved.z),
+     'the shove left the car on the road, so returning to it proves nothing')
   for (let t = 0; t < 180; t++) lifeMod.stepTraffic(fleet2, { x: 0, z: 0 }, 1 / 60, t * .017)
   // it should be back on the road, whatever else it did in those three seconds
   ok(world.onRoad(shoved.x, shoved.z),
