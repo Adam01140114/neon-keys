@@ -3101,8 +3101,16 @@ check('the streets are furnished, not just lit', () => {
   // one pixel wide, so pickets as geometry would be hundreds of meshes drawing something nobody
   // can see. The yards already taught what an alpha quad costs against an opaque box.
   ok((n.fence || 0) > 200, `only ${(n.fence || 0)} fences in the whole town`)
-  // housing only - downtown has no front gardens to bound, and neither does his
-  ok((n.fence || 0) < 4 * 15 * 8, `${n.fence} fences - downtown has been fenced too`)
+  // HOUSING ONLY, and asked POSITIONALLY. Written as an upper bound on the count this missed
+  // the mutation that fences every district: all seven comes to about 384, comfortably under a
+  // ceiling of 4 x 15 x 8. A count cannot tell you WHERE something is, so ask where.
+  const fenceX = []
+  s.traverse(o => { if (o.userData && o.userData.prop === 'fence') fenceX.push(o.position.x) })
+  const wrong = fenceX.filter(x => {
+    const d = world.districtAt(x)
+    return d && (d.name === 'DOWNTOWN' || d.name === 'THE STRIP')
+  }).length
+  ok(wrong === 0, `${wrong} fences downtown or on the Strip, which have no front gardens`)
 
   // THE STREETS ARE PLANTED, not merely lit. A lamp was reserved at BOTH ends of every frontage,
   // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's

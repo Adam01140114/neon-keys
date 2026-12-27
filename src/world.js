@@ -634,7 +634,7 @@ export function buildWorld(scene) {
     pave(bx, bz + b / 2 + TOWN.pave / 2, b + TOWN.pave * 2, TOWN.pave)
     pave(bx - b / 2 - TOWN.pave / 2, bz, TOWN.pave, b)
     pave(bx + b / 2 + TOWN.pave / 2, bz, TOWN.pave, b)
-    dressBlock(scene, c, r, bx, bz, b, TOWN.pave, addParked, districtAt(bx))
+    dressBlock(scene, c, r, bx, bz, b, TOWN.pave, addParked, districtAt(bx), x => districtAt(x).name)
 
     // the block's own buildings: a ring of them round the edge facing the street, with a yard in
     // the middle. A block of solid building reads as a wall; the gap is what makes it a town.

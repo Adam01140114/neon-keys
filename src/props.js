@@ -358,7 +358,7 @@ function fenceSide(long, n) {
   return g
 }
 
-export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district) {
+export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district, nameAt) {
   const n0 = mix(c + 90, r + 90, 17)
 
   // the fence goes up before the yard is planted, so a hedge can stand against it
@@ -369,6 +369,11 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district) {
       const long = FENCE.at * 2
       const m = fenceSide(long, n)
       const off = FENCE.at
+      // EACH FENCE ASKS WHERE IT IS, not where its block is. A fence sits 12.4 m either side of
+      // the centre, so a block straddling a district line put six of them downtown - found by
+      // asking the position rather than bounding the count.
+      const fx = side === 2 ? bx - off : side === 3 ? bx + off : bx
+      if (nameAt && !fencedDistrict(nameAt(fx))) continue
       if (side === 0) m.position.set(bx, 0, bz - off)
       else if (side === 1) m.position.set(bx, 0, bz + off)
       else if (side === 2) { m.position.set(bx - off, 0, bz); m.rotation.y = Math.PI / 2 }
