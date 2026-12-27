@@ -71,6 +71,22 @@ check('the shipped tuning is frozen and upgrades never touch it', () => {
   return `base top speed still ${car.BASE_DRIVE.topSpeed}`
 })
 
+check('opposing traffic keeps to opposite sides', () => {
+  // Right-hand traffic: east and west must sit on opposite halves of their road, and so must
+  // north and south. Zeroing the offset was already caught - that is every car on the centre
+  // line - but FLIPPING one direction was not, and that is two streams of cars in one lane.
+  const o = d => lifeMod.laneOffset(d)
+  const [e, s2, w, n] = [o(0), o(1), o(2), o(3)]
+  // east/west differ along z, north/south along x
+  ok(e[1] * w[1] < 0, `east sits at z ${e[1]} and west at z ${w[1]} - the same side of the road, `
+     + 'so they meet head on in one lane')
+  ok(n[0] * s2[0] < 0, `north sits at x ${n[0]} and south at x ${s2[0]} - the same side`)
+  // and nobody drives down the middle
+  for (const [name, v] of [['east', e], ['south', s2], ['west', w], ['north', n]])
+    ok(Math.hypot(v[0], v[1]) > 0.1, `${name} has no lane offset at all - it is on the centre line`)
+  return `east z${e[1]}, west z${w[1]}, north x${n[0]}, south x${s2[0]}`
+})
+
 check('every upgrade actually buys what it says it buys', () => {
   // ONE OF THE THREE WAS UNGUARDED. Making tyres do nothing - grip left at its base value
   // whatever you paid - survived the whole suite, while the same mutation on the engine died.

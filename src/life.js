@@ -57,7 +57,12 @@ export const setWalkerWalls = fn => { wallFn = fn }
 // WHICH SIDE OF THE ROAD. Right-hand traffic: travelling in +x you keep to the +z side of the
 // centre line, travelling -x to the -z side, and the same rotated for the north-south streets.
 // Without this every car drives down the middle and two going opposite ways occupy one lane.
-function laneOffset(dir) {
+// EXPORTED so a check can ask. Flipping one direction's side - eastbound cars put on the
+// northern half of the road with the westbound ones - survived the whole suite: opposing traffic
+// sharing a lane and driving into each other head on, and nothing could see it. The existing
+// check caught LANE being zeroed, which puts EVERY car on the centre line, and that is a
+// different fault from two directions agreeing on the same side.
+export function laneOffset(dir) {
   if (dir === 0) return [0,  LANE]       // east
   if (dir === 2) return [0, -LANE]       // west
   if (dir === 1) return [-LANE, 0]       // south
