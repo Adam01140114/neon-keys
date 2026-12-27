@@ -1354,3 +1354,100 @@ separate variables, with nothing holding the halves together - add a setting
 and forget one half and you get a preference that silently stops persisting.
 Nobody files that bug; they find the sound back on tomorrow. `FIELDS` also says
 how to read each one back, because a save on disk is untrusted input.
+
+---
+
+## What the video session taught, 26 December 2026
+
+Grenzo's transcript turned out to be a specification, and implementing it found
+more bugs in what was already here than in what was added. These are the ones
+that would cost the next person a session.
+
+#### A check that passes is not a feature that works
+Four finished things — the mission objective line, the weapon wheel, the
+crosshair and the hit marker — were written, correct in the game state, and
+**never drawn**. `drawHud` is called with an object built field by field, not
+with the state itself, so a new field reaches the screen only if somebody also
+lists it in that call. Every one of them "worked" when I read `G` back instead
+of looking at the screen.
+
+There is now a check that reads every `g.field` the HUD touches and every field
+`main.js` passes, and fails on the difference. Writing it found two more
+immediately, including `cool` — so the star blinking shipped that morning and
+had never once blinked in the actual game.
+
+**Reading the state back is not looking at the game.**
+
+#### A broken mechanism hides the check for the rule built on top of it
+The mutation that deletes the six-star no-cooling guard survived a full sweep.
+The reason was not the guard: cooling itself was dead. Stars are read off
+`g.heat` every frame, and cooling only decremented `g.wanted`, so the points put
+the star straight back on. Nobody who had banked any points could cool down —
+that is everybody who had done anything — and the game never said so.
+
+Every check written for cooling started from `heat: 0`, where the bug cannot
+appear. When a mutation survives, suspect the thing underneath it.
+
+#### An import is not a use
+`shakeOffset` was imported into `main.js` and never called, so every shot added
+to a number nothing read and the screen never moved. The export scan passed it,
+because the import line mentions the name twice. It now insists an imported name
+turns up somewhere else in the file — which found four more dead imports.
+
+Two refinements that cost a round each: insisting on a `name(` CALL wrongly
+flags the ten files that pass functions as values, and `load as loadSave`
+mentions `load` once and never again, so an alias has to be followed.
+
+#### Measure, do not reason about the sign a second time
+Following the plane put it 148 pixels above the top of a 240-pixel screen. The
+first correction made it **twice as far off**, because the sign was backwards —
+the correction and the error adding instead of cancelling. Projecting the
+plane's own position and reading the pixel out settled it in one call. Now
+(213, 120) on a 426x240 screen, dead centre.
+
+The same lesson tuned the outline threshold: the first value drew 383 black
+pixels on a 102,240-pixel frame, invisible. Looking at the screen I would have
+called the pass broken and gone hunting through the shader. Sweeping the
+threshold against the running game showed the count plateaus at 2% of the frame,
+and **that plateau is the set of real edges**.
+
+#### Check the middle of a curve, not just its ends
+A car kept ending up on the grass at the western shore with both of its lane
+positions perfectly correct. I adjusted the turn radius three times for nothing.
+Asking the off-road car what it was doing — turning, on grass — made it obvious:
+the turn's ENDS were tested and not its path. A curve can finish on tarmac while
+its bulge crosses the verge.
+
+#### A test that is masked proves nothing
+Three mutations survived because the test could not see them:
+- The drop test flew **due north**, where the plane's sideways velocity is
+  already zero, so throwing that velocity away changed nothing.
+- The bullet-range test stood a victim 300 m away — and a pistol's spread drifts
+  twelve metres at that distance, so it missed regardless of range.
+- The tunnelling test ran at 60 fps, where a pistol round moves 1.58 m a frame,
+  inside twice the hit radius. It cannot tunnel at 60. It is the **dropped
+  frame** that matters.
+
+#### Parts by name, not by index; anchors on whole expressions
+The crowd-variety check read `children[1]` for the shirt — true of the old
+single-shape walker, and the SHOES the moment people gained legs. It reported
+four shirt colours in a town of thirty-four outfits, failing for the opposite of
+its reason.
+
+And `roadAtZ` is a two-line expression. An insert anchored on its first line
+landed between the halves and left `|| Math.abs(...)` orphaned at the top level,
+so the whole module stopped parsing. **Anchor on a complete expression, not on
+the line that starts one.**
+
+#### A mutation can go stale without looking stale
+One bound `KeyQ` to test "a key the README never mentions". Then the weapon
+wheel took Q and the README gained a line for it — so the mutation began binding
+a documented key and the check passed it, correctly. The anchor still matched
+and the text still read sensibly. It had quietly stopped testing anything.
+
+#### `lit: 1` means never
+It is a one-in-N divisor and the test is `n % lit === 1`. `n % 1` is 0 for every
+n, so it can never match. DOWNTOWN was written with `lit: 1` meaning bright and
+came out pitch black. Clamped inline the clamp was unreachable — no district
+declares 1 — so the mutation deleting it survived. The rule is a callable
+function now, and the check passes it the value that broke it.
