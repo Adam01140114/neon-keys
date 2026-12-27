@@ -1069,6 +1069,11 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   const parked = missions.targetOf(flyStep, {})
   ok(Number.isFinite(parked.x) && Number.isFinite(parked.z),
      'with no plane position the step points nowhere at all')
+  // and the GAME has to publish where the plane is, or the step quietly falls back to the pier
+  // and the whole thing is as it was. The mutation that nulls it survived until this line.
+  ok(/G\.planeAt = \{ x: plane\.x, z: plane\.z \}/.test(codeOf('main.js')),
+     'the game never tells the missions where the plane is, so the step falls back to the pier')
+
   // an ordinary step is unaffected
   const walk = missions.MISSIONS.find(m => m.id === 'sugar').steps[0]
   const fixed = missions.targetOf(walk, { planeAt: { x: -300, z: 120 } })
