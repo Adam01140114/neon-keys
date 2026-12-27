@@ -9,7 +9,7 @@
 import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline } from './view.js'
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
-import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars } from './life.js'
+import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars, makeParked } from './life.js'
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, inPoliceRange, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
 import { PLANE, stepPlane, buildPlane, canExit } from './plane.js'
@@ -76,6 +76,8 @@ dropMesh = makeDrop(scene)
 // Pools, not lists: a fixed number of cars and people, born just outside the frame and recycled
 // once they fall behind, so the cost is flat however long you drive.
 const traffic = makeTraffic(scene)
+// and the cars that are simply there, to look at and to steal
+const parked = makeParked(scene)
 makeGiverMark(scene)   // Brian's door, or there is no way to find the missions
 // THE SEAPLANE, moored off the end of the pier where the sugar run collects it. It is always
 // there, like the garage: a vehicle that only exists during one mission is a vehicle nobody ever
@@ -302,7 +304,7 @@ function act() {
   // work; I never caught it because every earlier test called act() directly rather than tapping
   // the key twice.
   const left = me.parked ? [me.parked] : []
-  const got = carNear(foot.x, foot.z, [traffic, police, left])
+  const got = carNear(foot.x, foot.z, [traffic, police, parked, left])
   if (!got) return
   me.x = got.x; me.z = got.z; me.a = got.a ?? got.g.rotation.y
   if (got === me.parked) me.parked = null          // back in your own car

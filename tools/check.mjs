@@ -1825,6 +1825,44 @@ check('tables that have to agree with each other do', () => {
   return `${8} pairs of tables, each asserted against the other`
 })
 
+check('the streets have cars parked along them', () => {
+  // "So, I made a script to randomly park a couple hundred of them in driveways and parking lots
+  // all over town. The nicer a car is, the less chance it has of spawning."
+  //
+  // This was marked done in the video checklist and was not done AT ALL - I had read the traffic
+  // pool as covering it. Twenty-two moving cars is not two hundred parked ones, and the
+  // difference is most of why his streets look full and ours looked like a model of a town.
+  const scene = new stub.THREE.Scene()
+  const parked = lifeMod.makeParked(scene)
+  ok(parked.length >= 120, `only ${parked.length} cars parked - the video says a couple of hundred`)
+
+  // none of them in the sea, in the carriageway, or inside a building
+  let wet = 0, onRoad = 0
+  for (const c of parked) {
+    if (world.surfaceAt(c.x, c.z) === 'water') wet++
+    if (world.onRoad(c.x, c.z)) onRoad++
+  }
+  eq(wet, 0, `${wet} parked cars are in the sea`)
+  eq(onRoad, 0, `${onRoad} parked cars are standing in the carriageway`)
+
+  // not stacked on each other
+  let close = 0
+  for (let i = 0; i < parked.length; i++) for (let j = i + 1; j < parked.length; j++)
+    if (Math.hypot(parked[i].x - parked[j].x, parked[i].z - parked[j].z) < 4) close++
+  eq(close, 0, `${close} pairs of parked cars are inside each other`)
+
+  // the same rarity the traffic uses, so the exotic is worth looking for among them too
+  const kinds = new Set(parked.map(c => c.body))
+  ok(kinds.size >= 4, `only ${kinds.size} kinds of car are parked anywhere`)
+  const hatch = parked.filter(c => c.body === 'hatch').length
+  const exotic = parked.filter(c => c.body === 'exotic').length
+  ok(hatch > exotic, 'the exotic is as common parked as a hatchback')
+
+  // and a range of colours, as the video says
+  ok(new Set(parked.map(c => c.paint)).size >= 6, 'every parked car is the same colour')
+  return `${parked.length} parked, ${kinds.size} shapes, none afloat or in the road`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

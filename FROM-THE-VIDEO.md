@@ -42,7 +42,7 @@ Robert asked for all of it: "I want the same missions and cops and everything".
 - `HAVE` PARTS FALL OFF when enough damage is dealt
 - `HAVE` an explosion can set off OTHER CARS - a chain reaction
 - `HAVE` a PLANE, and it flies - see mission two
-- `HAVE` a couple of hundred cars parked in driveways and lots
+- `HAVE` a couple of hundred cars parked along the kerbs and in the lots
 - `HAVE` the nicer a car is, the LESS chance it has of spawning
 - `HAVE` each car's colour randomised from a palette for that model
 

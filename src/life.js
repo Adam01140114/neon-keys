@@ -558,3 +558,57 @@ export function stepWalkers(ws, player, dt, t, cars) {
     }
   for (const w of ws) if (w.live) w.g.position.set(w.x, 0, w.z)
 }
+
+// PARKED CARS. "So, I made a script to randomly park a couple hundred of them in driveways and
+// parking lots all over town. The nicer a car is, the less chance it has of spawning. The script
+// also randomizes the color of each car out of a set palette for that model."
+//
+// This was marked done in the video checklist and was not done at all - I had read the traffic
+// pool as covering it. Twenty-two moving cars is not two hundred parked ones, and the difference
+// is most of why his streets look full and ours looked like a model of a town.
+//
+// They never move and never think. They exist to be looked at and to be stolen, which is the
+// whole of GTA's relationship with a parked car.
+// WHERE A PARKED CAR STANDS: the block's own pavement edge, the same ring the pedestrians walk
+// and the same expression they use. Working the kerb out from TOWN.road here was a second road
+// test in a project that keeps exactly one, and it was wrong on the first try anyway - an offset
+// of 4.05 m from a centre line is INSIDE a road 8.8 m wide, so every candidate was rejected as
+// standing in the carriageway and nothing was placed at all.
+const PARKED = { count: 170, apart: 7.5 }
+
+export function makeParked(scene) {
+  const out = []
+  // walk the road grid rather than sprinkling at random: every car ends up alongside a street,
+  // pointing along it, which is what a parked car looks like and what a sprinkle never does
+  for (let tries = 0; out.length < PARKED.count && tries < PARKED.count * 60; tries++) {
+    const n = mix(tries, 991, 17)
+    // a road running north-south sits at an X that nearRoadX gives; one running east-west sits
+    // at a Z from nearRoadZ. Park beside one or the other.
+    // a block, then a side of it, then a point along that side - the pavement ring, exactly as
+    // the walkers are placed, so there is one answer in this file for where the kerb is
+    const bx = blockX(((n >>> 3) % 4000) / 4000 * TOWN.width - TOWN.width / 2)
+    const bz = blockZ(((n >>> 15) % 4000) / 4000 * TOWN.depth - TOWN.depth / 2)
+    const edge = TOWN.block / 2 + TOWN.pave * .5
+    const northSouth = (n & 1) === 0
+    const side = (n >>> 9) & 1 ? 1 : -1
+    const along = (((n >>> 21) % 1000) / 1000 - .5) * TOWN.block * .82
+    const x = northSouth ? bx + side * edge : bx + along
+    const z = northSouth ? bz + along : bz + side * edge
+    if (surfaceAt(x, z) === 'water') continue
+    if (onRoad(x, z)) continue                       // the kerb, not the carriageway
+    // the car is chosen BEFORE the wall test, so the clearance asked for is its own size rather
+    // than a number picked to suit a hatchback and inherited by a seven-metre box truck
+    const body = bodyByWeight(n >>> 5)
+    if (wallFn && wallFn(x, z, bumpRadius(body.key))) continue
+    if (out.some(o => Math.hypot(o.x - x, o.z - z) < PARKED.apart)) continue
+    const paint = pick(PAINT, n >>> 13)
+    const g = buildCar(paint, body)
+    g.position.set(x, 0, z)
+    // pointing ALONG the street it is parked on, not across it
+    g.rotation.y = northSouth ? 0 : Math.PI / 2
+    scene.add(g)
+    out.push({ g, x, z, a: g.rotation.y, v: 0, live: true, parked: true,
+               body: body.key, paint, hp: 100, id: 10000 + out.length })
+  }
+  return out
+}
