@@ -212,6 +212,8 @@ MUT = [
  ('the strip stops being lit', 'src/world.js', "{ name: 'THE STRIP', lit: 2,", "{ name: 'THE STRIP', lit: 4,"),
  ('every district goes dark', 'src/world.js', 'const lit = districtAt(x).lit || 4', 'const lit = districtAt(x).lit || 99'),
  ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
+ ('an escape pays the same at every star', 'src/crime.js', 'const paid = 150 * g.peak * g.peak', 'const paid = 150'),
+ ('an escape pays nothing at all', 'src/crime.js', 'const paid = 150 * g.peak * g.peak', 'const paid = 0'),
  ('the save silently drops your money', 'src/save.js', "money:    { read: v => Number.isFinite(v) ? v : 1250, sample: 4200 }", "money:    { read: v => 1250, sample: 4200 }"),
  ('the save forgets your upgrades', 'src/save.js', "up:       { read: v => Object.assign({ engine: 0, tyres: 0, plating: 0 }, v || {})", "up:       { read: v => ({ engine: 0, tyres: 0, plating: 0 })"),
  ('the save forgets the car in your lockup', 'src/save.js', "car:      { read: v => (v && v.body) ? v : null", "car:      { read: v => null"),
