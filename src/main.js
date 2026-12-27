@@ -859,7 +859,19 @@ function frame(raw) {
     speed: inCar ? me.v : foot.v, x: who.x, z: who.z, heading: who.a,
     // asked of the BODY, not of the device check - the phone layout is what puts buttons in the
     // corner, and that class is what turns it on
-    touch: document.body.classList.contains('touch') })
+    touch: document.body.classList.contains('touch'),
+    // EVERYTHING THE MISSIONS AND THE GUNS DREW, which was missing. The HUD is handed an object
+    // built field by field rather than G itself, so a new field on G reaches the screen only if
+    // it is listed HERE. The mission objective, the weapon wheel, the crosshair and the hit
+    // marker were all written, all set on G every frame, and none of them were ever drawn - and
+    // every one of them "worked" when I checked the state instead of the screen.
+    missionHint: G.missionHint, atGiver: G.atGiver, giverPrompt: G.giverPrompt,
+    wheel: G.wheel, wheelPick: G.wheelPick, weapon: G.weapon,
+    onFoot: G.onFoot, aimSx: G.aimSx, aimSy: G.aimSy,
+    hitMark: G.hitMark,
+    // `cool` is how long you have been out of sight, and the stars blink off it. It was never
+    // passed, so the blinking shipped two hours ago and has never once been seen by anybody.
+    cool: G.cool, districts: DISTRICTS })
 }
 // THE WATCHDOG IS A DEV TOOL AND PLAYERS SHOULD NOT DOWNLOAD IT. A static import is fetched and
 // parsed whether or not anybody asked for it, so this one is dynamic: the file is only requested

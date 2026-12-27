@@ -796,6 +796,38 @@ check('every module that draws declares its three', () => {
   return `${bad.length === 0 ? 'every' : 'not every'} drawing module declares its three`
 })
 
+check('every field the HUD reads is actually handed to it', () => {
+  // THE BUG THIS EXISTS FOR, and it hid four features at once. The HUD is called with an object
+  // built field by field - drawHud(hud, { money: ..., wanted: ..., ... }) - rather than with G
+  // itself. So a new field set on G every frame reaches the screen only if somebody also lists
+  // it in that call. The mission objective, the weapon wheel, the crosshair and the hit marker
+  // were all written, all set, all correct in the state, and NONE of them were ever drawn.
+  //
+  // They all "worked" when I checked G instead of the screen. That is the whole lesson: reading
+  // the state back is not looking at the game.
+  const hudSrc = codeOf('hud.js')
+  const mainSrc = codeOf('main.js')
+  // what drawHud reads off its game object
+  const body = hudSrc.slice(hudSrc.indexOf('export function drawHud'))
+  const read = new Set()
+  for (const m of body.matchAll(/\bg\.(\w+)/g)) read.add(m[1])
+  // what main.js hands it: the object literal in the drawHud( call
+  const call = mainSrc.slice(mainSrc.indexOf('drawHud(hud, {'))
+  const given = new Set()
+  let depth = 0
+  for (let i = call.indexOf('{'); i < call.length; i++) {
+    if (call[i] === '{') depth++
+    else if (call[i] === '}') { depth--; if (!depth) { var end = i; break } }
+  }
+  const lit = call.slice(0, end)
+  for (const m of lit.matchAll(/(?:^|[{,\s])(\w+)\s*:/g)) given.add(m[1])
+  for (const m of lit.matchAll(/[{,]\s*(\w+)\s*[,}]/g)) given.add(m[1])   // shorthand, like `hour`
+  const missing = [...read].filter(k => !given.has(k))
+  eq(missing.length, 0, 'fields the HUD draws with that main.js never passes, so they are always '
+     + 'undefined and silently draw nothing: ' + missing.join(', '))
+  return `the HUD reads ${read.size} fields, and all of them are handed to it`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

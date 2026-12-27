@@ -122,6 +122,8 @@ MUT = [
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
  ('a long spoken line never drops to a smaller font', 'src/hud.js', '    const scale = textWidth(g.say, 2) + SAY_PAD * 2 <= WIDTH ? 2 : 1', '    const scale = 2'),
  ("the player's own car never shows smoke", 'src/wreck.js', '  plume.visible = on && car.live !== false', '  plume.visible = on && car.live'),
+ ('the HUD is never handed the mission objective', 'src/main.js', '    missionHint: G.missionHint, atGiver: G.atGiver, giverPrompt: G.giverPrompt,', '    atGiver: G.atGiver, giverPrompt: G.giverPrompt,'),
+ ('the HUD is never handed the cooling clock', 'src/main.js', '    cool: G.cool, districts: DISTRICTS })', '    districts: DISTRICTS })'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
  ('the wheel has no dead centre', 'src/guns.js', '  if (Math.hypot(dx, dy) < dead) return null', '  if (false) return null'),
  ('a module uses three without declaring it', 'src/guns.js', "const T = window.THREE", 'const T_UNUSED = window.THREE'),
