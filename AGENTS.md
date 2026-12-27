@@ -140,6 +140,25 @@ asking why. .34 and .36 clear the top: light hidden by the kerb went from 4.0%
 of a night frame to 0.6%. I read .15 as "the height of the pavement" three
 times in one day. Flat things on this island must clear .30, not .15.
 
+**HIS TOWN IS LOWER AND WIDER THAN OURS, AND THAT IS NOT GETTING FIXED - here
+is the arithmetic, so nobody has to find it a fourth time.** It has surfaced
+three ways: warm roof covers 28% of our frame against 3.8% of his; his road is
+28.6% of frame against our 11.7%; half his frame fits in 3 colour buckets where
+ours needs 9. All three are one fact - his blocks are spread out and ours are
+dense - and every time it looked like a palette problem it was not.
+
+A cell here is 68 m: road 8.8 (13%), pavement 5.2 (8%), block 54 (63%). To put
+road at his share it would have to be about TWENTY METRES wide. That is not a
+constant to tune. Lane offsets come off TOWN.lane, the median and the lane
+dashes exist only on roads wider than 11 m so every street would get both, and
+parking, crossings and the feel of driving all move with it. It is his level
+design, not his art direction, and the brief was the art.
+
+What WAS done instead: match everything that is genuinely colour and material -
+palette, lighting, shadows, markings, roofs, HUD - and say plainly that the
+composition differs. A reader comparing screenshots will see it; better they
+read why here than assume it was missed.
+
 **His ground is flat and ours is speckled, and the speckle is not the
 problem.** A patch of his road read at native resolution with smoothing off is
 81% ONE exact colour; the same patch here is 48% its main shade. That looks
