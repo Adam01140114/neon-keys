@@ -3091,6 +3091,11 @@ check('the streets are furnished, not just lit', () => {
   const share = k => 100 * (n[k] || 0) / total
   ok(share('lamp') < 70, `lamps are ${share('lamp').toFixed(0)}% of the street furniture - a lamp forest`)
 
+  // AND THE KERB HAS WHAT A KERB HAS. The reference's frontages carry mailboxes, which ours did
+  // not - the last prop on his streets that was missing from ours. It took a slot in the mix
+  // rather than adding one, so it cost no meshes at all.
+  ok((n.mailbox || 0) > 20, `only ${(n.mailbox || 0)} mailboxes in the whole town`)
+
   // THE STREETS ARE PLANTED, not merely lit. A lamp was reserved at BOTH ends of every frontage,
   // which put 846 lamps in the town against 510 pieces of vegetation - and the reference's
   // streets are green, with lamps standing between the trees rather than the other way round.

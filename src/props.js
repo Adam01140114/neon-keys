@@ -192,6 +192,17 @@ function tree(n) {
   return g
 }
 
+// A MAILBOX, which is the one thing left on the reference's kerbs that ours did not have. Two
+// boxes: a post and a tin on top of it. It costs nothing extra because it takes a slot in the
+// frontage mix rather than adding one - the bins had three and now have two.
+function mailbox(n) {
+  const g = new T.Group()
+  box(g, 0, .55, 0, .12, 1.1, .12, '#6a5c48')
+  box(g, 0, 1.18, .06, .34, .3, .52, pick(['#b9b4a6', '#8d949c', '#a8622f'], n >>> 7))
+  g.userData.prop = 'mailbox'
+  return g
+}
+
 // ------------------------------------------------------------------------------- street furniture
 // STREET LIGHTING, MEASURED BEFORE IT WAS CHANGED. At one in the morning the road averaged 22.9
 // in luminance and the grass beside it 19.6 - three levels out of 255 - and not one pixel in the
@@ -388,11 +399,12 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked) {
       // reference's streets are lined with canopies; ours were lined with bins and benches.
       const what = n % 20
       const g = ends ? streetLamp(n)
-              : what < 5 ? palm(n)
+              : what < 4 ? palm(n)
               : what < 12 ? tree(n)
               : what < 13 ? streetLamp(n)
               : what < 15 ? bin(n)
-              : what < 17 ? bench(n)
+              : what < 16 ? mailbox(n)
+              : what < 18 ? bench(n)
               : hedge(n)
       g.position.set(x, 0, z)
       g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 9) % 5 - 2) * .05
