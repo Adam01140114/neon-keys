@@ -119,6 +119,9 @@ MUT = [
  # NOT widening TOWN.overX: the drawing and surfaceAt both read it, so the island simply gets
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
+ ('a wrecked car delivers for full price', 'src/jobs.js', '    (ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat) * rate))', '    (ORDER.pay + ORDER.heatBonus * heat) * rate))'),
+ ('a chase pays no bonus on delivery', 'src/jobs.js', '    (ORDER.pay - ORDER.dmgPenalty * dmg + ORDER.heatBonus * heat) * rate))', '    (ORDER.pay - ORDER.dmgPenalty * dmg) * rate))'),
+ ('you can deliver on foot', 'src/jobs.js', '  if (!inCar) return null', '  if (false) return null'),
  ('the windows go back to one long stripe', 'src/pixels.js', 'export function windowTex(glass, frame, panes = 5)', 'export function windowTex(glass, frame, panes = 1)'),
  ('the window panes lose their frames', 'src/pixels.js', '  sh.x.fillRect(0, 1, 6, 2)', '  sh.x.fillRect(0, 0, 8, 4)'),
  ('no window ever lights up',   'src/world.js',  "export const WINDOW = { lit: new T.MeshBasicMaterial({ map: windowTex('#3c5878', '#c9c2b2') }) }", 'export const WINDOW = { lit: null }'),
