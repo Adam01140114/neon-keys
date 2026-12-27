@@ -20,6 +20,7 @@
 // THE CAMERA NEVER ROTATES. One fixed angle for the whole game, like the reference. That is what
 // lets every sprite be drawn once, from one side, and still look correct everywhere.
 
+import { skyAt } from './sky.js'
 const T = window.THREE
 
 // Exported because a check reads them: the frame's size in metres is WIDTH / PPM, and the traffic
@@ -59,9 +60,15 @@ export function makeView(canvas) {
   // Lighting that keeps the pixels flat. A single soft directional plus a strong ambient: enough
   // to tell a wall from a roof, not enough to shade a face into a gradient, which would break the
   // limited-palette look the sprites are drawn with.
-  const sun = new T.DirectionalLight(0xfff1cf, .55)
+  // THE FIRST FRAME'S LIGHT COMES FROM THE DAY TABLE, not from literals here. These were
+  // written as 0xfff1cf and 0xbfd4ff - and that blue ambient is the one sky.js STOPPED using
+  // when the island was matched to the reference, so this file was still carrying the colour the
+  // game had abandoned. It never showed, because apply() overwrites both on the first frame, but
+  // a constant that has quietly drifted from its twin is a bug that has not gone off yet.
+  const noon = skyAt(12)
+  const sun = new T.DirectionalLight(noon.sunCol, noon.sunPow)
   sun.position.set(-.5, 1, .35)
-  scene.add(sun, new T.AmbientLight(0xbfd4ff, .85))
+  scene.add(sun, new T.AmbientLight(noon.ambCol, noon.ambPow))
 
   return { gl, scene, cam, aim: aimAt.bind(null, cam) }
 }

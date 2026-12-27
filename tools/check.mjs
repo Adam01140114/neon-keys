@@ -3663,7 +3663,13 @@ check('shadows fall away from the light that is actually there', () => {
   })
   eq(wrong.length, 0, `${wrong.length} shadow meshes are turned to ${[...new Set(wrong)].slice(0, 3)
      .join(', ')} instead of ${want.toFixed(3)} - they are not reading the sun at all`)
-  return `shadows (${propsMod.SUN.x}, ${propsMod.SUN.z}) against light (${lx}, ${lz}), cos ${cos.toFixed(3)}`
+  // AND THE LIGHTS THEMSELVES MUST COME FROM THE DAY TABLE. view.js created them from literals -
+  // 0xbfd4ff ambient, which is the blue sky.js stopped using when the island was matched to the
+  // reference. It never showed, because apply() overwrites both on the first frame, but a
+  // constant that has drifted from its twin is a bug that has not gone off yet.
+  ok(/skyAt\(/.test(src), 'view.js is building its lights from literals again rather than from '
+     + 'the day table, so the first frame can be lit by a colour the game no longer uses')
+  return `shadows (${propsMod.SUN.x}, ${propsMod.SUN.z}) against light (${lx}, ${lz}), cos ${cos.toFixed(3)}, lights from the day table`
 })
 
 check('buildings cast shadows, and shadows lie above the pavement', () => {
