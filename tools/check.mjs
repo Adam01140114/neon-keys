@@ -1094,6 +1094,62 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   return `3 bodies, ${peopleMod.PEOPLE} townspeople, ${withHat} hats, ${withHair} hairstyles, ${withSpecs} sunglasses`
 })
 
+check('a car goes round a corner instead of jumping round it', () => {
+  // "The intersections had curved lines for every possible turn the drivers could make. So, a car
+  // pretty much just follows its line until it makes a random turn."
+  //
+  // Ours changed `dir` from north to east in one frame and teleported the car a lane over. At
+  // five pixels per metre you see that: the car is pointing one way, and the next frame it is
+  // pointing another, somewhere else.
+  const car2 = { x: 0, z: 0, dir: 1, a: Math.PI, v: 8, live: true }   // heading south
+  const t0 = lifeMod.beginTurn(car2, 2)                                // turning to west
+  ok(t0, 'the car refused to start a turn at all')
+  const headings = [], places = []
+  let guard = 0
+  while (lifeMod.stepTurn(car2, 1 / 60) && guard++ < 1000) {
+    headings.push(car2.a)
+    places.push({ x: car2.x, z: car2.z })
+  }
+  ok(guard > 10, `the turn was over in ${guard} frames - that is a snap, not a corner`)
+  eq(car2.dir, 2, 'the car did not end up heading the way it turned')
+
+  // THE HEADING MOVES A LITTLE AT A TIME. No frame may swing it more than a few degrees.
+  let worst = 0
+  for (let i = 1; i < headings.length; i++) {
+    let d = Math.abs(headings[i] - headings[i - 1])
+    if (d > Math.PI) d = Math.PI * 2 - d
+    worst = Math.max(worst, d)
+  }
+  ok(worst < .12, `the heading jumped ${(worst * 180 / Math.PI).toFixed(1)} degrees in one frame`)
+
+  // AND SO DOES THE POSITION - no teleport into the new lane
+  let jump = 0
+  for (let i = 1; i < places.length; i++)
+    jump = Math.max(jump, Math.hypot(places[i].x - places[i - 1].x, places[i].z - places[i - 1].z))
+  ok(jump < 1, `the car moved ${jump.toFixed(2)} m in a single frame mid-turn`)
+
+  // the path really is a curve: the middle of it is off the straight line between its ends
+  const first = places[0], last = places[places.length - 1]
+  const mid = places[Math.floor(places.length / 2)]
+  const straight = Math.abs((last.x - first.x) * (first.z - mid.z) - (first.x - mid.x) * (last.z - first.z))
+    / Math.max(.001, Math.hypot(last.x - first.x, last.z - first.z))
+  ok(straight > .5, `the "curve" bows only ${straight.toFixed(2)} m off a straight line`)
+
+  // A RIGHT TURN IS TIGHTER THAN A LEFT, because the lanes force it: right crosses one lane
+  // width, left has to reach the far lane on the far side.
+  ok(lifeMod.turnRadius(1) < lifeMod.turnRadius(-1), 'a left turn is not wider than a right turn')
+
+  // AND THE WHOLE ARC IS TESTED BEFORE IT IS TAKEN, not just its ends. A turn can finish on
+  // perfectly good road while the curve between bulges over the grass - which is exactly what
+  // put a car on the western shore with both of its lane positions correct.
+  const path = lifeMod.turnPath({ x: 0, z: 0, dir: 1 }, 2)
+  ok(path.length >= 4, `the arc is checked at only ${path.length} points`)
+  const ends = Math.hypot(path[0].x - path[path.length - 1].x, path[0].z - path[path.length - 1].z)
+  const bulge = Math.max(...path.map(p => Math.hypot(p.x - path[0].x, p.z - path[0].z)))
+  ok(bulge >= ends * .9, 'the sampled points do not follow the curve out to its widest')
+  return `${guard} frames round a corner, worst swing ${(worst * 180 / Math.PI).toFixed(1)} degrees`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

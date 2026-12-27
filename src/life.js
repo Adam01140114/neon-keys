@@ -156,6 +156,85 @@ function placeCar(c, px, pz, seed, others) {
   c.g.visible = true
 }
 
+// A TURN IS AN ARC, NOT A SNAP. The video: "the intersections had curved lines for every possible
+// turn the drivers could make. So, a car pretty much just follows its line until it makes a
+// random turn."
+//
+// Ours changed `dir` from north to east in one frame and teleported the car into the new lane.
+// At five pixels per metre you see it: a car is pointing one way and the next frame it is
+// pointing another, a lane over. A quarter-circle costs a few lines and is the difference
+// between traffic that drives and traffic that jumps.
+// A RIGHT TURN IS TIGHT AND A LEFT TURN IS WIDE, which is not a flourish - it is forced by the
+// lanes. Turning right you cross from the near lane straight into the near lane, a quarter circle
+// of one lane's width. Turning left you have to reach the far lane on the far side, which is
+// three times as far. One radius for both put cars in the grass on every left turn.
+const TURN = { right: LANE, left: LANE * 2, speed: 7.5 }
+export const turnRadius = sign => sign > 0 ? TURN.right : TURN.left
+
+// set a car onto the arc that takes it from where it is, heading `from`, to the lane heading
+// `to`. The centre of the circle is off the car's side, at the corner it is going round.
+// WHERE THE ARC ACTUALLY GOES, as points, without committing the car to it. A turn's endpoint
+// can be perfectly good road while the curve between bulges out over the grass - which is what
+// happened: a car at the island's western edge sat mid-arc on grass while both of its lane
+// positions were fine. Checking only the ends of a curve says nothing about its middle.
+export function turnPath(c, to, steps = 5) {
+  const saved = c.turn
+  const tn = planTurn(c, to)
+  c.turn = saved
+  const out = []
+  for (let i = 0; i <= steps; i++) {
+    const a = tn.a0 + tn.sign * (Math.PI / 2) * (i / steps)
+    out.push({ x: tn.cx + Math.sin(a) * tn.r, z: tn.cz + Math.cos(a) * tn.r })
+  }
+  return out
+}
+
+// the arc a car WOULD take, worked out but not taken
+function planTurn(c, to) {
+  const [fx, fz] = DIRV[c.dir]
+  const [tx, tz] = DIRV[to]
+  // WHICH WAY IT BENDS, from the cross product of the two headings: +1 bends right, -1 left.
+  const sign = fx * tz - fz * tx > 0 ? -1 : 1
+  // AND THE CENTRE GOES ON THAT SIDE. It was on the other one - (-fz, fx) rather than (fz, -fx) -
+  // so a car turning right swung round a point to its LEFT: it left the road, came back on the
+  // wrong side, and the "stays on the road" check found four cars in the grass. The heading
+  // along the arc was right all along, which is what made it look almost plausible.
+  const r = turnRadius(sign)
+  const cx = c.x + (fz * sign) * r
+  const cz = c.z + (-fx * sign) * r
+  // LOCK THE LANE IT IS AIMING FOR, NOW, while the car is still standing in the junction it is
+  // turning out of. The snap at the end of the arc used nearestX of wherever the car had got to,
+  // and a wide left turn carries it most of the way to the NEXT street - so it would snap to
+  // that one and arrive in the grass beside it. Two or three cars a run ended up off the road,
+  // at every radius I tried, because the radius was never the problem.
+  const [ox2, oz2] = laneOffset(to)
+  return { to, cx, cz, sign, r, swept: 0, a0: Math.atan2(c.x - cx, c.z - cz),
+           lockX: nearestX(c.x) + ox2, lockZ: nearestZ(c.z) + oz2 }
+}
+
+export function beginTurn(c, to) {
+  c.turn = planTurn(c, to)
+  return c.turn
+}
+
+// walk the arc. Returns true while still turning, false when it has arrived and `dir` is set.
+export function stepTurn(c, dt) {
+  const tn = c.turn
+  if (!tn) return false
+  const step = (TURN.speed * dt) / tn.r           // radians of arc covered this frame
+  tn.swept = Math.min(Math.PI / 2, tn.swept + step)
+  const a = tn.a0 + tn.sign * tn.swept
+  c.x = tn.cx + Math.sin(a) * tn.r
+  c.z = tn.cz + Math.cos(a) * tn.r
+  // the car points along the arc, which is the heading a quarter-turn round from the radius
+  c.a = a + tn.sign * Math.PI / 2
+  if (tn.swept < Math.PI / 2) return true
+  c.dir = tn.to
+  c.lockX = tn.lockX; c.lockZ = tn.lockZ
+  c.turn = null
+  return false
+}
+
 export function stepTraffic(cars, player, dt, t) {
   const px = player.x, pz = player.z
   for (const c of cars) {
@@ -169,18 +248,32 @@ export function stepTraffic(cars, player, dt, t) {
     if (Math.abs(ahead - here) < 2.2) {
       const n = mix(Math.round(c.x), Math.round(c.z), c.id)
       if (n % 100 < 34) {
-        const was = c.dir, wx = c.x, wz = c.z
-        c.dir = (c.dir + (n & 1 ? 1 : 3)) % 4
-        // land exactly in the new lane, or the car drifts a little further off centre at every turn
-        const [ox, oz] = laneOffset(c.dir)
-        if (DIRV[c.dir][0]) c.z = nearestZ(c.z) + oz
-        else c.x = nearestX(c.x) + ox
-        // AND DO NOT TURN INTO SOMEBODY. The car in front is watched every frame, but a car that
-        // snaps into a new lane arrives BESIDE whatever is already there, which no amount of
-        // looking ahead will catch. If the new lane is taken right here, carry straight on.
-        const taken = cars.some(o => o !== c && o.live && o.dir === c.dir
-          && Math.hypot(o.x - c.x, o.z - c.z) < TRAFFIC.stop)
-        if (taken) { c.dir = was; c.x = wx; c.z = wz }
+        const want = (c.dir + (n & 1 ? 1 : 3)) % 4
+        // AND DO NOT TURN INTO SOMEBODY. The car in front is watched every frame, but a car
+        // coming round into a new lane arrives BESIDE whatever is already there, which no amount
+        // of looking ahead will catch. Work out where the arc ENDS and look there before setting
+        // off round it - once it is committed to the curve there is no backing out.
+        const [ox, oz] = laneOffset(want)
+        const [wx2, wz2] = DIRV[want]
+        const endX = wx2 ? c.x + wx2 * TURN.left : nearestX(c.x) + ox
+        const endZ = wz2 ? c.z + wz2 * TURN.left : nearestZ(c.z) + oz
+        // `gap`, not `stop`. Once a car commits to an arc it cannot back out or brake - it is
+        // on rails for a quarter circle - so the clearance it needs at the far end is the
+        // following distance, not the stopping distance. At `stop` three cars a run ended up
+        // inside one another, the closest 3.08 m apart.
+        //
+        // And anything already ON an arc nearby counts too, whatever lane it thinks it is in:
+        // a turning car is between lanes, so a lane test cannot see it.
+        const taken = cars.some(o => o !== c && o.live
+          && ((o.dir === want && Math.hypot(o.x - endX, o.z - endZ) < TRAFFIC.gap)
+              || (o.turn && Math.hypot(o.x - c.x, o.z - c.z) < TRAFFIC.gap)))
+        // AND ONLY IF THERE IS A STREET THERE. The road grid runs to the edge of the island, so
+        // a junction near the shore can offer a turn onto a street that does not exist - the car
+        // commits to the arc and comes round onto the grass. Found by asking the one off-road car
+        // what it was doing: turning, on grass, at the western edge.
+        // the WHOLE curve has to be on tarmac, not just where it ends
+        const clear = !taken && turnPath(c, want).every(p => onRoad(p.x, p.z))
+        if (clear) beginTurn(c, want)
       }
     }
 
@@ -207,11 +300,24 @@ export function stepTraffic(cars, player, dt, t) {
 
     const target = c.want * (1 - block)
     c.v += (target - c.v) * Math.min(1, dt * 3.2)
-    c.x += fx * c.v * dt
-    c.z += fz * c.v * dt
+    if (c.turn) {
+      // the arc owns where the car is and which way it points while it is going round
+      stepTurn(c, dt)
+      // and when it arrives, drop it exactly into the lane, or it drifts a little further off
+      // centre at every corner it takes
+      if (!c.turn) {
+        // onto the lane that was locked in when the turn began, not whatever is nearest now
+        if (DIRV[c.dir][0]) c.z = c.lockZ
+        else c.x = c.lockX
+      }
+    } else {
+      c.x += fx * c.v * dt
+      c.z += fz * c.v * dt
+      c.a = DIRA[c.dir]
+    }
 
     c.g.position.set(c.x, 0, c.z)
-    c.g.rotation.y = DIRA[c.dir]
+    c.g.rotation.y = c.a ?? DIRA[c.dir]
 
     // AND RECYCLE ANYTHING THAT HAS DRIVEN INTO THE SEA. Not being born in the water was only
     // half of it: the road grid runs off the end of the island, so a car on the last street
