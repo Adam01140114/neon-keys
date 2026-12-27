@@ -202,6 +202,16 @@ and `tools/hooks/pre-commit` refuses while that file exists. Install it in a
 fresh clone with `cp tools/hooks/pre-commit .git/hooks/` - hooks are not
 version-controlled, so a clone without that step has no guard.
 
+**A DUPLICATED CONSTANT CANNOT BE CAUGHT BY ONE MUTATION.** Having read three
+game constants out of their source instead of copying them into checks, I wrote
+mutations to prove the point - a taller storey, a crossing moved off the
+junction - and both SURVIVED, correctly. Once a check reads the value, the game
+and the check move together and nothing fails. That is the check working, not a
+gap. Catching a copy needs a PAIR of edits - change the source AND hold the
+check still - and the sweep changes one place at a time. Withdraw such
+mutations rather than leave them sitting in the list looking like coverage;
+this kind of refactor rests on reasoning, and the honest thing is to say so.
+
 **A COPY INSIDE A CHECK IS WORSE THAN A COPY IN THE GAME.** The pavement check
 had `PAVE_Y = 0.15` written out - a copy of the slab's position in world.js.
 Thicken the kerb and the check measures against the old height while reporting
