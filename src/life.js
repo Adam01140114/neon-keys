@@ -245,7 +245,11 @@ export function stepTraffic(cars, player, dt, t) {
     const [dx, dz] = DIRV[c.dir]
     const ahead = dx ? nearestX(c.x + dx * 6) : nearestZ(c.z + dz * 6)
     const here = dx ? c.x : c.z
-    if (Math.abs(ahead - here) < 2.2) {
+    // AND NOT WHILE ALREADY GOING ROUND ONE. A car mid-arc is between lanes and its x and z are
+    // being driven by the curve, so letting it decide again restarts the arc from halfway round
+    // the last one - it spirals, or cuts the junction diagonally. Nothing caught this because
+    // the guard was simply absent, and the turning code it guards was written an hour ago.
+    if (!c.turn && Math.abs(ahead - here) < 2.2) {
       const n = mix(Math.round(c.x), Math.round(c.z), c.id)
       if (n % 100 < 34) {
         const want = (c.dir + (n & 1 ? 1 : 3)) % 4

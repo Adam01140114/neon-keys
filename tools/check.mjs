@@ -1208,6 +1208,18 @@ check('a car goes round a corner instead of jumping round it', () => {
     / Math.max(.001, Math.hypot(last.x - first.x, last.z - first.z))
   ok(straight > .5, `the "curve" bows only ${straight.toFixed(2)} m off a straight line`)
 
+  // THE ARC STOPS AT A QUARTER CIRCLE, exactly. Overshoot and the car finishes pointing past
+  // its new lane - the position is snapped back but the heading is not, so it drives up the
+  // street visibly crabbing.
+  const end = car2.a
+  const quarter = { x: 0, z: 0, dir: 1, a: Math.PI, v: 8, live: true }
+  lifeMod.beginTurn(quarter, 2)
+  for (let i = 0; i < 1000 && lifeMod.stepTurn(quarter, 1 / 60); i++) {}
+  const want = Math.abs(((end - quarter.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
+  ok(want < .02, `two runs of the same turn ended ${want.toFixed(3)} rad apart - the arc overshoots`)
+  // and a turn that has finished does not keep sweeping
+  eq(lifeMod.stepTurn(quarter, 1 / 60), false, 'the turn never reports itself finished')
+
   // A RIGHT TURN IS TIGHTER THAN A LEFT, because the lanes force it: right crosses one lane
   // width, left has to reach the far lane on the far side.
   ok(lifeMod.turnRadius(1) < lifeMod.turnRadius(-1), 'a left turn is not wider than a right turn')
@@ -1322,6 +1334,14 @@ check('crimes are priced in points, and the sixth star never cools', () => {
   // And: "just like GTA 6, I added a sixth star. And once you hit six, the cops never stop
   // looking for you." Six is the top, and the cooling clock does not run there.
   eq(crime.WANTED.max, 6, 'there is no sixth star')
+  // AND EACH STAR BRINGS MORE OF THEM. perStar is the number of cars sent at each level, and
+  // nothing checked that it ever went UP - the sixth star could have sent no more than the fifth
+  // and the top of the chase would feel like its middle.
+  for (let i = 1; i < crime.WANTED.perStar.length; i++)
+    ok(crime.WANTED.perStar[i] >= crime.WANTED.perStar[i - 1],
+       `${i} stars sends fewer cars than ${i - 1}`)
+  ok(crime.WANTED.perStar[6] > crime.WANTED.perStar[5],
+     'six stars sends no more cars than five - the star they never stop at is no worse than the one below')
   eq(crime.WANTED.stars[1], 12, 'one star is not twelve points, which is the number he gives')
   const g = () => ({ wanted: 0, heat: 0, police: [], walkers: [] })
   const a = g(); crime.commitCrime(a, 'steal')
