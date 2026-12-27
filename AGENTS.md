@@ -237,6 +237,16 @@ That is unplayable. A measurement whose conclusion breaks the game is more
 likely wrong than the game is. Left alone, and the earlier 2.6% figure should
 not be quoted - it measured part of a car.
 
+**A PALETTE SHARE AND A PATCH ANSWER DIFFERENT QUESTIONS.** Most of today's
+matching aimed at colours taken from a whole-frame palette - "his walls are
+#e2d2b4, 3.5% of frame". That number is an AVERAGE over every wall in shot,
+sunlit faces and shaded ones together. Aim a lit surface at it and the lit
+faces come out too dark and too yellow, which is exactly what happened: a patch
+of one sunlit facade reads #f6e6ca, twenty units bluer than the average that
+had been used to set it. Use the frame palette to find WHAT to match and a
+patch of one surface to decide WHAT VALUE. The ground colours survived this
+because road and grass are mostly lit in both games; the walls did not.
+
 **His lit windows: two samples, opposite answers, so nothing changed.** One
 night scene gives #ffb759 on 22 pixels - more orange than our #ffd28a - and
 four readings from it agree within three units, which looks like evidence until
