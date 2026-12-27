@@ -1740,6 +1740,37 @@ check('pedestrians cross the road, and only to cross it', () => {
   return `${everCrossed} crossing-frames, none loitering, longest ${(longest / 60).toFixed(1)}s`
 })
 
+check('the police do not drive into the sea', () => {
+  // They are BORN on dry land - there is a loop in crime.js that works hard at it - and nothing
+  // stopped them driving off the island once they were chasing. A police car that follows you
+  // along the shore ends up afloat and stays there, still chasing.
+  //
+  // The LIVE WATCHDOG caught this, not the suite: 332 frames of 753 with a police car in the
+  // water, in a chase that ran out to the island's edge. Every check here placed its police on
+  // the land and never drove them at a player standing by the shore.
+  const g = {
+    wanted: 3, heat: 100, cool: 0, peak: 3, money: 0, t: 0, police: [],
+    player: { x: 0, z: 0, v: 0 }, seenAt: null, inCar: true,
+  }
+  // a player out past the shore, so every police car is driven at open water
+  const far = 900
+  g.player.x = far; g.player.z = 0
+  const scene = new stub.THREE.Scene()
+  // makePolice builds a POOL, so take the first car out of it rather than treating the
+  // return value as one car - it has no .g of its own and the stepper reads p.g.position
+  g.police = crime.makePolice({ add() {} }, 2)
+  const p = g.police[0]
+  p.live = true; p.x = 400; p.z = 0; p.v = 20; p.a = Math.PI / 2
+  let wet = 0
+  for (let i = 0; i < 1800; i++) {
+    crime.stepPolice(g, 1 / 60, i / 60)
+    if (world.surfaceAt(p.x, p.z) === 'water') wet++
+  }
+  eq(wet, 0, `${wet} frames of thirty seconds with a police car in the sea, driven at a player `
+     + 'standing out past the shore')
+  return `thirty seconds driven at open water, never afloat`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone

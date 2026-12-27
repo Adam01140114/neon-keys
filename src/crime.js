@@ -334,7 +334,22 @@ export function stepPolice(g, dt, t) {
     const steer = Math.max(-1, Math.min(1, turn * 1.8))
     const gas = dist > 9 ? 1 : 0
     const brake = dist < 6 ? .6 : 0
+    const wasX = p.x, wasZ = p.z
     stepCar(p, { gas, brake, steer, hand: Math.abs(turn) > 1.4 && p.v > 14 }, dt, p.tune || CRUISER)
+    // AND THEY DO NOT DRIVE INTO THE SEA. They are BORN on dry land - there is a loop above that
+    // works hard at it - and nothing stopped them driving off the island once they were chasing.
+    // A police car that follows you along the shore ends up afloat and stays there, still
+    // chasing, for the rest of the pursuit. The live watchdog caught it: 332 frames of 753 with
+    // a police car in the water, in a chase that went out to the island's edge.
+    //
+    // Traffic has had sea recycling since the day a car was first seen afloat; the police were
+    // written separately and never got it. They are held at the waterline instead of recycled,
+    // because a pursuer that vanishes mid-chase is a stranger thing than one that stops at the
+    // beach - and the player can still lose them by crossing water they cannot follow over.
+    if (surfaceAt(p.x, p.z) === 'water') {
+      p.x = wasX; p.z = wasZ
+      p.v *= .35
+    }
 
     p.g.position.set(p.x, 0, p.z)
     p.g.rotation.y = p.a
