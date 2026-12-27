@@ -217,7 +217,7 @@ MUT = [
  ('buildings stop casting a shadow', 'src/world.js', 'shadow(sh, Math.max(bw, bd) / 2, g.userData.h * .5)', 'void (sh)'),
  ('the strip stops being lit', 'src/world.js', "{ name: 'THE STRIP', lit: 2,", "{ name: 'THE STRIP', lit: 4,"),
  ('every district goes dark', 'src/world.js', 'const lit = districtAt(x).lit || 4', 'const lit = districtAt(x).lit || 99'),
- ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cac1ad'", "wall: ['#fff0d8'"),
+ ('a wall blows out to white in the sun', 'src/world.js', "wall: ['#cbc6bd'", "wall: ['#fff0d8'"),
  ('the camera stops following you', 'src/view.js', '  cam.position.set(ex, ey, ez)', '  cam.position.set(0, ey, 0)'),
  ('the camera stops snapping to the pixel grid', 'src/view.js', '    const su = Math.round(u * PPM) / PPM', '    const su = u'),
  ('a mutating tool stops taking the lock', 'tools/try.py', "_LOCK.write_text(str(os.getpid()))", "pass"),
