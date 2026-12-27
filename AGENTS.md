@@ -1484,3 +1484,28 @@ The fix's own mutation survived: the check pushed the car four metres, and a
 road is 8.8 m wide, so `onRoad` said yes however badly the lane tracking
 worked. Nine metres, and an assertion that the car really was in the grass
 first, before checking that it came back.
+
+#### A feature split across two files is usually only half wired
+This has happened four times in one day, each time with the module side
+finished, correct and checked, and the `main.js` side missing:
+
+- `shakeOffset` was imported and never called, so the screen never shook.
+- `G.missionHint`, `G.wheel`, `G.aimSx`, `G.hitMark` and `G.cool` were set every
+  frame and never listed in the `drawHud(...)` call, so five finished things
+  were never drawn.
+- `G.planeAt` was read by the mission and never published by the game, so the
+  step fell back to the pier.
+- `stepPack` and `missionMark` were written, exported, and never called at all -
+  the falling crate was invisible and the objective was absent from the map.
+
+In every case the module's own check passed, because the module was right.
+
+**Write the check from the PLAYER's side, not the module's.** "Does stepPack
+draw a crate when given one" passes while nothing falls on screen. "Does
+main.js hand stepPack the package" is the question that fails. Where a rule
+spans a boundary, assert the call site too - `codeOf('main.js')` and a regex is
+crude and it works.
+
+The strongest version of this is the check that reads every `g.field` drawHud
+touches and insists main.js passes it. One check, and it has caught seven
+fields so far.
