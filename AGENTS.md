@@ -113,6 +113,16 @@ The second time, the check that caught it was this file's own rule against live
 counts in prose, firing on a sentence I had just written about how thorough the
 suite is.
 
+**Re-anchoring a mutation can quietly turn it into a no-op.** Twice in one day.
+Renaming a constant orphans the mutations that grabbed it, the anchor check
+says so, and the obvious move is to point them at the new text - but the
+REPLACEMENT has to still break the thing. Once the new anchor kept the old
+trailing characters and invented a hex that exists nowhere; once the shove that
+used to push a label off a 240-tall frame now landed it at 239, where it fits.
+Both still sat in the list looking like tests. After re-anchoring anything,
+run it: a mutation that does not bite is not a test, and the anchor check
+cannot tell you that - it only knows the text is present.
+
 **A check written to kill a surviving mutation can pass without killing it.**
 The markings-give-way logic survived its mutation, so I wrote a check for it,
 watched it go green, and committed. It was asking "does this slab CONTAIN the
