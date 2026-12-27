@@ -202,6 +202,20 @@ and `tools/hooks/pre-commit` refuses while that file exists. Install it in a
 fresh clone with `cp tools/hooks/pre-commit .git/hooks/` - hooks are not
 version-controlled, so a clone without that step has no guard.
 
+**THE GAPS ARE NEXT TO THE CHECKS, NOT AWAY FROM THEM.** Four found by
+probing, and every one sat beside a check that tested the neighbouring
+property. The witness rule: "the chase escalates with the star level" was
+checked, whether a theft is SEEN was not. The camera: its pixel snap and its
+follow, in a file whose three mutations tested other things. The upgrades: one
+check says the shipped tuning is never mutated, another that upgrades do not
+compound - both use the engine, neither asks whether an upgrade DOES anything,
+and tyres doing nothing survived. Lane discipline: zeroing the offset was
+caught (every car on the centre line), flipping one direction was not (two
+streams in one lane, head on) - different faults, and only the first was known.
+
+So do not read a green area as a covered one. Ask what the checks there
+actually assert, and probe the thing next to it.
+
 **MUTATE A RULE AND SEE IF ANYTHING NOTICES - it is the only way to find what
 the suite does not cover.** A green suite tells you nothing about the rules it
 never looks at. Picking core mechanics and deliberately breaking them found
