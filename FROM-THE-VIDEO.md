@@ -150,3 +150,27 @@ per yard cost five frames a second, because a tree is an alphaTest quad that
 cannot batch; the yards hold fewer things and lean to hedges now. Four lamps a
 car cost another five; it is one bar each end now. A colour costs nothing,
 which is why the wall and roof palettes were widened last.
+
+### What the street-level comparison found last, and what is left
+
+Every comparison until late on 27 December used an overhead frame from his
+lane-editor chapter, where scale is almost impossible to judge. A street-level
+frame showed the biggest difference of the whole audit: **his view holds about
+60 metres across and ours held 85**, so everything in his game is drawn half
+again as large. At 5 px/m a car is twenty pixels and its lights are one; at 7
+it is thirty. The scale is 7 now, it costs no frames, and it costs about a
+fifth of the forward warning - 1.11 seconds at top speed against 1.38.
+
+Also added from that frame: mailboxes on the kerb, which took a slot in the
+frontage mix and so cost nothing.
+
+**What is still missing, honestly:** FENCES around properties. His yards are
+bounded by low white fencing and ours are open. It is the one prop left in his
+street-level frames with no equivalent here. It was not added because every
+mesh has a measured price in this game - the yards cost five frames a second
+and the car lamps another five - and a fence around each block is several
+hundred meshes with no slot to take them from. It is worth doing properly with
+a budget, not squeezed in.
+
+Nothing else in those frames is missing. The colours were matched by
+measurement, the density gaps are closed, and the framing now matches.
