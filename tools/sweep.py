@@ -126,6 +126,8 @@ MUT = [
  ('the HUD is never handed the cooling clock', 'src/main.js', '    cool: G.cool, districts: DISTRICTS })', '    districts: DISTRICTS })'),
  ('the HUD has its own idea of the default weapon', 'src/hud.js', '    const cur = weaponOf(g.weapon).name   // the module\'s own fallback, not a second guess', '    const cur = (WEAPONS.find(w2 => w2.key === g.weapon) || WEAPONS[0]).name'),
  ('an unknown weapon falls back to the first in the list', 'src/guns.js', '  WEAPONS.find(w => w.key === key) || WEAPONS.find(w => w.key === DEFAULT_WEAPON) || WEAPONS[0]', '  WEAPONS.find(w => w.key === key) || WEAPONS[0]'),
+ ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
+ ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),
  ('the wheel has no dead centre', 'src/guns.js', '  if (Math.hypot(dx, dy) < dead) return null', '  if (false) return null'),
  ('a module uses three without declaring it', 'src/guns.js', "const T = window.THREE", 'const T_UNUSED = window.THREE'),

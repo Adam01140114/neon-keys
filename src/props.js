@@ -16,6 +16,7 @@
 import { mix, pick, PAL, sheet, tex } from './pixels.js'
 import { drawTextTo } from './hud.js'
 import { TOWN, onRoad } from './world.js'
+import { PITCH, YAW } from './view.js'
 
 const T = window.THREE
 
@@ -116,16 +117,77 @@ export function palm(n) {
 // same hash as everything else, so a street looks mixed without anyone placing them.
 const LEAF = ['#3f7a35', '#468539', '#36702f', '#2f6a3a']
 const TURNING = ['#b8642c', '#a8532b', '#c2853a']
+// TREES ARE SPRITES, not models. The video: "I also knew I needed trees. And instead of making
+// them 3D models, I decided to take advantage of the camera and set them up like the characters -
+// 2D sprites that face the camera."
+//
+// "Take advantage of the camera" is the whole trick, and it is worth spelling out: this camera
+// NEVER MOVES in angle. It is orthographic at a fixed pitch and yaw. So a billboard that faces
+// it is not a per-frame calculation at all - it is one fixed rotation, set when the tree is
+// built and never touched again. A tree costs one quad instead of four boxes, and the town has
+// hundreds of them.
+//
+// The sprite itself is drawn here rather than loaded, like everything else in this project, so
+// each tree's shape comes off its own position hash.
+const TREE_PX = 32              // the sprite is drawn at 32x32 and never filtered
+const TREE_TEX = new Map()      // one texture per (leaf colour, shape) pair, shared by every tree
+
+function treeTexture(col, shape) {
+  const key = col + shape
+  if (TREE_TEX.has(key)) return TREE_TEX.get(key)
+  const sh = sheet(TREE_PX, TREE_PX)
+  const { x } = sh
+  x.clearRect(0, 0, TREE_PX, TREE_PX)
+  // trunk: a couple of pixels wide, standing on the bottom edge
+  x.fillStyle = '#7a5c3f'
+  x.fillRect(14, 18, 4, 14)
+  x.fillStyle = '#6a4e35'
+  x.fillRect(14, 18, 1, 14)
+  // canopy: three overlapping blobs, their offsets taken from the shape number so the town is
+  // not full of one tree repeated
+  const blob = (cx, cy, r, c) => {
+    x.fillStyle = c
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+      if (dx * dx + dy * dy <= r * r) x.fillRect(cx + dx, cy + dy, 1, 1)
+  }
+  const lit = shadeHex(col, 1.16), dark = shadeHex(col, .74)
+  blob(16, 13, 9, col)
+  blob(16 + ((shape % 3) - 1) * 3, 9, 6, lit)
+  blob(16 + ((shape >>> 2) % 3 - 1) * 4, 17, 6, dark)
+  blob(12, 11, 4, lit)
+  const t = tex(sh)
+  TREE_TEX.set(key, t)
+  return t
+}
+
+// a hex colour times a factor, clamped - the canopy's own lit and shadow tones
+function shadeHex(hex, f) {
+  // `rgb`, not `n`: every `n` in this project is a mix() hash, and the check that forbids signed
+  // shifts of those reads names. A colour is not a hash and shifting it signed is safe, but
+  // borrowing the name of the thing the rule is about is how a real one gets waved through later.
+  const rgb = parseInt(hex.slice(1), 16)
+  const c = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]
+    .map(v => Math.max(0, Math.min(255, Math.round(v * f))))
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('')
+}
+
 function tree(n) {
   const g = new T.Group()
   const h = 5.2 + (n % 4) * .9
-  box(g, 0, h * .42, 0, .5, h * .84, .5, '#7a5c3f')
   const col = (n >>> 6) % 5 === 0 ? pick(TURNING, n >>> 9) : pick(LEAF, n >>> 9)
-  const r = 2.1 + (n % 3) * .3
-  box(g, 0, h * .9, 0, r * 2, r * 1.15, r * 2, col)
-  box(g, r * .5, h * .78, -r * .4, r * 1.5, r * .9, r * 1.4, col)
-  box(g, -r * .45, h * .82, r * .45, r * 1.4, r * .85, r * 1.5, col)
-  shadow(g, r * 1.8, h)
+  const wide = h * .78
+  const m = new T.Mesh(new T.PlaneGeometry(wide, h),
+    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: true,
+                              alphaTest: .5, side: T.DoubleSide }))
+  // THE FIXED ROTATION THAT FACES THE CAMERA. Yaw to turn it to the camera's heading, then tilt
+  // back by whatever is left of a right angle after the pitch, so the quad is square-on to the
+  // view ray and the tree is never foreshortened.
+  m.rotation.order = 'YXZ'
+  m.rotation.y = YAW
+  m.rotation.x = -(Math.PI / 2 - PITCH)
+  m.position.y = h * .5
+  g.add(m)
+  shadow(g, h * .34, h)
   g.userData.prop = 'tree'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }

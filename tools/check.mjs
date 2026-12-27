@@ -835,6 +835,35 @@ check('every field the HUD reads is actually handed to it', () => {
   return `the HUD reads ${read.size} fields, and all of them are handed to it`
 })
 
+check('trees are camera-facing sprites, not models', () => {
+  // "Instead of making them 3D models, I decided to take advantage of the camera and set them up
+  // like the characters - 2D sprites that face the camera."
+  //
+  // And taking advantage of the camera is the point: this one never changes angle, so facing it
+  // is ONE FIXED ROTATION set when the tree is built, not a per-frame billboard calculation.
+  const src = codeOf('props.js')
+  ok(/new T\.PlaneGeometry/.test(src), 'trees are not quads')
+  ok(!/function tree\(n\)[\s\S]{0,600}box\(g, 0, h \* \.9/.test(src),
+     'the tree still builds box canopies - it is a model, not a sprite')
+  // the rotation is the camera's, and it is set once
+  ok(/m\.rotation\.y = YAW/.test(src), 'the tree sprite does not turn to the camera yaw')
+  ok(/m\.rotation\.x = -\(Math\.PI \/ 2 - PITCH\)/.test(src),
+     'the tree sprite is not tilted square-on to the view ray')
+  // nothing re-points it every frame, which is the saving
+  ok(!/tree[\s\S]{0,400}lookAt/.test(src), 'something is re-aiming trees at runtime')
+
+  // AND IT IS CHEAPER. A tree was four boxes plus a shadow; it is one quad plus a shadow. The
+  // town has hundreds, and this is the reason the video gives for doing it at all.
+  const treeFn = src.slice(src.indexOf('function tree(n)'))
+  const body = treeFn.slice(0, treeFn.indexOf('\n}'))
+  const boxes = (body.match(/\bbox\(/g) || []).length
+  eq(boxes, 0, `a tree still builds ${boxes} boxes`)
+  // `new T\.Mesh\(` with the paren: without it this also counts `new T.MeshBasicMaterial`
+  const quads = (body.match(/new T\.Mesh\(/g) || []).length
+  eq(quads, 1, `a tree builds ${quads} meshes, not one`)
+  return `one quad per tree, a fixed rotation to the camera, and no boxes left`
+})
+
 check('crimes are priced in points, and the sixth star never cools', () => {
   // STRAIGHT FROM THE VIDEO. "Every crime is worth a certain amount of points, and the more
   // points you rack up, the more stars you get... punching a random civilian in front of someone
