@@ -123,6 +123,20 @@ Both still sat in the list looking like tests. After re-anchoring anything,
 run it: a mutation that does not bite is not a test, and the anchor check
 cannot tell you that - it only knows the text is present.
 
+**A probe the game overwrites every frame is not a probe.** Measuring the
+shadows meant turning them off, so I set `shadowMat.opacity = 0` and compared
+frames. It read half a percent three times running. The sky loop writes that
+value back from the day table EVERY FRAME, so both of my pictures were the
+same picture. Hiding the MESHES gives 16.5%. Before trusting a before/after,
+check that the "after" is something the game will leave alone.
+
+**Two things sit above the ground here, and a third was hiding under one.**
+Pavement slabs are at y .15, road at .02-.03, markings just above that. Shadows
+defaulted to .03 - so every shadow that fell on a kerb or a frontage was drawn
+underneath the pavement and did not exist, and only shadows on bare grass were
+ever visible. If something flat is invisible, compare its y against the slab it
+lands on before assuming the colour is wrong.
+
 **His neon could not be measured, so his neon did not change anything here.**
 Three detectors in a row caught something else: bright-and-saturated found his
 lit WINDOWS, a cyan filter on 144 pixels found a sign at #25b5a5, and widening
