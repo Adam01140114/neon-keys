@@ -37,11 +37,12 @@ export const shadowMat = new T.MeshBasicMaterial({
 // - the tallest things in it - had none: the dark bands on the road beside them were their own
 // unlit sides, not anything they threw. His frames have the storage units and the houses laying
 // shadow across their aprons, and it is most of what makes his light feel like afternoon.
-// ABOVE THE PAVEMENT, NOT UNDER IT. The default used to be y = .03, and the pavement slabs are
-// laid at .15 - so every shadow that fell on a kerb or a frontage was drawn UNDERNEATH it and
-// simply did not exist. Only the ones on bare grass were ever visible, which is why the whole
-// island's shadows covered half a percent of the frame.
-export function shadow(group, r, h, y = .17) {
+// ABOVE THE KERB, AND THE KERB IS TALLER THAN ITS POSITION SAYS. A pavement is box(w, .3, d)
+// sitting at y .15 - and that .15 is the box's CENTRE, so its top surface is at .30. Shadows
+// defaulted to .03, which was buried; raising them to .17 felt like the fix and was still inside
+// the kerb, which is why doing it bought almost nothing and the pools stayed clipped. .34 clears
+// the top. A position is not a height when the thing has thickness.
+export function shadow(group, r, h, y = .34) {
   const len = r + h * SUN.long
   const m = new T.Mesh(new T.PlaneGeometry(r * 1.6, len), shadowMat)
   m.rotation.x = -Math.PI / 2
@@ -161,11 +162,9 @@ function streetLamp(n) {
   // the pool of light, laid flat on the road the arm reaches over
   const pool = new T.Mesh(new T.CircleGeometry(7.4, 12), LAMP.pool)
   pool.rotation.x = -Math.PI / 2
-  // ABOVE THE PAVEMENT, like the shadows. At .07 the half of every pool that fell on the kerb or
-  // the frontage was drawn under the pavement slab at .15 and lost - 1.8% of a night frame's
-  // light, cut off in a straight line at the kerb. Above the shadows too, at .18, because
-  // lamplight falls ON shadowed ground rather than under it.
-  pool.position.set(3.4, .18, 0)
+  // ABOVE THE KERB'S TOP at .30, not its centre at .15 - see shadow() above. And above the
+  // shadows at .34, because lamplight falls ON shadowed ground rather than under it.
+  pool.position.set(3.4, .36, 0)
   g.add(pool)
   shadow(g, .8, 5.2)
   g.userData.prop = 'lamp'   // so the town's mix of street furniture can be counted, not assumed

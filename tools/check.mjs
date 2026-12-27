@@ -3446,7 +3446,10 @@ check('nothing lying on the ground is lit by nothing at all', () => {
   // at .03 and .07, under the pavement slabs at .15, where they were invisible; lifting them to
   // .17 and .18 put them above this check's old ceiling of 0.1, and it went from finding 2,331
   // overlays to finding none. Its own guard caught that - which is what the guard is for.
-  const FLAT = 0.3
+  // and FLAT has to clear the kerb's TOP. A pavement is a 0.3-tall box centred at .15, so its
+  // surface is at .30 and everything laid on it sits just above that. 0.3 was the kerb's own
+  // ceiling, which excluded the whole ground layer the moment it was lifted clear.
+  const FLAT = 0.55
   const flatUnlit = []
   scene.traverse(o => {
     if (!o.isMesh || !o.material) return
