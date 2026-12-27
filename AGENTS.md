@@ -1451,3 +1451,36 @@ n, so it can never match. DOWNTOWN was written with `lit: 1` meaning bright and
 came out pitch black. Clamped inline the clamp was unreachable — no district
 declares 1 — so the mutation deleting it survived. The rule is a callable
 function now, and the check passes it the value that broke it.
+
+#### Never run anything against the tree while a sweep is going
+`tools/sweep.py` mutates a source file, runs the checks, and restores it. Two
+things follow, and both cost time to work out from the symptoms:
+
+**A concurrent `npm run check` reads mutated files.** Mine reported 146 passed /
+5 failed and then 148 / 3, with different checks failing each run. That looks
+exactly like flakiness in the suite. It is not: it is the sweep moving the
+ground underneath.
+
+**An edit made during a sweep is lost.** The restore writes the file back from
+the sweep's own snapshot, so an uncommitted change is simply gone. I added
+sample points to a check, watched it pass, and found the edit missing
+afterwards with a clean `git status`.
+
+`.sweep-running` exists for this. Check it before running or editing anything,
+not just before committing - the pre-commit hook only covers the commit.
+
+#### A check that calls one function cannot see what another does to its state
+Cars were driving on the grass in the live game - 82 sightings in 900 frames -
+while every check reported the roads clean. The cause was not in `stepTraffic`,
+which is all the checks ever called: the frame loop separates cars that touch
+with `bumpCars`, and a car only moves ALONG its heading, so a sideways shove is
+permanent and it drives on in the verge for ever.
+
+If a rule can be broken by something outside the function under test, the check
+has to do that something itself. This one shoves the car.
+
+#### Shove it far enough that the test could fail
+The fix's own mutation survived: the check pushed the car four metres, and a
+road is 8.8 m wide, so `onRoad` said yes however badly the lane tracking
+worked. Nine metres, and an assertion that the car really was in the grass
+first, before checking that it came back.
