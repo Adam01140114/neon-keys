@@ -120,6 +120,8 @@ MUT = [
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
+ ('a sprint gate adds no time', 'src/sprint.js', '    s.until += SPRINT.perGate', '    s.until += 0'),
+ ('a sprint pays the same however far you got', 'src/sprint.js', '  pay: 220,         // per gate, on finishing', '  pay: 0,         // per gate, on finishing'),
  ('the grass changes and the README does not', 'src/pixels.js', "grass:    ['#5f8a45'", "grass:    ['#2f5a25'"),
  ('shadows sit inside the kerb, not under it', 'src/props.js', 'export function shadow(group, r, h, y = .34)', 'export function shadow(group, r, h, y = .22)'),
  ('walker shadows sink under the kerb', 'src/props.js', "  sh.position.set(SUN.x * 2.2, .34, SUN.z * 2.2)", "  sh.position.set(SUN.x * 2.2, .04, SUN.z * 2.2)"),
