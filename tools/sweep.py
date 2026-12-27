@@ -120,6 +120,10 @@ MUT = [
  # bigger and nothing is wrong. The regression is the two DISAGREEING.
  ('surfaceAt claims land that is not drawn', 'src/world.js', "if (Math.abs(x) > halfW + TOWN.overX) return 'water'", "if (Math.abs(x) > halfW + TOWN.overX + 40) return 'water'"),
  ('a walker shadow writes the sun out by hand', 'src/crime.js', '  const sh = walkerShadow()', '  const sh = new T.Mesh(new T.PlaneGeometry(.9, 4.4), shadowMat)\n  sh.rotation.z = -Math.atan2(.62, .78)'),
+ ('a long scrape counts as a ram every frame', 'src/missions.js', '    if (near && !run.touching) {', '    if (near) {'),
+ ('the chase ends on the first touch', 'src/missions.js', '      if (run.hits >= s.hits) {', '      if (run.hits >= 1) {'),
+ ('a finished mission pays nothing', 'src/missions.js', '    g.money += m.pay', '    g.money += 0'),
+ ('every mission step advances without going anywhere', 'src/missions.js', '    if (Math.hypot(p.x - s.x, p.z - s.z) > s.r) return null', '    if (false) return null'),
  ('the sixth star cools like any other', 'src/crime.js', '  if (g.wanted >= WANTED.never) g.cool = 0', '  if (false) g.cool = 0'),
  ('a crime is worth no points', 'src/crime.js', '  g.heat = (g.heat || 0) + worth', '  g.heat = (g.heat || 0)'),
  ('one star takes far more than twelve points', 'src/crime.js', '  stars: [0, 12, 36, 72, 120, 180, 260],', '  stars: [0, 99, 136, 172, 220, 280, 360],'),

@@ -44,6 +44,7 @@ const car = await import('../src/car.js')
 const garage = await import('../src/garage.js')
 const sprint = await import('../src/sprint.js')
 const jobs = await import('../src/jobs.js')
+const missions = await import('../src/missions.js')
 const world = await import('../src/world.js')
 const hud = await import('../src/hud.js')
 const crime = await import('../src/crime.js')
@@ -414,6 +415,98 @@ check('the HUD shows every star, and the top one blinks while it cools', () => {
   // and at six nothing blinks, because at six nothing cools
   eq(litAt(6, 0.1, 0.2), litAt(6, 0.1, 0), 'the sixth star blinked - at six they never stop')
   return `${6} stars drawn, the top one blinks while cooling, six never does`
+})
+
+check('a mission is data, and the stepper knows nothing about which one is running', () => {
+  // THE CLAIM THE VIDEO MAKES: "I built a mission system, which handled things like the dialogue
+  // and the different types of objectives. That way, making a new mission is relatively easy."
+  //
+  // So this check defines a mission that is NOT in the game, built only out of step types, and
+  // runs it through the shipped stepper. If adding a mission ever needs a branch in stepMission,
+  // this fails - which is the difference between a mission system and two hard-coded missions.
+  const made = {
+    id: 'invented-by-the-check', name: 'A MISSION NOBODY SHIPPED', pay: 999,
+    brief: 'GO THERE, THEN GO THERE', done: 'DONE',
+    steps: [
+      { type: 'goto', x: 10, z: 0, r: 3, hint: 'FIRST' },
+      { type: 'goto', x: 40, z: 0, r: 3, hint: 'SECOND' },
+    ],
+  }
+  missions.MISSIONS.push(made)
+  try {
+    const g = { player: { x: 0, z: 0 }, money: 0, t: 0, mission: null }
+    missions.startMission(g, made.id, 0)
+    ok(g.mission, 'the stepper refused a mission it had not seen before')
+    eq(missions.missionHint(g), 'FIRST', 'the first objective did not come up')
+    // far away: nothing happens
+    eq(missions.stepMission(g, .1, 0, null), null, 'a mission advanced from across the map')
+    eq(g.mission.step, 0, 'the step moved without the player going anywhere')
+    // arrive at the first
+    g.player.x = 10
+    missions.stepMission(g, .1, 0, null)
+    eq(g.mission.step, 1, 'arriving at the first objective did not advance the mission')
+    eq(missions.missionHint(g), 'SECOND', 'the second objective did not come up')
+    // arrive at the second: the mission ends and pays
+    g.player.x = 40
+    const said = missions.stepMission(g, .1, 0, null)
+    eq(g.mission, null, 'the mission never finished')
+    eq(g.money, 999, `the mission paid ${g.money}, not its own pay value`)
+    ok(/DONE/.test(said || ''), 'finishing said nothing to the player')
+    eq(g.missionsDoneIds.includes(made.id), true, 'a finished mission was not recorded as done')
+  } finally {
+    missions.MISSIONS.pop()
+  }
+
+  // and the shipped one is reachable: Brian hands it over when you stand at his door
+  const g2 = { player: { x: missions.BRIAN.x, z: missions.BRIAN.z }, money: 0, t: 0, mission: null }
+  eq(missions.atGiver(g2), true, "standing on Brian's spot did not count as being at his door")
+  g2.player.x += 200
+  eq(missions.atGiver(g2), false, 'Brian hands out missions from 200 m away')
+  return `${missions.MISSIONS.length} shipped mission(s), plus one invented here that ran unchanged`
+})
+
+check('the rent mission runs the chase the video describes', () => {
+  // "So you go knock on his door and he takes off in his ice cream truck. So you got to go chase
+  // him down and ram into the van until he gives up. And then luckily he finally pays up."
+  const m = missions.missionById ? missions.missionById('rent') : missions.MISSIONS.find(x => x.id === 'rent')
+  ok(m, 'the rent mission is gone')
+  eq(m.steps[0].type, 'goto', 'the mission does not start by sending you to his door')
+  eq(m.steps[1].type, 'ram', 'knocking does not lead to a chase')
+
+  const g = { player: { x: 0, z: 0 }, money: 0, t: 0, mission: null }
+  missions.startMission(g, 'rent', 0)
+  g.player.x = m.steps[0].x; g.player.z = m.steps[0].z
+  // a scene, so the truck can be built: the stub's Scene records what is added to it
+  const scene = { add() {} }   // the stepper only needs somewhere to put the truck
+  missions.stepMission(g, .1, 0, scene)
+  eq(g.mission.step, 1, 'knocking on the door did not start the chase')
+  const truck = g.mission.truck
+  ok(truck && truck.live, 'nobody ran: there is no truck to chase')
+  ok(truck.mesh, 'the truck has no body - it would be invisible')
+
+  // ramming it takes CHASE.hits separate hits, not one long scrape
+  // back off FIRST, then hit - so a bump counts whatever state the last one left behind
+  const bump = () => {
+    truck.x = g.player.x + 50
+    missions.stepMission(g, .1, 0, scene)
+    truck.x = g.player.x; truck.z = g.player.z
+    missions.stepMission(g, .1, 0, scene)
+  }
+  // leave room for the scrape below to be worth exactly one hit, and a last bump to finish
+  for (let i = 0; i < missions.CHASE.hits - 2; i++) bump()
+  // ONE LONG SCRAPE IS ONE HIT. Hold the car against the truck for four seconds: that is worth
+  // a single ram, not forty, or the chase ends by leaning on him and the ramming never happens.
+  truck.x = g.player.x + 50                      // let go first, so the scrape starts clean
+  missions.stepMission(g, .1, 0, scene)
+  const before = g.mission.hits
+  for (let i = 0; i < 40; i++) { truck.x = g.player.x; missions.stepMission(g, .1, 0, scene) }
+  eq(g.mission && g.mission.hits, before + 1,
+     'four seconds of leaning on the truck counted as more than one ram')
+  ok(g.mission, 'holding the car against the truck finished the chase without ramming it')
+  bump()
+  eq(g.mission, null, 'the chase never ended, however many times it was rammed')
+  eq(g.money, missions.CHASE.pay, `the rent came to ${g.money}, not CHASE.pay`)
+  return `knock, ${missions.CHASE.hits} rams (a scrape is one), $${missions.CHASE.pay} collected`
 })
 
 check('crimes are priced in points, and the sixth star never cools', () => {

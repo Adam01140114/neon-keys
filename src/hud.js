@@ -152,6 +152,20 @@ export function drawHud(hud, g) {
     const top = i === g.wanted - 1
     star(x, 213 - (n * sw) / 2 + i * sw, 7, i < g.wanted && !(top && hide))
   }
+  // THE MISSION OBJECTIVE, pinned while one runs. The video keeps it on screen the whole time
+  // ("Drop the sugar on the red X at the south beach (3 left)"), because a line that flashes once
+  // and goes leaves you driving around trying to remember what you were told.
+  if (g.missionHint) {
+    const w = g.missionHint.length * 4
+    x.fillStyle = '#0d1020cc'; x.fillRect(WIDTH / 2 - w / 2 - 3, HEIGHT - 32, w + 6, 11)
+    text(x, g.missionHint, WIDTH / 2 - w / 2, HEIGHT - 29, '#ffe9a8')
+  } else if (g.atGiver) {
+    const p = g.giverPrompt || ''
+    const w = p.length * 4
+    x.fillStyle = '#0d1020cc'; x.fillRect(WIDTH / 2 - w / 2 - 3, HEIGHT - 32, w + 6, 11)
+    text(x, p, WIDTH / 2 - w / 2, HEIGHT - 29, '#a6ed6b')
+  }
+
 
   // ------------------------------------------------------------------- speed, bottom right
   //
