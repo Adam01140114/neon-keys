@@ -188,8 +188,30 @@ export function missionMark(g) {
 // SPAWN THE RUNNER. A real car, built the same way every other car is, so it damages, smokes and
 // paints like one - a mission vehicle that is a special case is a vehicle that behaves like none
 // of the others.
+// AND IT LOOKS LIKE AN ICE CREAM TRUCK. The objective says RAM THE ICE CREAM TRUCK and what it
+// spawned was a plain white van - in a town whose traffic includes white vans. The player is
+// told to find a specific thing and handed nothing to tell it apart from the scenery, which is
+// the same failure as the missing map marker in a different place.
+//
+// Three boxes: a pink serving window down the side, a stripe under it, and a cone on the roof.
+// At five pixels per metre that is all it takes, and the cone is the part that reads first.
+function dressAsIceCreamTruck(mesh, body) {
+  const add = (w, h, d, x, y, z, c) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color: c }))
+    m.position.set(x, y, z)
+    mesh.add(m)
+  }
+  const wide = body.wide ?? 2.2, len = body.len ?? 5.2
+  add(wide + .06, .9, len * .42, 0, 1.55, len * .06, '#f0a6c8')      // the serving window
+  add(wide + .08, .22, len * .72, 0, 1.0, 0, '#e8545a')              // a stripe down the side
+  add(.5, .95, .5, 0, 2.5, -len * .12, '#f6f2e8')                    // the cone, white
+  add(.62, .34, .62, 0, 3.0, -len * .12, '#e87ab0')                  // and its scoop, pink
+  return mesh
+}
+
 function spawnTruck(scene, at) {
-  const mesh = buildCar(TRUCK.paint, bodyOf(TRUCK.body))
+  const body = bodyOf(TRUCK.body)
+  const mesh = dressAsIceCreamTruck(buildCar(TRUCK.paint, body), body)
   scene.add(mesh)
   return {
     x: at.x, z: at.z + 2, a: 0, v: 0, vx: 0, vz: 0, live: true, mesh,

@@ -516,6 +516,15 @@ check('the rent mission runs the chase the video describes', () => {
   ok(truck && truck.live, 'nobody ran: there is no truck to chase')
   ok(truck.mesh, 'the truck has no body - it would be invisible')
 
+  // AND IT LOOKS LIKE AN ICE CREAM TRUCK. The objective says RAM THE ICE CREAM TRUCK, and what
+  // it spawned was a plain white van - in a town whose traffic includes white vans. Telling the
+  // player to find a specific thing and handing them nothing to tell it apart from the scenery
+  // is the same failure as the missing map marker, in a different place.
+  const plainVan = car.buildCar('#f2f0e6', car.bodyOf('van'))
+  ok(truck.mesh.children.length > plainVan.children.length + 2,
+     `the ice cream truck has ${truck.mesh.children.length} parts and a plain van has `
+     + `${plainVan.children.length} - it is just a van`)
+
   // ramming it takes CHASE.hits separate hits, not one long scrape
   // back off FIRST, then hit - so a bump counts whatever state the last one left behind
   const bump = () => {
