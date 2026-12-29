@@ -1963,8 +1963,21 @@ check('a car has lights, and they cost one mesh each', () => {
   // ONE BAR EACH END, not two lamps. Four lamps a car was 2,032 extra meshes across the town and
   // cost five frames a second - the same trade the back yards were cut back for. Measured both
   // ways: 55 fps with four, 60 with two. At five pixels per metre they are the same picture.
-  const lamps = cols.filter(c => c === '#f6efd8' || c === '#c4342f').length
-  eq(lamps, 2, `${lamps} lamp meshes on one car - two is a bar each end, four is five fps`)
+  // COUNTED BY WHERE THEY ARE, NOT WHAT COLOUR THEY ARE. Counting the two exact hex values let
+  // four more lamps sit on every car in the town for free: they were '#fff3c4' and '#c9333a',
+  // the same lamps four shades over, and this check reported two while the car carried six. A
+  // lamp is a small bright box at one end of the car, whatever shade it happens to be.
+  const lit = []
+  built.traverse(o => {
+    if (!o.isMesh || !o.material || !o.material.color) return
+    const c = o.material.color
+    const bright = (c.r + c.g + c.b) / 3 > .35 && Math.max(c.r, c.g, c.b) > .6
+    const p = o.position
+    const small = o.geometry && o.geometry.parameters && o.geometry.parameters.depth < .3
+    if (bright && small && Math.abs(p.z) > car.bodyOf('hatch').len * .4) lit.push(p.z > 0 ? 'front' : 'back')
+  })
+  eq(lit.length, 2, `${lit.length} lamp meshes on one car - two is a bar each end, six is five fps`)
+  eq(new Set(lit).size, 2, 'both lamps are at the same end of the car')
 
   // and they are at the ENDS, pointing the right way
   const front = [], back = []

@@ -181,12 +181,12 @@ export function buildCar(paint, body = BODIES[0]) {
   // bumpers, picked out dark so the ends of the car are legible against the road
   slab(g, 0, low - .08, len * .48, wide - .1, .26, .22, dark)
   slab(g, 0, low - .08, -len * .48, wide - .1, .26, .22, dark)
-  // lights: two forward, two back. Four pixels each on screen, and they are what tells you which
-  // way a parked car is pointing before you are close enough to see its shape.
-  for (const s of [-1, 1]) {
-    slab(g,  s * (wide / 2 - .3), low + .1,  len * .47, .36, .18, .1, '#fff3c4')
-    slab(g,  s * (wide / 2 - .3), low + .1, -len * .47, .36, .18, .1, '#c9333a')
-  }
+  // THE FOUR LAMPS THIS WAS MEANT TO REPLACE WERE STILL HERE. The bar above was measured
+  // against them - 60 frames a second against 55 - and then added WITHOUT deleting them, so
+  // every car in the town carried six light meshes and paid the five frames the bar was supposed
+  // to save. The check could not see it: it counts meshes coloured '#f6efd8' and '#c4342f', and
+  // these were '#fff3c4' and '#c9333a' - the same lamps, four shades over, invisible to a check
+  // that asks about colour when it means role.
   // wheels: dark blocks at the corners, just proud of the body
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     slab(g, sx * (wide / 2 - .06), .26, sz * (len * .31), .22, .5, .78, '#191d28')
