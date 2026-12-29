@@ -1979,7 +1979,20 @@ check('a car is sprayed from its own model\'s palette', () => {
   // an exotic is never beige and a box truck is never hot pink - the whole point of the split
   ok(!car.paintsFor('exotic').includes('#d0cdc5'), 'the supercar comes in beige')
   ok(!car.paintsFor('truck').includes('#d0548f'), 'the box truck comes in hot pink')
-  return `${new Set(lists).size} palettes over ${car.BODIES.length} models`
+
+  // AND THE TRAFFIC ACTUALLY USES THEM. Checking paintsFor alone let the mutation that sprays
+  // every car from the global list survive: the helper was still right, and nothing asked
+  // whether the cars on the road had been through it.
+  const built = lifeMod.makeTraffic({ add() {} })
+  const wrong = built.filter(c => !car.paintsFor(c.body).includes(c.paint))
+  eq(wrong.length, 0,
+     `${wrong.length} of ${built.length} cars on the road are a colour their model is never sprayed`)
+  // and the parked cars too
+  const parked = lifeMod.makeParked(new stub.THREE.Scene())
+  const oddParked = parked.filter(c => c.body && c.paint && !car.paintsFor(c.body).includes(c.paint))
+  eq(oddParked.length, 0, `${oddParked.length} parked cars wear a colour their model never comes in`)
+
+  return `${new Set(lists).size} palettes over ${car.BODIES.length} models, ${built.length} cars on the road`
 })
 
 check('a car has lights, and they cost one mesh each', () => {
