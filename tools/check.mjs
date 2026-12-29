@@ -4438,6 +4438,13 @@ check('a shop sign has the word written on it', () => {
   const bars = fills.filter(f => f.w > 8)
   ok(bars.length >= 2, `only ${bars.length} wide fills - the board and its edges are not being drawn`)
   ok(letters.length > 10, `only ${letters.length} letter-sized marks on a sign reading ${JSON.stringify(sign.word)} - it is a blank board`)
+  // BOTH LINES, counted by where the marks land. Counting letters in total let the mutation that
+  // stops drawing the shop's NAME survive, because the trade underneath still lettered the board
+  // and the total stayed well over the bar.
+  const topLine = letters.filter(f => f.y < 8).length
+  const lowLine = letters.filter(f => f.y >= 8).length
+  ok(topLine > 4, `the sign's name line is blank - ${topLine} marks above the panel`)
+  ok(lowLine > 4, `the sign's trade line is blank - ${lowLine} marks on the panel`)
 
   // IT IS A NAMED PLACE, AND IT SAYS WHAT IT SELLS. His map plan labels every business on the
   // island and his boards carry a name over a trade. A town signed DINER / BAR / MOTEL is a list
