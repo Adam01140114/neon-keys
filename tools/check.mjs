@@ -2099,6 +2099,42 @@ check('you can see yourself behind a building', () => {
   return `GreaterDepth, no depth write, darkest paint ghosts to ${dimmest.toFixed(2)}`
 })
 
+check('nothing is born where you can already see it', () => {
+  // Robert: "things spawn in and out of nowhere". Measured over 600 frames of driving,
+  // PEDESTRIANS APPEARED ELEVEN AND SIXTEEN METRES from the car, a quarter of the way up the
+  // screen. The ring radii were never the problem - a walker is sampled at 70 m. What nothing
+  // checked is where it ENDS UP: a walker is placed on the pavement of the BLOCK its sample
+  // point fell in, up to most of a block nearer, and a car is snapped to the nearest lane, which
+  // life.js already notes can move it 34 m. Both re-checked the final spot for water and road.
+  // Neither re-checked it for distance.
+  const reach = lifeMod.BORN_CLEAR
+  // it has to cover the frame AND the distance the camera leads the car, or "out of shot" is a
+  // claim about a frame nobody is looking through
+  const halfDiag = Math.hypot(view.WIDTH / view.PPM / 2, (view.HEIGHT / view.PPM / 2) / Math.sin(view.PITCH))
+  ok(reach > halfDiag + 33 * .45,
+     `things are born ${reach} m out, but the frame reaches ${(halfDiag + 33 * .45).toFixed(0)} m`)
+
+  // and now drive the real spawners and watch where they put things
+  const scene = new stub.THREE.Scene()
+  const cars = lifeMod.makeTraffic(scene)
+  const walkers = lifeMod.makeWalkers(scene)
+  let tooClose = 0, born = 0
+  for (let step = 0; step < 240; step++) {
+    const px = -300 + step * 1.2, pz = 0
+    const player = { x: px, z: pz }
+    lifeMod.stepTraffic(cars, player, 1 / 60, step)
+    lifeMod.stepWalkers(walkers, player, 1 / 60, step, cars)
+    for (const o of [...cars, ...walkers]) {
+      if (!o.live) continue
+      if (o.__seen) continue
+      o.__seen = true; born++
+      if (Math.hypot(o.x - px, o.z - pz) < reach - 1) tooClose++
+    }
+  }
+  eq(tooClose, 0, `${tooClose} of ${born} spawns landed inside ${reach} m of the player - in shot`)
+  return `${born} spawns watched, all beyond ${reach} m (frame reaches ${halfDiag.toFixed(0)} m + lead)`
+})
+
 check('every game pixel is the same square on screen', () => {
   // "the game actually draws itself at a smaller resolution and blows it up so that EVERY PIXEL
   // IS A CRISP SQUARE" - the thing the video opens by insisting on, and the thing ours was not

@@ -16,8 +16,27 @@ import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, rarestBody, sep
 import { mix, pick, solid } from './pixels.js'
 import { buildPerson } from './people.js'
 import { shadowMat, walkerShadow } from './props.js'
+import { WIDTH, HEIGHT, PPM, PITCH } from './view.js'
 
 const T = window.THREE
+
+// HOW FAR AWAY A THING HAS TO BE BORN TO BE BORN UNSEEN.
+//
+// Robert: "things spawn in and out of nowhere". Measured over 600 frames of driving: pedestrians
+// appearing ELEVEN AND SIXTEEN METRES from the car, a quarter of the way up the screen.
+//
+// The ring radii below were never the problem - a walker is sampled at 70 m and a car at 120.
+// What neither checked is where the thing ENDS UP. A walker is placed on the pavement of the
+// BLOCK its sample point fell in, which is up to most of a block away; a car is snapped to the
+// nearest lane, which the comment in spawnCar already notes can be 34 m. Both files re-checked
+// the final position for water and for road, and neither re-checked it for DISTANCE.
+//
+// The radius is worked out from the frame rather than typed: the camera looks at a point up to
+// LEAD metres ahead of the player, and the frame reaches half its diagonal from there. Anything
+// born inside that is born in shot.
+const LEAD = 33 * .45
+const FRAME_REACH = Math.hypot(WIDTH / PPM / 2, (HEIGHT / PPM / 2) / Math.sin(PITCH))
+export const BORN_CLEAR = Math.ceil(LEAD + FRAME_REACH + 4)
 
 export const TRAFFIC = {
   count: 22,          // cars alive at once
@@ -135,7 +154,10 @@ function placeCar(c, px, pz, seed, others) {
   // traffic within 50 m of the player after two and a half seconds of a full pool. The frame's
   // half-diagonal is about 48 m, so 0.46 is the closest a car can appear without popping into
   // view, and that is where the ring now starts.
-  const ring = TRAFFIC.near * (.46 + (n % 100) / 220)
+  // THE RING STARTS WHERE THE FRAME ENDS, worked out rather than tuned. It used to be a
+  // fraction of `near` chosen against a frame that was 85 m across; the frame is 60 now, and the
+  // camera leads the car, so the honest figure is BORN_CLEAR and the fraction was a guess at it.
+  const ring = BORN_CLEAR + (n % 100) / 100 * (TRAFFIC.near - BORN_CLEAR)
   // NOT INTO THE SEA. The road grid is a pure function with no idea where the island ends, so
   // nearestX/nearestZ answer just as confidently 200 m out over the water - and near a shore the
   // spawn ring puts a good fraction of the pool there. It is not subtle once you look north from
@@ -163,6 +185,9 @@ function placeCar(c, px, pz, seed, others) {
   // is the difference between the last street and the water. Checking before the snap and not
   // after left 173 of 14,516 placements standing in the sea; this is the other 1.2%.
   if (surfaceAt(c.x, c.z) === 'water') return
+  // AND NOT IN SHOT, for the same reason the walkers are checked: the snap above moves the car
+  // up to half a block from where the ring sampled, and half a block is inside the frame.
+  if (Math.hypot(c.x - px, c.z - pz) < BORN_CLEAR) return
   // AND NOT ON TOP OF SOMEBODY ELSE. The ring and the lane snap can land a new car exactly where
   // a live one is, and the following logic only ever looks AHEAD, so the pair sit inside each
   // other until one is recycled. Leaving the car dead costs one frame, like the water case above.
@@ -410,6 +435,9 @@ export function stepWalkers(ws, player, dt, t, cars) {
       // picks which block; the walker is then placed on that block's pavement, which can be half
       // a block away and over the water when the block itself is the last one before the shore.
       if (surfaceAt(w.x, w.z) === 'water') continue
+      // AND NOT IN SHOT. The ring sampled 70 m out; the pavement it landed on can be most of a
+      // block nearer, which is how a pedestrian appeared eleven metres in front of the car.
+      if (Math.hypot(w.x - px, w.z - pz) < BORN_CLEAR) continue
       // AND NOT IN THE CARRIAGEWAY. A block's pavement is worked out from TOWN.block and
       // TOWN.pave, which assumes every road beside it is TOWN.road wide - and the highway is
       // not. The two blocks either side of it have their pavements drawn at z = +-5.7, inside a
