@@ -2091,12 +2091,48 @@ check('you can see yourself behind a building', () => {
   ok(dimmest >= .45,
      `the darkest car ghosts to ${dimmest.toFixed(2)} - invisible against pale stucco`)
 
+  // THE ORDER, WHICH IS THE OTHER HALF OF THE DEPTH TEST AND WAS NOT CHECKED AT ALL.
+  // GreaterDepth asks "is something in front of me", and the only things it can ask about are
+  // the ones already drawn. The silhouette was drawn LAST, so the thing in front of it was the
+  // player's own car: a car is a body slab with a cabin on top, the body lies behind the cabin,
+  // and the ghost's body duly painted over the real cabin. In the open, with nothing covering
+  // the car at all, 31% of it came out flat ghost pink and the roof's darker tone was gone.
+  //
+  // Everything above this line passed throughout. The test was right, the colour was right, the
+  // depth write was right - and the effect was still painting the car it was meant to reveal.
+  const solid = car.buildCar('#d04547')
+  const ghosted = view.makeGhost(THREE, solid, '#d04547')
+  view.drawInPass(solid, view.PASS.worn)
+  let ghostLast = -Infinity, carFirst = Infinity, ghostParts = 0
+  ghosted.traverse(o => { if (o.isMesh) { ghostLast = Math.max(ghostLast, o.renderOrder); ghostParts++ } })
+  solid.traverse(o => { if (o.isMesh) carFirst = Math.min(carFirst, o.renderOrder) })
+  ok(ghostParts > 3, `a car ghosts to ${ghostParts} meshes - the clone has stopped being a car`)
+  ok(ghostLast < carFirst, `the silhouette draws at ${ghostLast} and the car it belongs to at `
+     + `${carFirst}, so the ghost is laid over its own bodywork`)
+
+  // A TEXTURED THING GHOSTS TO ITS OWN SHAPE. The player on foot is one quad with a person
+  // painted on it. A plain colour on that quad is a rectangle, so walking behind a shopfront
+  // showed a pale oblong. The ghost keeps the map - whitened, so the colour is the ghost's - and
+  // keeps the alpha cutout, so the shape is the person's.
+  const sprite = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture({ width: 12, height: 16 }), alphaTest: .5 }))
+  let spriteMat = null
+  view.makeGhost(THREE, sprite, '#e8d9c4').traverse(o => { if (o.isMesh) spriteMat = o.material })
+  ok(spriteMat.map, 'a sprite ghosts to a solid rectangle - the cutout has been thrown away')
+  ok(spriteMat.alphaTest > 0, 'the ghost of a sprite keeps no alpha test, so it is a rectangle again')
+
   // and the game actually moves it onto the player every frame, car or on foot
   const code = codeOf('main.js')
   ok(/ghost\.position\.copy/.test(code), 'the silhouette is built and never moved onto the player')
   ok(/inCar \? me\.mesh : \(foot && foot\.g\)/.test(code),
      'the silhouette follows the car but not the player on foot')
-  return `GreaterDepth, no depth write, darkest paint ghosts to ${dimmest.toFixed(2)}`
+  // AND IS REBUILT WHEN THE PLAYER CHANGES SHAPE. The line above passed for as long as the
+  // effect existed while fitGhost was only ever called with the car - so on foot the thing that
+  // followed the player, correctly, every frame, was a car.
+  ok(/worn !== ghostOf/.test(code) && /fitGhost\(worn,/.test(code),
+     'the silhouette is only ever fitted to the car, so on foot it is a car-shaped patch')
+  return `GreaterDepth, no depth write, ghost at ${ghostLast} under the car at ${carFirst}, `
+    + `darkest paint ghosts to ${dimmest.toFixed(2)}`
 })
 
 check('a shadow is the shape of the thing that casts it', () => {

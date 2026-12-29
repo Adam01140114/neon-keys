@@ -213,13 +213,64 @@ export function ghostColour(T2, hex) {
   return c
 }
 
+// WHAT ORDER THE LAST TWO THINGS ARE DRAWN IN, and it is the whole correctness of the effect.
+//
+// "Only where something is in front" is a depth test, and a depth test can only answer against
+// whatever has already been drawn. The silhouette used to be drawn LAST, after the player's own
+// car - so for every one of its fragments the thing in front was the CAR ITSELF. A car is a body
+// slab with a cabin sitting on it, and the body is behind the cabin, so the ghost's body passed
+// the test over the real cabin and painted it out. Measured on a hatch in open daylight: 31% of
+// the car was flat ghost pink and the roof's darker tone, the one thing that stops a car reading
+// as a lozenge, had gone entirely.
+//
+// The fix is not a new test, it is an order. The world draws, then the silhouette - which now
+// sees only the world in front of it - then the car over the top of its own ghost.
+export const PASS = { ghost: 500, worn: 600 }
+
+// renderOrder is per MESH; setting it on a group does nothing, because a group is never drawn.
+export function drawInPass(obj, order) {
+  if (obj) obj.traverse(o => { if (o.isMesh) o.renderOrder = order })
+}
+
+// A FLAT SILHOUETTE OF A TEXTURED THING. The player on foot is one quad with a person painted on
+// it, and a plain colour on that quad is a rectangle - which is what the ghost was when you got
+// out of the car, assuming it was the right shape at all. Every opaque texel becomes white so
+// the material's own colour is what comes through, and the alpha is kept so the shape is the
+// person's. The headless stub hands back an empty image here and the texture comes out blank,
+// which costs nothing: nothing in the suite reads a ghost's texels.
+function silhouette(T2, map) {
+  const img = map.image
+  if (!img || !img.width) return map
+  const c = document.createElement('canvas')
+  c.width = img.width; c.height = img.height
+  const x = c.getContext('2d')
+  x.drawImage(img, 0, 0)
+  const d = x.getImageData(0, 0, c.width, c.height)
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 255; d.data[i + 1] = 255; d.data[i + 2] = 255 }
+  x.putImageData(d, 0, 0)
+  const t = new T2.CanvasTexture(c)
+  t.magFilter = t.minFilter = T2.NearestFilter
+  return t
+}
+
 export function makeGhost(T2, mesh, hex) {
-  const mat = new T2.MeshBasicMaterial({
-    color: ghostColour(T2, hex),
+  const colour = ghostColour(T2, hex || '#d8d2c0')
+  const plain = new T2.MeshBasicMaterial({
+    color: colour,
     depthFunc: T2.GreaterDepth,   // only where something is IN FRONT
     depthWrite: false,            // never disturb the depth the outline pass reads
     transparent: false, fog: false,
   })
+  const mapped = new Map()
+  const matFor = src => {
+    if (!src || !src.map) return plain
+    if (!mapped.has(src.map)) mapped.set(src.map, new T2.MeshBasicMaterial({
+      color: colour, map: silhouette(T2, src.map),
+      alphaTest: src.alphaTest || .5, transparent: !!src.transparent,
+      depthFunc: T2.GreaterDepth, depthWrite: false, fog: false,
+    }))
+    return mapped.get(src.map)
+  }
   const g = mesh.clone(true)
   // ONLY THE BODY GHOSTS. The headlight beam is a CHILD of the car, so the first version of this
   // cloned it too - and a big transparent cone painted flat and drawn wherever it lay behind
@@ -228,7 +279,7 @@ export function makeGhost(T2, mesh, hex) {
   const drop = []
   g.traverse(o => { if (o.userData && o.userData.noGhost) drop.push(o) })
   for (const o of drop) if (o.parent) o.parent.remove(o)
-  g.traverse(o => { if (o.isMesh) { o.material = mat; o.renderOrder = 900 } })
+  g.traverse(o => { if (o.isMesh) { o.material = matFor(o.material); o.renderOrder = PASS.ghost } })
   g.userData.ghost = true
   return g
 }

@@ -6,7 +6,7 @@
 // handling is the thing a game of this kind lives or dies on, so it gets settled before anything
 // is built on top of it.
 
-import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline, makeGhost } from './view.js'
+import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline, makeGhost, drawInPass, PASS } from './view.js'
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars, makeParked } from './life.js'
@@ -178,12 +178,21 @@ me.mesh = buildCar(me.paint, bodyOf(me.body))
 scene.add(me.mesh)
 me.mesh.add(beam)
 
+// What the player's own body silhouettes as. A car ghosts in its own paint so you can tell your
+// car from a parked one through a wall; a person has no one paint, so this is the pale the rest
+// of the town's stucco is not - light enough to read on a dark shopfront and on grass.
+const ON_FOOT_GHOST = '#e8d9c4'
+
 // THE SEE-THROUGH SILHOUETTE. One flat-coloured clone of whatever the player is currently
 // wearing - car or body - drawn only where something covers it. See view.js for why it is one
 // colour and not the real materials.
-let ghost = null
+let ghost = null, ghostOf = null
 function fitGhost(mesh, hex) {
   if (ghost) { scene.remove(ghost); ghost.traverse(o => { if (o.geometry) o.geometry.dispose() }) }
+  // the thing itself is drawn AFTER its silhouette, which is what keeps the silhouette off it
+  drawInPass(ghostOf, 0)
+  ghostOf = mesh
+  drawInPass(mesh, PASS.worn)
   ghost = mesh ? makeGhost(T, mesh, hex) : null
   if (ghost) scene.add(ghost)
 }
@@ -897,6 +906,11 @@ function frame(raw) {
   // driving and the body when you are on foot, because behind a shopfront on foot is every bit
   // as lost as behind one in a car. It is only drawn where something covers it - see makeGhost.
   const worn = inCar ? me.mesh : (foot && foot.g)
+  // AND IT IS A SILHOUETTE OF WHAT YOU ARE, not of the car you left. fitGhost was only ever
+  // called with the car, so stepping out and walking behind a shopfront showed a car-shaped
+  // patch of pink standing where the person was. Rebuilt whenever the worn thing changes, which
+  // is getting in and getting out and nothing else.
+  if (worn !== ghostOf) fitGhost(worn, inCar ? me.paint : ON_FOOT_GHOST)
   if (ghost && worn) {
     ghost.visible = true
     ghost.position.copy(worn.position)
