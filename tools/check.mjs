@@ -3528,8 +3528,14 @@ check('the streets are furnished, not just lit', () => {
     const dz = Math.abs(o.position.z - world.nearRoadZ(o.position.z))
     const band = v => v > world.TOWN.road / 2 - .2 && v < world.TOWN.road / 2 + world.TOWN.pave + 1.2
     if (band(dx) || band(dz)) onKerb.push(o.userData.prop) })
-  ok(onKerb.length > 900, `only ${onKerb.length} props stand on a kerb in the whole town - the `
-     + 'streets are bare whatever the totals say')
+  // PER FRONTAGE, not in total. A total is a number nobody can picture and a threshold under it
+  // is a number nobody can defend: 900 was the first guess here and the town has 2,379, so
+  // halving the kerbs would have sailed through. Every block has four frontages, and counted
+  // that way the rule is one you can see from a car - about five things along each.
+  const frontages = world.TOWN.cols * world.TOWN.rows * 4
+  const perSide = onKerb.length / frontages
+  ok(perSide > 4.2, `${onKerb.length} props over ${frontages} frontages is ${perSide.toFixed(1)} `
+     + 'a side - at three slots a side this reads 3.4, and the streets look bare')
 
   const quads = (n.tree || 0) + (n.palm || 0)
   ok(quads < 1800, `${quads} alphaTest quads in the town, over a budget set at 0.39 ms measured `
