@@ -164,6 +164,49 @@ export function makeOutline(T2, w, h) {
   return { target, scene, cam, mat }
 }
 
+// ---------------------------------------------------------------------- seeing through the town
+//
+// THE EFFECT ROBERT NAMED, and the one gap my transcript pass never even recorded: in his game
+// the car stays visible when a building or a tree is in front of it. Without it a chase behind a
+// row of shops is a chase you cannot see, and the car reads as having fallen through the world -
+// which is exactly the "glitchy knock off" feeling he described.
+//
+// HOW IT WORKS. The player is drawn a SECOND time, in one flat colour, with the depth test
+// INVERTED: GreaterDepth passes only where the fragment lies BEHIND what is already in the depth
+// buffer, so the silhouette appears exactly on the pixels where something covers the car and
+// nowhere else. It writes no depth, so it cannot disturb the outline pass that reads the depth
+// texture afterwards.
+//
+// ONE FLAT COLOUR, not the car's own materials. Cloning the real materials would let the car's
+// far side paint over its near side - every face is "behind" some other face of the same car -
+// and the result flickers as it turns. A single colour makes self-overlap invisible, which is
+// why the classic version of this effect is a silhouette rather than a ghost.
+export const GHOST = { lift: 1.35, least: .55 }
+
+// the silhouette is the car's own paint, lifted towards white so it reads against the pale
+// stucco this town is built from - a dark silhouette on a cream wall is a hole, not a car
+export function ghostColour(T2, hex) {
+  const c = new T2.Color(hex)
+  c.setRGB(
+    Math.min(1, Math.max(c.r * GHOST.lift, GHOST.least)),
+    Math.min(1, Math.max(c.g * GHOST.lift, GHOST.least)),
+    Math.min(1, Math.max(c.b * GHOST.lift, GHOST.least)))
+  return c
+}
+
+export function makeGhost(T2, mesh, hex) {
+  const mat = new T2.MeshBasicMaterial({
+    color: ghostColour(T2, hex),
+    depthFunc: T2.GreaterDepth,   // only where something is IN FRONT
+    depthWrite: false,            // never disturb the depth the outline pass reads
+    transparent: false, fog: false,
+  })
+  const g = mesh.clone(true)
+  g.traverse(o => { if (o.isMesh) { o.material = mat; o.renderOrder = 900 } })
+  g.userData.ghost = true
+  return g
+}
+
 export function makeView(canvas) {
   const gl = new T.WebGLRenderer({ canvas, antialias: false, alpha: false })
   // ANTIALIAS OFF, PIXEL RATIO 1. Both would be fighting the point: a smoothed edge on a 426-wide

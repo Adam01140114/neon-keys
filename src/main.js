@@ -6,7 +6,7 @@
 // handling is the thing a game of this kind lives or dies on, so it gets settled before anything
 // is built on top of it.
 
-import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline } from './view.js'
+import { makeView, aimAt, resize, PPM, PITCH, YAW, WIDTH, HEIGHT, groundAimFor, makeOutline, makeGhost } from './view.js'
 import { PAL } from './pixels.js'
 import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, DISTRICTS, WINDOW, dryLandFrom, stayAshore } from './world.js'
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars, makeParked } from './life.js'
@@ -163,6 +163,10 @@ function wearCar(body, paint, hp = 100) {
   scene.add(me.mesh)
   paintDamage(me.mesh, hp)
   applyUpgrades(up, body)
+  // THE SILHOUETTE IS REBUILT WITH THE CAR, not kept and reused. A different body is a different
+  // shape, and a ghost of the old one would be the wrong outline following the right car - the
+  // kind of fault that looks like a rendering glitch and is really a stale clone.
+  fitGhost(me.mesh, me.paint)
 }
 
 // ------------------------------------------------------------------------------------- the car
@@ -171,6 +175,17 @@ const me = newCar(-TOWN.width / 2 + 20, 0, Math.PI / 2, PAINT[0])
 me.mesh = buildCar(me.paint, bodyOf(me.body))
 scene.add(me.mesh)
 me.mesh.add(beam)
+
+// THE SEE-THROUGH SILHOUETTE. One flat-coloured clone of whatever the player is currently
+// wearing - car or body - drawn only where something covers it. See view.js for why it is one
+// colour and not the real materials.
+let ghost = null
+function fitGhost(mesh, hex) {
+  if (ghost) { scene.remove(ghost); ghost.traverse(o => { if (o.geometry) o.geometry.dispose() }) }
+  ghost = mesh ? makeGhost(T, mesh, hex) : null
+  if (ghost) scene.add(ghost)
+}
+fitGhost(me.mesh, me.paint)
 
 // ------------------------------------------------------------------------- on foot, and the law
 const police = makePolice(scene)
