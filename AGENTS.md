@@ -1565,3 +1565,15 @@ mutation survives, ask what ELSE changed since it last passed.
   cars when the town had none, and `TODO` for the outline pass, the highway
   frontage, the back-street houses and the curved turn paths months after all
   four landed. Check a claim against the code before trusting or repeating it.
+- **Read the source, not your summary of it.** `FROM-THE-VIDEO.md` was built
+  from the transcript months ago and has been wrong in both directions since.
+  The transcript itself is `TRANSCRIPT.md`; when the two disagree it wins. A
+  whole afternoon went into inferring the character system from one screenshot
+  when 10:25 states it outright.
+- **A check that reads the rule instead of the result is not a check.** Five
+  mutations survived in one sweep, all written the same day, every one of them
+  asking the source (`/LIT =/` matches `LIT = 1`), the lookup table rather than
+  the drawing, or the very constant the mutation changes. Paint to data, then
+  assert on the data.
+- **When a number has to agree with a number in another file, import it.** The
+  signs were drawn at a hard-coded 5 px/m for days after the camera moved to 7.

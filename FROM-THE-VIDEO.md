@@ -174,3 +174,32 @@ low rail a side reads as a fence and batches. Measured at 60 frames a second.
 
 Nothing else in his street-level frames is missing. The colours were matched by
 measurement, the density gaps are closed, and the framing now matches.
+
+### 28 December: what reading the real transcript changed
+
+Robert said the game "looks nothing like the one from the video" and named two
+things: no see-through effect when the car is behind a building, and NPCs with
+"no detail at all". He also asked whether I had read the transcript, because
+the video explains that he did NOT draw every NPC by hand.
+
+He was right on all three. The full transcript is now `TRANSCRIPT.md`.
+
+- **The see-through effect was not in this file at all.** My transcript pass
+  never recorded it, so no check could have missed it. The player is drawn a
+  second time in one flat colour with the depth test inverted.
+- **The people were boxes.** The outfit table had copied his design and the
+  MEDIUM had not: his are drawn pixel art, ours were stacks of flat boxes. They
+  are 12x16 sprites now - one texel per screen pixel at 7 px/m - painted from a
+  blank body whose parts carry placeholder colours "each with a few shades",
+  exactly as 10:25 describes. Jason was three boxes too.
+- **The shops are named.** His map plan labels every business; ours read
+  DINER / BAR / MOTEL. Fifteen named shops on two-line boards now.
+- **The signs were blurry** and nothing caught it: drawn at a hard-coded 5 px/m
+  after the camera moved to 7.
+- **Every car carried six light meshes.** The bar that replaced four lamps was
+  added without deleting them - 2,036 meshes, and the check counted the two
+  exact hex values so the leftovers were invisible.
+- **Per-model paint palettes**, a taxi (always yellow, roof sign) and a bus.
+
+Still missing from his frames: a garbage truck and a biplane, lettering on the
+sides of trucks, and brick as a wall texture.
