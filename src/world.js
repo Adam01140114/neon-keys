@@ -13,7 +13,7 @@
 // taken now and one taken after a change differ ONLY by the change, which is the only way an art
 // direction can be judged.
 
-import { mix, pick, PAL, groundTex, windowTex, solid } from './pixels.js'
+import { mix, pick, PAL, groundTex, windowTex, solid, shingleTex, tarTex, brickTex, BRICK_COLS } from './pixels.js'
 import { dressBlock, palm, neonFor, SUN,  shadowAt, beginShadows, finishShadows, mergeLooseShadows, powerPole } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
@@ -222,6 +222,42 @@ function box(w, h, d, col) {
   return new T.Mesh(new T.BoxGeometry(w, h, d),
     solid(T, { color: col }))
 }
+
+// A BOX WHOSE FACES ARE DRAWN ON RATHER THAN PAINTED.
+//
+// A box face runs 0 to 1 in UV however many metres wide it is, so one shared texture stretched
+// over a 16 m roof and an 11 m roof gives two different shingle sizes. These two put that right
+// WITHOUT a texture per building: the texture's repeat stays at 1 and the geometry's own UVs are
+// multiplied by size / 4, because a tile here is 4 m (32 texels at PPM = 8). The geometry is
+// already unique per box - box() makes a new BoxGeometry each call - so this costs nothing but
+// the twenty-four numbers it rewrites.
+//
+// Face order in a BoxGeometry is +x, -x, +y, -y, +z, -z, four vertices each, and which pair of
+// the box's three dimensions a face spans follows from that. Getting this wrong is quiet: the
+// shingles come out stretched one way, which looks like a texture that is simply a bit off.
+const FACE_SPAN = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]]   // indices into [w, h, d]
+const TILE_M = 4
+function tileFaces(geo, dims, which) {
+  const uv = geo.attributes.uv
+  for (const f of which) {
+    const [iu, iv] = FACE_SPAN[f]
+    const su = dims[iu] / TILE_M, sv = dims[iv] / TILE_M
+    for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv)
+  }
+  uv.needsUpdate = true
+}
+// THE COLOUR IS IN THE TEXTURE, so the material's own colour stays white: MeshToonMaterial
+// multiplies map by color, and a mid-tone texture over a mid-tone colour comes out near black.
+function drawnBox(w, h, d, map, which, tag) {
+  const geo = new T.BoxGeometry(w, h, d)
+  tileFaces(geo, [w, h, d], which)
+  const m = new T.Mesh(geo, solid(T, { map }))
+  // WHAT IT IS, so a check can ask the town what it drew instead of inferring it from a colour.
+  if (tag) m.userData.drawn = tag
+  m.userData.tileM = TILE_M
+  return m
+}
+const TOP = [2], SIDES = [0, 1, 4, 5]
 // `position` on an Object3D is a GETTER, not a plain field - Object.assign(mesh,{position:v})
 // throws "cannot assign to read only property". It has to be set through the vector it returns.
 const at = (m, x, y, z) => { m.position.set(x, y, z); return m }
@@ -244,8 +280,18 @@ function building(n, w, d, dist, atZ = 0) {
   const roof = pick(dist.roof, n >>> 5)
   const kind = buildingKind(n, atZ)    // the street decides, not the hash alone
 
-  g.add(at(box(w, h, d, wall), 0, h / 2, 0))
+  // BRICK ON ABOUT A QUARTER OF THEM. His lineup has a brick wall with the courses drawn in and
+  // ours were all flat stucco; a town where every wall is brick is a different town, so it is a
+  // minority and it is hashed, which means the same building is brick every time you drive past.
+  const brick = (n >>> 27) % 8 === 0
+  const brickCol = pick(BRICK_COLS, n >>> 15)
+  const shell = brick ? drawnBox(w, h, d, brickTex(brickCol), SIDES, 'brick')
+                      : box(w, h, d, wall)
+  g.add(at(shell, 0, h / 2, 0))
   g.userData.h = h
+  g.userData.roofKind = (n >>> 9) % 3 === 0 ? 'shingle' : 'tar'
+  g.userData.wallKind = brick ? 'brick' : 'stucco'
+  if (brick) g.userData.brickCol = brickCol
 
   // THE ROOF IS A THIRD OF WHAT YOU SEE from this camera, so it carries a third of the character.
   // Flat with a parapet, or pitched - and a town with only one of them reads as a housing estate.
@@ -253,13 +299,13 @@ function building(n, w, d, dist, atZ = 0) {
     // pitched: two slabs leaning at each other. Three boxes is the cheapest ridge that reads.
     const rh = 1.1 + (n >>> 13) % 2 * .5
     for (const sgn of [-1, 1]) {
-      const sl = at(box(w + .5, .4, d * .56, roof), 0, h + rh * .5, sgn * d * .26)
+      const sl = at(drawnBox(w + .5, .4, d * .56, shingleTex(roof), TOP, 'shingle'), 0, h + rh * .5, sgn * d * .26)
       sl.rotation.x = sgn * .5
       g.add(sl)
     }
     g.add(at(box(w + .6, .3, .4, roof), 0, h + rh, 0))
   } else {
-    g.add(at(box(w + .5, .4, d + .5, roof), 0, h + .2, 0))
+    g.add(at(drawnBox(w + .5, .4, d + .5, tarTex(roof), TOP, 'tar'), 0, h + .2, 0))
     // a parapet, so a flat roof has an edge rather than being a lid
     for (const [ox, oz, bw, bd] of [[0, d / 2, w + .5, .3], [0, -d / 2, w + .5, .3],
                                     [w / 2, 0, .3, d + .5], [-w / 2, 0, .3, d + .5]])
@@ -273,9 +319,14 @@ function building(n, w, d, dist, atZ = 0) {
   }
 
   if ((n >>> 11) & 1) {
+    // AND IT IS ROOFED THE SAME WAY AS THE REST OF THE BUILDING. This was always felt, so a
+    // house with a shingled pitch had a flat felt box sitting on top of it in a different
+    // material - two roofs on one building that disagreed about what the building was.
     const uh = 2.4
+    const pitched = (n >>> 9) % 3 === 0
+    const upper = (pitched ? shingleTex : tarTex)(roof)
     g.add(at(box(w * .6, uh, d * .6, wall), 0, h + uh / 2 + .4, 0))
-    g.add(at(box(w * .6 + .4, .4, d * .6 + .4, roof), 0, h + uh + .55, 0))
+    g.add(at(drawnBox(w * .6 + .4, .4, d * .6 + .4, upper, TOP, pitched ? 'shingle' : 'tar'), 0, h + uh + .55, 0))
   }
 
   g.add(at(box(w + .1, .25, d + .1, TRIM), 0, 2.55, 0))

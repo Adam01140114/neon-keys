@@ -88,10 +88,25 @@ class BufferGeometry extends Geo {
 }
 class BufferAttribute {
   constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.count = array.length / itemSize }
+  getX(i) { return this.array[i * this.itemSize] }
+  getY(i) { return this.array[i * this.itemSize + 1] }
+  setXY(i, x, y) { this.array[i * this.itemSize] = x; this.array[i * this.itemSize + 1] = y; return this }
 }
 // BoxGeometry remembers its size too, for the same reason PlaneGeometry does: a check needs to be
 // able to ask a building how big the thing it drew actually is.
-class BoxGeo extends Geo { constructor(w = 1, h = 1, d = 1) { super(); this.parameters = { width: w, height: h, depth: d } } }
+// AND IT CARRIES REAL UVs. world.js rescales the UV of a single face so one shared shingle
+// texture stays the same size on a wide roof and a narrow one; with no uv attribute here the
+// whole suite died on import, and stubbing it as an empty object would have let any mutation to
+// that arithmetic through. Four vertices per face in three.js's own order - +x, -x, +y, -y, +z,
+// -z - each spanning the unit square, so a check can read a roof's UVs and say how many metres
+// of shingle it thinks it is drawing.
+class BoxGeo extends Geo {
+  constructor(w = 1, h = 1, d = 1) {
+    super(); this.parameters = { width: w, height: h, depth: d }
+    const face = [0, 1, 1, 1, 0, 0, 1, 0]
+    this.attributes = { uv: new BufferAttribute(new Float32Array([0,1,2,3,4,5].flatMap(() => face)), 2) }
+  }
+}
 // PlaneGeometry remembers its size, so a check can work out what each ground slab covers and
 // compare that with what surfaceAt claims. Without this the stub cannot answer "what is drawn
 // here", which is the one question the island's waterline bug turned on.

@@ -6430,6 +6430,146 @@ check('the sky moves through the day, not just the lights', () => {
   return `${seas.size} sea colours, shadows ${Math.min(...shades).toFixed(2)}-${Math.max(...shades).toFixed(2)}, lit leads night`
 })
 
+check('every roof in the town is drawn on rather than painted', () => {
+  // THE MEASUREMENT THAT PUT THIS HERE. Robert said his looked more detailed while every global
+  // number sat within 1.5x of his, so the frame was cut into 8x8 tiles, the FLAT ones found -
+  // three colours or fewer, 55.7% of every frame - and a ray fired through the middle of a sample
+  // to ask what surface owned them:
+  //
+  //   building roof 35.2%   ground 24.9%   shadow 14.3%   building wall 10.3%
+  //
+  // The camera looks down at 52 degrees. Roofs are the largest thing in shot and every one was
+  // one solid colour. This is the check that the drawing is still on them.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let buildings = 0, roofs = 0, painted = 0, badScale = []
+  const kinds = new Map()
+  scene.traverse(o => {
+    if (o.userData?.h) buildings++
+    const tag = o.userData?.drawn
+    if (!tag || tag === 'brick') return
+    roofs++
+    kinds.set(tag, (kinds.get(tag) || 0) + 1)
+    if (!o.material?.map) { painted++; return }
+    // AND THE UVs STILL SAY FOUR METRES. A box face runs 0 to 1 whatever size it is, so one
+    // shared shingle sheet stretched over a 16 m roof and an 11 m one gives two shingle sizes;
+    // world.js multiplies the top face's UVs by size / 4 to stop that. Nothing else can see it:
+    // the material is the same object either way, and the roof still renders perfectly happily
+    // with a single shingle smeared across the whole thing.
+    const uv = o.geometry.attributes.uv, P = o.geometry.parameters
+    const us = [8, 9, 10, 11].map(i => uv.getX(i)), vs = [8, 9, 10, 11].map(i => uv.getY(i))
+    const spanU = Math.max(...us) - Math.min(...us), spanV = Math.max(...vs) - Math.min(...vs)
+    const wantU = P.width / o.userData.tileM, wantV = P.depth / o.userData.tileM
+    if (Math.abs(spanU - wantU) > .01 || Math.abs(spanV - wantV) > .01)
+      badScale.push(`${P.width.toFixed(1)}x${P.depth.toFixed(1)} roof tiled ${spanU.toFixed(2)}x${spanV.toFixed(2)}, wanted ${wantU.toFixed(2)}x${wantV.toFixed(2)}`)
+  })
+  ok(buildings > 1000, `only ${buildings} buildings to look at`)
+  eq(painted, 0, `${painted} of ${roofs} roofs are still a flat colour with nothing drawn on them`)
+  ok(roofs >= buildings, `${roofs} drawn roofs for ${buildings} buildings - some building has none`)
+  eq(badScale.length, 0, `the roof texture is not scaled to the roof: ${badScale.slice(0, 3).join('; ')}`)
+  // BOTH KINDS, because a town of nothing but felt is the flat-lid town this was meant to fix.
+  for (const k of ['shingle', 'tar'])
+    ok((kinds.get(k) || 0) > roofs * .15, `only ${kinds.get(k) || 0} of ${roofs} roofs are ${k}`)
+  return `${roofs} drawn roofs on ${buildings} buildings, ${kinds.get('shingle')} shingled and ${kinds.get('tar')} felt`
+})
+
+check('a building is roofed one way, not two', () => {
+  // The set-back upper floor was always given a FELT roof, so a house with a shingled pitch had
+  // a flat felt box sitting on top of it: two roofs on one building that disagreed about what
+  // the building was. Invisible to any count - the roofs were all there, and both kinds existed.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  const mixed = []
+  scene.traverse(g => {
+    if (!g.userData?.h || !g.children) return
+    const seen = new Set()
+    g.traverse(o => { const t = o.userData?.drawn; if (t && t !== 'brick') seen.add(t) })
+    if (seen.size > 1) mixed.push([...seen].join('+'))
+  })
+  eq(mixed.length, 0, `${mixed.length} buildings wear two kinds of roof at once (${mixed.slice(0, 3).join(', ')})`)
+  return 'no building wears a shingled pitch under a felt lid'
+})
+
+check('a shingle is coarse enough to survive the screen', () => {
+  // THE FAULT THIS DEFENDS AGAINST, seen rather than imagined. The first shingles were drawn at
+  // four texels to a course. A PITCHED slab is tilted away from the camera on top of the camera's
+  // own 52 degrees, so those four texels landed inside one screen pixel - and there are no
+  // mipmaps here on purpose, so a texture finer than the screen does not soften, it SPARKLES.
+  // Every pitched roof in the town turned into directional noise, and it measured as a rise in
+  // detail: edge density went from 1.19x under his to 1.18x OVER.
+  stub.forgetFills()
+  pixels.shingleTex('#7a6b58')
+  const fills = stub.drawnFills()
+  ok(fills.length > 10, `shingleTex drew only ${fills.length} rectangles`)
+  // the course shadow lines are the full-width 1-texel rows; the gaps between them are the course
+  const rows = [...new Set(fills.filter(f => f.w === 32 && f.h === 1).map(f => f.y))].sort((a, b) => a - b)
+  ok(rows.length >= 2, `no course lines drawn, so nothing says how tall a course is`)
+  const course = rows[1] - rows[0]
+  ok(course >= 6, `a shingle course is ${course} texels, which at 8 texels to the metre is finer than a tilted roof can show`)
+  // ONE COURSE AT A TIME. Every other course is offset by half a tab, which is how a roof is laid
+  // and the whole point of it - measured across all the courses together the cuts look half as
+  // far apart as they are, and the check fails on a roof that is right.
+  const tabs = [...new Set(fills.filter(f => f.w === 1 && f.h >= 6 && f.y === 0).map(f => f.x))].sort((a, b) => a - b)
+  ok(tabs.length < 2 || tabs[1] - tabs[0] >= 12, `the tabs are ${tabs[1] - tabs[0]} texels apart`)
+  // AND NOTHING IS LIGHTER THAN THE ROOF IT IS ON. The tones used to straddle the base colour,
+  // and on a PALE roof the light one has nowhere to go: a cream roof came out as the base with a
+  // few faint scratches in it, which reads as a sketch and not as tiles.
+  const lum = h => { const n = parseInt(h.slice(1), 16); return .299 * ((n >>> 16) & 255) + .587 * ((n >>> 8) & 255) + .114 * (n & 255) }
+  const base = lum('#7a6b58')
+  const bright = fills.filter(f => lum(f.c) > base + 1)
+  eq(bright.length, 0, `${bright.length} of the shingle tones are LIGHTER than the roof they are drawn on`)
+  return `courses ${course} texels, tabs ${tabs[1] - tabs[0]}, nothing lighter than the roof`
+})
+
+check('a flat roof has seams, not a drawn grid', () => {
+  // Felt comes off a roll, so the seams run ONE way. Drawing one at each tile edge in both
+  // directions put a noughts-and-crosses grid on every flat roof in the town - two lines each way
+  // is not a texture, it is a drawn grid, and that is exactly what it looked like.
+  stub.forgetFills()
+  pixels.tarTex('#6a6459')
+  const fills = stub.drawnFills()
+  const down = fills.filter(f => f.h === 32 && f.w <= 2).length
+  const across = fills.filter(f => f.w === 32 && f.h <= 2).length
+  ok(down >= 1, 'a flat roof has no seams drawn on it at all')
+  eq(across, 0, `${across} seams run across the roll as well as along it, which draws a grid`)
+  return `${down} seams, all running the same way`
+})
+
+check('brick is brick coloured, and a minority of the town', () => {
+  // His lineup has a brick wall with the courses drawn in it and every wall here was flat stucco.
+  // Two things can go wrong quietly. Laying the courses in the DISTRICT's own stucco colour is
+  // not a brick wall - on a cream wall it is cream blocks, and it measures as stipple. And a town
+  // where every wall is brick is a different town.
+  const scene = new stub.THREE.Scene()
+  world.buildWorld(scene)
+  let buildings = 0, brick = 0
+  const wrong = new Set()
+  scene.traverse(g => {
+    if (!g.userData?.h) return
+    buildings++
+    if (g.userData.wallKind !== 'brick') return
+    brick++
+    if (!pixels.BRICK_COLS.includes(g.userData.brickCol)) wrong.add(g.userData.brickCol)
+  })
+  const share = brick / buildings
+  ok(share > .05, `only ${(share * 100).toFixed(1)}% of the town is brick`)
+  ok(share < .3, `${(share * 100).toFixed(1)}% of the town is brick, which is a brick town`)
+  eq(wrong.size, 0, `brick walls laid in colours that are not brick: ${[...wrong].join(', ')}`)
+  // and the mortar is LIGHTER than the brick, which is what makes the courses read
+  const lum = h => { const n = parseInt(h.slice(1), 16); return .299 * ((n >>> 16) & 255) + .587 * ((n >>> 8) & 255) + .114 * (n & 255) }
+  // A COLOUR NO BUILDING USED, because the textures are cached by colour: ask for one the town
+  // has already built and nothing is drawn, so there are no fills to read and the check dies
+  // rather than failing with a reason.
+  stub.forgetFills()
+  pixels.brickTex('#8b4a3b')
+  const fills = stub.drawnFills()
+  const bg = fills[0]
+  ok(bg, 'brickTex drew nothing at all')
+  ok(bg.w === 32 && bg.h === 32, 'brickTex no longer lays the mortar down first')
+  ok(lum(bg.c) > lum('#8b4a3b') + 4, `the mortar ${bg.c} is no lighter than the brick, so no course shows`)
+  return `${brick} of ${buildings} buildings in brick (${(share * 100).toFixed(1)}%), mortar lighter than the brick`
+})
+
 const w = Math.max(...out.map(o => o[1].length))
 for (const [tag, name, note] of out)
   console.log(`${tag}  ${name.padEnd(w)}  ${note}`)

@@ -178,3 +178,122 @@ export function toonBands(T) {
 export function solid(T, opts) {
   return new T.MeshToonMaterial({ ...opts, gradientMap: toonBands(T) })
 }
+
+// ------------------------------------------------------------------------ DRAWN SURFACES
+//
+// WHY THIS EXISTS, measured rather than guessed. Robert kept saying his looked more detailed
+// while every global number sat within 1.5x of his. So the frame was cut into 8x8 tiles, the
+// FLAT ones found (three colours or fewer after a 4-bit quantise - 55.7% of every frame), and a
+// ray fired through the middle of a sample of them to ask what surface owned them:
+//
+//   building roof 35.2%   ground 24.9%   shadow 14.3%   building wall 10.3%
+//
+// A ROOF IS NOT A LID. The camera looks down at 52 degrees, so roofs are the single largest
+// thing in shot, and every one of them was one solid colour - a fifth of the whole frame with
+// nothing drawn on it. His diner has a SHINGLED roof in the frame at t=700; his flat roofs have
+// seams and gravel. That is the gap, and it is a surface gap, not a palette one: as
+// REFERENCE-FRAMES.md puts it, his geometry is 3D like ours and his SURFACES are drawn.
+//
+// EVERY TEXTURE HERE IS 32x32 AT 8 TEXELS TO THE METRE, which is PPM - one texel per screen
+// pixel, the rule at the top of this file - so a tile is 4 m. The caller scales the UV of the
+// face it puts this on by size/4, which keeps a shingle the same size on a wide building and a
+// narrow one. The colour is BAKED IN rather than multiplied by the material's `color`, because
+// a MeshToonMaterial multiplies the two and a mid-grey texture over a mid-grey colour comes out
+// black.
+
+// A nearby shade of a hex colour. Deliberately small steps, for the reason PAL gives: at one
+// texel per screen pixel a palette that looks like variety in a swatch reads as static.
+export function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16)
+  const c = [(n >>> 16) & 255, (n >>> 8) & 255, n & 255]
+    .map(v => Math.max(0, Math.min(255, Math.round(v * f))))
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('')
+}
+
+const SURFACES = new Map()
+const once = (key, make) => { let t = SURFACES.get(key); if (!t) { t = make(); SURFACES.set(key, t) } return t }
+
+// SHINGLES. Courses 4 texels (half a metre) tall, tabs 8 wide, every other course offset by half
+// a tab - which is how a real roof is laid and, more to the point, the only thing that stops the
+// gaps lining up into one long vertical line down the roof. Each tab takes one of three shades
+// from the hash so a course is not a stripe.
+export function shingleTex(base) {
+  return once('shingle:' + base, () => {
+    const sh = sheet(32, 32), { x } = sh
+    // THE TONES GO DOWN FROM THE BASE, NEVER UP. They used to straddle it - 1.06, 1.00, 0.93 -
+    // and on a PALE roof the light tone has nowhere to go: a cream roof came out as the base
+    // colour with a few faint lines scratched into it, which reads as a sketch rather than as
+    // tiles. Shingles are in their own shadow anyway, so down is also what they look like.
+    const tone = [base, shade(base, .94), shade(base, .88)]
+    const gap = shade(base, .78)
+    // COURSES OF 8 AND TABS OF 16, not 4 and 8. The first version drew twice as fine, and on a
+    // PITCHED slab - which is tilted away from the camera on top of the camera's own 52 degrees -
+    // the courses landed under one screen pixel each and the whole roof turned into directional
+    // noise. There are no mipmaps here on purpose (see tex), so a texture finer than the screen
+    // does not soften, it sparkles. A course is a metre, which is coarse for a real roof and
+    // right for a roof you see at eight pixels to the metre.
+    for (let row = 0; row * 8 < 32; row++) {
+      const y = row * 8, off = (row & 1) ? 8 : 0
+      for (let tab = -1; tab * 16 + off < 32; tab++) {
+        const x0 = tab * 16 + off
+        x.fillStyle = tone[mix(row, tab, 3) % 3]
+        x.fillRect(x0, y, 16, 8)
+        x.fillStyle = gap
+        x.fillRect(x0 + 15, y, 1, 8)       // the cut between two tabs
+      }
+      x.fillStyle = gap
+      x.fillRect(0, y + 7, 32, 1)          // the shadow line under the course above
+    }
+    return tex(sh)
+  })
+}
+
+// A FLAT ROOF: felt or gravel, with the seams between the sheets showing. Speckle at the same
+// density the ground uses, a seam round the 4 m panel, and one patch in a different shade -
+// because the thing that makes a real flat roof read is that it has been mended.
+export function tarTex(base) {
+  return once('tar:' + base, () => {
+    const sh = sheet(32, 32), { x } = sh
+    grain(sh, 0, 0, 32, 32, [base, shade(base, 1.08), shade(base, .92), shade(base, 1.03)], 17, .025)
+    // SEAMS RUN ONE WAY, because roofing felt comes off a roll. Drawing one at each tile edge in
+    // BOTH directions put a noughts-and-crosses grid on every roof in the town - two lines each
+    // way is not a texture, it is a drawn grid, and that is exactly what it looked like.
+    x.fillStyle = shade(base, .88)
+    x.fillRect(0, 0, 1, 32); x.fillRect(16, 0, 1, 32)
+    // AND THE MEND, which is what makes a flat roof read as a real one - but faint. At full
+    // contrast it was a bright rectangle sitting in the middle of every roof of the same colour,
+    // which reads as a mistake rather than as a repair.
+    x.fillStyle = shade(base, 1.04)
+    x.fillRect(20, 8, 8, 6)
+    return tex(sh)
+  })
+}
+
+// BRICK, which the reference lineup has and this town did not: "a BRICK WALL with individual
+// bricks drawn in it; our walls are flat stucco with a window band" (REFERENCE-FRAMES.md, t=476).
+// A course is 4 texels and a brick 8, offset by half each course, with mortar a lighter line.
+// The bricks vary by a sixth of the hash so a wall is not a weave.
+// AND BRICK IS BRICK COLOURED. The first version laid the courses in the district's own stucco
+// colour, which on a cream wall is not a brick wall - it is cream blocks, and it measured as
+// stipple rather than as anything you would notice. His brick wall is RED. These are the five
+// the reference's brick reads as, warm and not bright: a brick wall is a dark mass in the row,
+// which is also why only a minority of buildings get one.
+export const BRICK_COLS = ['#8c4a3a', '#7a4133', '#9c5a46', '#a06b52', '#6d443c']
+
+export function brickTex(base) {
+  return once('brick:' + base, () => {
+    const sh = sheet(32, 32), { x } = sh
+    const mortar = shade(base, 1.28)
+    const tone = [shade(base, 1.05), base, shade(base, .9), shade(base, .97)]
+    x.fillStyle = mortar
+    x.fillRect(0, 0, 32, 32)
+    for (let row = 0; row * 4 < 32; row++) {
+      const y = row * 4, off = (row & 1) ? 4 : 0
+      for (let b = -1; b * 8 + off < 32; b++) {
+        x.fillStyle = tone[mix(row, b, 5) % 4]
+        x.fillRect(b * 8 + off, y, 7, 3)   // 1 texel of mortar right and below each brick
+      }
+    }
+    return tex(sh)
+  })
+}

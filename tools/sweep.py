@@ -447,6 +447,32 @@ MUT = [
  ('the day sun goes back over the top of the range', 'src/sky.js', '{ h: 12, sun: [0xfff1cf, .45]', '{ h: 12, sun: [0xfff1cf, .58]'),
  ('the clipping check is calibrated down to the middle band again', 'tools/check.mjs', '  const lightOf = (amb, sun) => amb + sun * top', '  const lightOf = (amb, sun) => (amb + sun) * 0.912'),
  ('dusk is pinned to a number the sky table no longer uses', 'src/sky.js', 'const PEAK = Math.max(...KEYS.map(k => k.sun[1]))', 'const PEAK = 0.58'),
+ # THE DRAWN SURFACES. Roofs are 35% of every flat tile in the frame and were one solid colour;
+ # these are the ways that can go back to being true without anything else noticing.
+ ('roofs go back to being painted lids', 'src/world.js',
+  "drawnBox(w + .5, .4, d + .5, tarTex(roof), TOP, 'tar')", "box(w + .5, .4, d + .5, roof)"),
+ ('a pitched roof loses its shingles', 'src/world.js',
+  "drawnBox(w + .5, .4, d * .56, shingleTex(roof), TOP, 'shingle')", "box(w + .5, .4, d * .56, roof)"),
+ ('one shingle is smeared over the whole roof', 'src/world.js',
+  'for (const f of which) {', 'for (const f of []) {'),
+ ('the roof texture is scaled to the wrong face', 'src/world.js',
+  'const [iu, iv] = FACE_SPAN[f]', 'const [iu, iv] = FACE_SPAN[0]'),
+ ('shingles go back to sparkling', 'src/pixels.js',
+  'for (let row = 0; row * 8 < 32; row++) {', 'for (let row = 0; row * 4 < 32; row++) {'),
+ ('a pale roof gets shingles lighter than itself', 'src/pixels.js',
+  "const tone = [base, shade(base, .94), shade(base, .88)]", "const tone = [shade(base, 1.06), base, shade(base, .93)]"),
+ ('a flat roof is drawn with a grid on it', 'src/pixels.js',
+  "x.fillRect(0, 0, 1, 32); x.fillRect(16, 0, 1, 32)", "x.fillRect(0, 0, 1, 32); x.fillRect(0, 0, 32, 1)"),
+ ('the upper floor is felted over a shingled pitch', 'src/world.js',
+  'const upper = (pitched ? shingleTex : tarTex)(roof)', 'const upper = tarTex(roof)'),
+ ('brick is laid in the wall colour again', 'src/world.js',
+  'const brickCol = pick(BRICK_COLS, n >>> 15)', 'const brickCol = wall'),
+ ('the whole town is brick', 'src/world.js',
+  'const brick = (n >>> 27) % 8 === 0', 'const brick = true'),
+ ('no wall is brick at all', 'src/world.js',
+  'const brick = (n >>> 27) % 8 === 0', 'const brick = false'),
+ ('the mortar stops showing between the bricks', 'src/pixels.js',
+  'const mortar = shade(base, 1.28)', 'const mortar = base'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -
