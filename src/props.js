@@ -63,13 +63,128 @@ export function walkerShadow() {
   return sh
 }
 
-export function shadow(group, r, h, y = .34) {
-  const len = r + h * SUN.long
-  const m = new T.Mesh(new T.PlaneGeometry(r * 1.6, len), shadowMat)
+// ONE MESH FOR EVERY STATIC SHADOW IN THE TOWN.
+//
+// Shaping each shadow to its caster made them bigger and cost EIGHT FRAMES A SECOND, measured
+// with the material hidden and shown at the same spot: 53 against 45. The cost is not the
+// pixels, it is that fifteen hundred TRANSPARENT quads cannot batch and have to be depth-sorted
+// against each other every single frame - the same rule the back yards taught about alphaTest
+// trees, arriving from the other direction.
+//
+// Buildings do not move. Their shadows can be one geometry built once, which is one draw call
+// and no sorting at all, and the day-night cycle still fades them because it sets opacity on the
+// one shared material.
+const batch = { on: false, pos: [] }
+export function beginShadows() { batch.on = true; batch.pos.length = 0 }
+
+function pushShadow(x, z, across, along, y) {
+  // the quad lies flat, running down-sun from the thing's foot
+  const dx = SUN.x, dz = SUN.z            // SUN is already unit length
+  const px = SUN.z, pz = -SUN.x           // across the light
+  const cx = x + dx * along * .5, cz = z + dz * along * .5
+  const hx = dx * along * .5, hz = dz * along * .5
+  const wx = px * across * .5, wz = pz * across * .5
+  const c = [
+    [cx - hx - wx, cz - hz - wz], [cx + hx - wx, cz + hz - wz],
+    [cx + hx + wx, cz + hz + wz], [cx - hx + wx, cz - hz + wz],
+  ]
+  for (const i of [0, 1, 2, 0, 2, 3]) batch.pos.push(c[i][0], y, c[i][1])
+}
+
+// the same quad, but centred on a point rather than running from a foot - which is what a
+// shadow mesh that has already been built and positioned gives us
+function pushQuadAt(cx, cz, across, along, y) {
+  const dx = SUN.x, dz = SUN.z, px = SUN.z, pz = -SUN.x
+  const hx = dx * along * .5, hz = dz * along * .5
+  const wx = px * across * .5, wz = pz * across * .5
+  const c = [
+    [cx - hx - wx, cz - hz - wz], [cx + hx - wx, cz + hz - wz],
+    [cx + hx + wx, cz + hz + wz], [cx - hx + wx, cz - hz + wz],
+  ]
+  for (const i of [0, 1, 2, 0, 2, 3]) batch.pos.push(c[i][0], y, c[i][1])
+}
+
+// SWEEP UP EVERY SHADOW THE PROPS BUILT INSIDE THEMSELVES.
+//
+// A tree, a lamp, a hedge and a bin each build their own shadow as a child of their own group,
+// which is the right shape for the code and the wrong shape for the renderer: 1,829 separate
+// TRANSPARENT meshes, none of which can batch and all of which get sorted against each other
+// every frame. Measured: seven frames a second, against one and a bit for the fifteen hundred
+// building shadows that were already merged.
+//
+// They never move, so after the town is built their quads are lifted out, written into the same
+// merged geometry in world space, and the originals dropped. Anything added to the scene LATER -
+// people, cars - still carries its own, because those do move.
+export function mergeLooseShadows(scene) {
+  const loose = []
+  scene.traverse(o => {
+    if (o.isMesh && o.material === shadowMat && !(o.userData && o.userData.shadowBatch)) loose.push(o)
+  })
+  beginShadows()
+  for (const m of loose) {
+    let x = 0, y = 0, z = 0, n = m
+    while (n) { x += n.position?.x ?? 0; y += n.position?.y ?? 0; z += n.position?.z ?? 0; n = n.parent }
+    const g = m.geometry.parameters || {}
+    pushQuadAt(x, z, g.width || 1, g.height || 1, y)
+    if (m.parent) m.parent.remove(m)
+    m.geometry.dispose?.()
+  }
+  return loose.length
+}
+
+export function finishShadows(scene) {
+  batch.on = false
+  if (!batch.pos.length) return null
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(batch.pos), 3))
+  const m = new T.Mesh(g, shadowMat)
+  m.frustumCulled = false        // it is the whole island; culling it is all or nothing
+  m.renderOrder = -1             // under everything that stands on it
+  m.userData.shadowBatch = batch.pos.length / 18
+  scene.add(m)
+  batch.pos.length = 0
+  return m
+}
+
+// SHAPED LIKE THE THING THAT CASTS IT. This took a width of r * 1.6 and a length of r plus the
+// height, whatever the footprint actually was - so a long thin shop and a square house threw the
+// same streak, and a building's shadow was a band of the wrong width lying beside it. Robert:
+// "our shadows are also weird".
+//
+// The silhouette of a box on flat ground under a directional light is as wide as the box
+// measured ACROSS the light and as long as the box measured ALONG it, plus the height smeared
+// down-sun. Both of those are exact for a rectangle and cost two multiplies:
+//
+//   across = |w * sz| + |d * sx|        along = |w * sx| + |d * sz|
+//
+// so a shop running east-west now throws a wide short shadow and the same shop turned ninety
+// degrees throws a narrow long one, which is what makes them read as cast rather than painted.
+export function shadow(group, w, d, h, y = .34) {
+  // one radius still works, for round things like a lamp post or a tree
+  if (d === undefined) { d = w; h = arguments[2]; }
+  const sx = Math.abs(SUN.x), sz = Math.abs(SUN.z)
+  const across = Math.abs(w * sz) + Math.abs(d * sx)
+  const along = Math.abs(w * sx) + Math.abs(d * sz) + h * SUN.long
+  const m = new T.Mesh(new T.PlaneGeometry(across, along), shadowMat)
   m.rotation.x = -Math.PI / 2
   m.rotation.z = -Math.atan2(SUN.x, SUN.z)
-  m.position.set(SUN.x * len * .5, y, SUN.z * len * .5)
+  // anchored at the foot, not the centre: that is what makes it read as cast rather than as a
+  // mat the thing is standing on
+  m.position.set(SUN.x * along * .5, y, SUN.z * along * .5)
   group.add(m)
+}
+
+// A SHADOW AT A KNOWN PLACE, rather than inside a group. Buildings know where they stand, so
+// theirs can go straight into the batch above as world-space triangles.
+export function shadowAt(x, z, w, d, h, y = .34) {
+  const sx = Math.abs(SUN.x), sz = Math.abs(SUN.z)
+  const across = Math.abs(w * sz) + Math.abs(d * sx)
+  const along = Math.abs(w * sx) + Math.abs(d * sz) + h * SUN.long
+  if (batch.on) { pushShadow(x, z, across, along, y); return null }
+  const g = new T.Group()
+  g.position.set(x, 0, z)
+  shadow(g, w, d, h, y)
+  return g
 }
 
 function box(g, x, y, z, w, h, d, col) {

@@ -14,7 +14,7 @@
 // direction can be judged.
 
 import { mix, pick, PAL, groundTex, windowTex, solid } from './pixels.js'
-import { dressBlock, palm, neonFor, SUN, shadow } from './props.js'
+import { dressBlock, palm, neonFor, SUN,  shadowAt, beginShadows, finishShadows, mergeLooseShadows } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
 const T = window.THREE
@@ -626,6 +626,10 @@ export function buildWorld(scene) {
   const pave = (x, z, w, d) => {
     const m = box(w, .3, d, '#9c9791'); m.position.set(x, .15, z); scene.add(m)
   }
+  // every building shadow on the island goes into ONE mesh: fifteen hundred transparent quads
+  // cannot batch and have to be sorted against each other every frame, which cost eight frames a
+  // second once they were shaped properly. Buildings do not move, so they only need building once.
+  beginShadows()
   for (let c = 0; c < TOWN.cols; c++) for (let r = 0; r < TOWN.rows; r++) {
     const bx = (c - TOWN.cols / 2 + .5) * TOWN.pitchX
     const bz = (r - TOWN.rows / 2 + .5) * TOWN.pitchZ
@@ -716,7 +720,9 @@ export function buildWorld(scene) {
         // 28.6% of frame in ONE bucket, ours was split four ways between lit and shadowed, with
         // about 44% of road pixels in shadow against his 7%. The strength was right; there was
         // just far too much of it.
-        shadow(sh, Math.max(bw, bd) / 2, g.userData.h * .5)
+        // the building's own footprint, so a long shop and a square house throw different shapes -
+        // and straight into the one batched mesh, because a building never moves
+        shadowAt(x, z, bw, bd, g.userData.h * .5)
         scene.add(sh)
         addSolid(x, z, bw, bd)
         // A SIGN ON ABOUT ONE IN FOUR, hung on the face that looks at the street. A town where
@@ -742,6 +748,11 @@ export function buildWorld(scene) {
       }
     }
   }
+  // and sweep up the shadows the props built inside themselves - 1,829 separate transparent
+  // meshes that never move, which is seven frames a second of sorting for nothing
+  mergeLooseShadows(scene)
+  finishShadows(scene)
+
   // palms along the beach, which is where the reference puts most of its
   for (let i = -26; i <= 26; i++) {
     const n = mix(i + 500, 7, 3)

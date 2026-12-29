@@ -79,6 +79,16 @@ class Mesh extends Obj3 {
 // CLASSES, NOT FACTORIES. The game writes `new T.BoxGeometry(...)`, and an arrow function is not
 // a constructor - the first run of these checks died on exactly that.
 class Geo { dispose() {} }
+// BufferGeometry and BufferAttribute, because the town's shadows are one merged mesh now and
+// without these the whole suite died on import rather than failing a check.
+class BufferGeometry extends Geo {
+  constructor() { super(); this.attributes = {} }
+  setAttribute(k, v) { this.attributes[k] = v; return this }
+  computeBoundingSphere() {}
+}
+class BufferAttribute {
+  constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.count = array.length / itemSize }
+}
 // BoxGeometry remembers its size too, for the same reason PlaneGeometry does: a check needs to be
 // able to ask a building how big the thing it drew actually is.
 class BoxGeo extends Geo { constructor(w = 1, h = 1, d = 1) { super(); this.parameters = { width: w, height: h, depth: d } } }
@@ -92,6 +102,7 @@ class Mat {
 }
 
 export const THREE = {
+  BufferGeometry, BufferAttribute,
   GreaterDepth: 206, LessEqualDepth: 203, LessDepth: 201, AlwaysDepth: 207,
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
   // enough of a render target and a shader material for the outline pass to be built and
@@ -109,7 +120,7 @@ export const THREE = {
   ShaderMaterial: class { constructor(o = {}) { Object.assign(this, o); this.isShaderMaterial = true } },
   Vector2: class { constructor(x = 0, y = 0) { this.x = x; this.y = y } },
   UnsignedShortType: 1012, RGBAFormat: 1023,
-  BoxGeometry: BoxGeo, PlaneGeometry: PlaneGeo, BufferGeometry: Geo, SphereGeometry: Geo,
+  BoxGeometry: BoxGeo, PlaneGeometry: PlaneGeo, SphereGeometry: Geo,
   CylinderGeometry: Geo, ConeGeometry: Geo, CircleGeometry: Geo, EdgesGeometry: Geo,
   // EACH MATERIAL ITS OWN CLASS. They were all one Mat, so the stub could not tell a lit
   // material from an unlit one - and "is this lit?" is not a pedantic question: road markings

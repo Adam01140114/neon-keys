@@ -2099,6 +2099,58 @@ check('you can see yourself behind a building', () => {
   return `GreaterDepth, no depth write, darkest paint ghosts to ${dimmest.toFixed(2)}`
 })
 
+check('a shadow is the shape of the thing that casts it', () => {
+  // Robert: "our shadows are also weird". They were a fixed r * 1.6 wide whatever the footprint
+  // was, so a long thin shop and a square house threw the same streak - a band of the wrong
+  // width lying beside the building rather than anything it could have cast.
+  const widthOf = (w, d, h) => {
+    const g = new stub.THREE.Group()
+    propsMod.shadow(g, w, d, h)
+    const m = g.children[0]
+    return [m.geometry.parameters.width, m.geometry.parameters.height]
+  }
+  // the same building turned ninety degrees throws a different shape
+  const [aw, al] = widthOf(16, 7, 10)
+  const [bw, bl] = widthOf(7, 16, 10)
+  ok(Math.abs(aw - bw) > 2, `a shop and the same shop turned sideways both throw a ${aw.toFixed(1)} m shadow`)
+  ok(Math.abs(al - bl) > 2, 'turning a building does not change the length of its shadow')
+
+  // a wider building throws a wider shadow, always
+  let last = 0
+  for (const w of [4, 8, 16, 24]) {
+    const [across] = widthOf(w, 6, 8)
+    ok(across > last, `a ${w} m building throws a ${across.toFixed(1)} m shadow, no wider than the one before`)
+    last = across
+  }
+  // and a taller one throws a longer one
+  const [, short] = widthOf(10, 10, 4), [, tall] = widthOf(10, 10, 20)
+  ok(tall > short + 10, `a 20 m building's shadow is ${tall.toFixed(0)} m against a 4 m one's ${short.toFixed(0)}`)
+
+  // THE COLOUR IS BLUE, NOT GREY - "the shadows are purple rather than gray because outside
+  // shadows are lit by the blue sky", which is the one bit of art direction the video states
+  // outright about light.
+  const c = propsMod.shadowMat.color
+  ok(c.b > c.r * 1.3, `the shadow colour is ${c.getHexString?.() || c} - that is grey, not sky-lit`)
+
+  // AND THEY ARE ONE MESH. Shaping them properly made each about half as big again and cost
+  // EIGHT FRAMES A SECOND - not in pixels, but because 1,829 TRANSPARENT quads cannot batch and
+  // get sorted against each other every frame. The same rule the back yards taught about
+  // alphaTest trees, arriving from the other side. Nothing in the town moves its shadow, so they
+  // are swept into one geometry after the world is built; the frame rate came back to 60.
+  const sc = new stub.THREE.Scene()
+  world.buildWorld(sc)
+  let loose = 0, inBatch = 0
+  sc.traverse(o => {
+    if (!o.isMesh || o.material !== propsMod.shadowMat) return
+    if (o.userData && o.userData.shadowBatch) inBatch += o.userData.shadowBatch
+    else loose++
+  })
+  ok(inBatch > 1200, `only ${inBatch} shadows are merged - the town is drawing them one at a time`)
+  ok(loose < 60, `${loose} shadow meshes are still loose in a town that never moves them`)
+
+  return `16x7 throws ${aw.toFixed(0)}x${al.toFixed(0)}, turned ${bw.toFixed(0)}x${bl.toFixed(0)}, ${inBatch} merged`
+})
+
 check('nothing is born where you can already see it', () => {
   // Robert: "things spawn in and out of nowhere". Measured over 600 frames of driving,
   // PEDESTRIANS APPEARED ELEVEN AND SIXTEEN METRES from the car, a quarter of the way up the
@@ -5858,12 +5910,35 @@ check('shadows fall away from the light that is actually there', () => {
   world.buildWorld(scene2)
   const want = -Math.atan2(propsMod.SUN.x, propsMod.SUN.z)
   const wrong = []
+  let batched = null
   scene2.traverse(o => {
     if (!o.isMesh || o.material !== propsMod.shadowMat) return
+    // the town's building shadows are ONE merged mesh of world-space triangles - it has no
+    // rotation of its own, so its direction has to be read out of the vertices
+    if (o.userData && o.userData.shadowBatch) { batched = o; return }
     if (Math.abs((o.rotation?.z ?? 0) - want) > 1e-6) wrong.push(+(o.rotation?.z ?? 0).toFixed(3))
   })
   eq(wrong.length, 0, `${wrong.length} shadow meshes are turned to ${[...new Set(wrong)].slice(0, 3)
      .join(', ')} instead of ${want.toFixed(3)} - they are not reading the sun at all`)
+
+  // AND THE MERGED ONE RUNS DOWN-SUN TOO. It is most of the shadow in the game, and it is the
+  // one that cannot be checked by reading a rotation.
+  ok(batched, 'the town built no batched building shadows at all')
+  const pos = batched.geometry.attributes.position.array
+  ok(pos.length > 600, `the batched shadow holds only ${pos.length / 3} vertices`)
+  // every quad is six vertices: its long axis is the mean of its own corners, and must lie along SUN
+  let off = 0, quads = 0
+  for (let i = 0; i + 17 < pos.length; i += 18) {
+    const xs = [], zs = []
+    for (let k = 0; k < 6; k++) { xs.push(pos[i + k * 3]); zs.push(pos[i + k * 3 + 2]) }
+    const spanX = Math.max(...xs) - Math.min(...xs), spanZ = Math.max(...zs) - Math.min(...zs)
+    // the quad is longer along the sun than across it, whichever axis that lands on
+    const alongSun = Math.abs(spanX * propsMod.SUN.x) + Math.abs(spanZ * propsMod.SUN.z)
+    const acrossSun = Math.abs(spanX * propsMod.SUN.z) + Math.abs(spanZ * propsMod.SUN.x)
+    if (alongSun <= acrossSun) off++
+    quads++
+  }
+  ok(off / quads < .25, `${off} of ${quads} batched shadows are wider across the sun than along it`)
   // AND NOBODY MAY WRITE THE SUN OUT BY HAND. crime.js and life.js each carried four identical
   // lines with .62 and .78 in them - the old sun - so when SUN was corrected every WALKER's
   // shadow in the game kept pointing the wrong way while the buildings' turned. They sat at
@@ -5902,6 +5977,14 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
   scene.traverse(o => {
     if (o.userData?.building) buildings++
     if (!o.isMesh || o.material !== propsMod.shadowMat) return
+    // THE BUILDING SHADOWS ARE ONE MERGED MESH. Its own position is the origin and the height is
+    // baked into every vertex, so walking up the parents reads 0 and says they are buried.
+    if (o.userData?.shadowBatch) {
+      shadows += o.userData.shadowBatch
+      const pos = o.geometry.attributes.position.array
+      for (let i = 1; i < pos.length; i += 3) if (pos[i] <= PAVE_Y) { tooLow++; break }
+      return
+    }
     shadows++
     let y = 0, n = o; while (n) { y += n.position?.y ?? 0; n = n.parent }
     if (y <= PAVE_Y) tooLow++
