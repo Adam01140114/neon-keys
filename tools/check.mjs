@@ -1328,10 +1328,18 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   // partOf(g, 'shirt').geometry.parameters.width off a stack of boxes - which stopped meaning
   // anything the moment people became drawn sprites, and would have gone on passing against a
   // body nothing in the game builds any more.
+  // MEASURED ON THE PIXELS THAT ARE PAINTED, not on the blank table. Reading BLANKS directly
+  // let the mutation that paints every body from SHAPES[0] survive: the table still held three
+  // bodies while every person in the town was drawn as the same one.
+  const pixelsOf = shape => peopleMod.bodyPixels({ shape, shirt: '#ff0000', legs: '#0000ff' }, peopleMod.SKIN[0])
   const widthOf = shape => {
-    const rows = peopleMod.BLANKS[shape]
-    return Math.max(...rows.map(r => r.replace(/\.+$/, '').length - (r.length - r.replace(/^\.+/, '').length)))
+    const px = pixelsOf(shape)
+    return Math.max(...px.map(p => p.x)) - Math.min(...px.map(p => p.x)) + 1
   }
+  // and the three are genuinely different drawings, not three names for one
+  const shapeKey = shape => pixelsOf(shape).map(p => p.x + ',' + p.y).join(' ')
+  eq(new Set(['guy', 'woman', 'big'].map(shapeKey)).size, 3,
+     'the three blank bodies paint the same silhouette')
   const w = { guy: widthOf('guy'), woman: widthOf('woman'), big: widthOf('big') }
   // named outright, so a blank nothing draws cannot sit here looking load-bearing
   ok(peopleMod.BLANKS.woman.length === 16 && peopleMod.BLANKS.big.length === 16,
@@ -1350,9 +1358,13 @@ check('a townsperson is a blank body plus one line of outfit', () => {
 
   // THE LIGHTING RULE, on the body as on everything else: "around three colors for an object:
   // lit, kind of lit, and shadow". A flat-painted person is the thing Robert called no detail.
-  const litCode = codeOf('people.js')
-  ok(/LIT\s*=\s*[\d.]+/.test(litCode) && /DIM\s*=\s*[\d.]+/.test(litCode),
-     'the body is painted flat - no lit and shadow shades')
+  // COUNTED IN THE PAINT. A regex for `LIT =` still matched when the mutation set it to 1, so a
+  // body painted perfectly flat passed a check whose whole subject was its shading.
+  const shirtPx = peopleMod.bodyPixels({ shape: 'guy', shirt: '#c04030' }, peopleMod.SKIN[0])
+    .filter(p => p.part === 's')
+  const shades = new Set(shirtPx.map(p => p.c))
+  ok(shades.size >= 3,
+     `the shirt is painted in ${shades.size} shade(s) - "lit, kind of lit, and shadow" is three`)
 
   // A TANK TOP IS ARMS PAINTED SKIN COLOUR - his example, kept literally. There is no vest flag:
   // an outfit that leaves the shirt out gets skin, and that is the whole mechanism.
@@ -2016,7 +2028,9 @@ check('you can see yourself behind a building', () => {
   // is a hole, not a car. Every paint in the game must come back light enough to see.
   const lift = car.PAINT.map(hex => view.ghostColour(THREE, hex))
   const dimmest = Math.min(...lift.map(c => (c.r + c.g + c.b) / 3))
-  ok(dimmest >= view.GHOST.least * .98,
+  // A FIXED FLOOR. This compared against view.GHOST.least - the very number the mutation sets to
+  // zero - so a silhouette lifted to nothing still cleared its own bar.
+  ok(dimmest >= .45,
      `the darkest car ghosts to ${dimmest.toFixed(2)} - invisible against pale stucco`)
 
   // and the game actually moves it onto the player every frame, car or on foot
@@ -3273,7 +3287,7 @@ check('the crowd is not one person repeated', () => {
   // a cycle, and a hash is free to leave one out.
   const s = new stub.THREE.Scene()
   const w = lifeMod.makeWalkers(s)
-  const shirt = {}, skin = {}, people = new Set()
+  const shirt = {}, skin = {}, people = new Set(), drawn = new Set()
   for (const p of w) {
     // BY NAME, not by index. This read children[1] and children[2], which were the shirt and
     // the head of the old single-shape walker - and became the shoes and the shirt the moment
@@ -3281,6 +3295,12 @@ check('the crowd is not one person repeated', () => {
     // while the crowd was more varied than it had ever been.
     // ASK THE DATA. A drawn sprite has no 'shirt' child to read a material off, so the walker
     // carries who it is and the clothing comes from the same table that painted it.
+    // THROUGH THE BUILT BODY, not round it. Reading paintOf(who) asked the outfit table
+    // directly, so the mutation that builds every walker from outfit 0 left this reporting a
+    // varied crowd while every person on the street was the same one.
+    let map = null
+    p.g.traverse(o => { if (o.isMesh && o.material && o.material.map) map = o.material.map })
+    drawn.add(map)
     const look = peopleMod.paintOf(p.g.userData.who)
     const a = look.shirt, b = look.skin
     shirt[a] = (shirt[a] || 0) + 1; skin[b] = (skin[b] || 0) + 1; people.add(a + '|' + b)
@@ -3289,6 +3309,8 @@ check('the crowd is not one person repeated', () => {
   ok(Object.keys(shirt).length >= 5, `only ${Object.keys(shirt).length} shirt colours in the whole crowd`)
   ok(Object.keys(skin).length >= 4, `only ${Object.keys(skin).length} skin tones in the whole crowd`)
   ok(people.size >= 14, `only ${people.size} distinct-looking people among ${w.length} walkers`)
+  // the bodies actually HANDED to the scene are distinct drawings, not one texture shared out
+  ok(drawn.size >= 10, `${w.length} walkers are drawn from only ${drawn.size} distinct bodies`)
   const commonest = Math.max(...Object.values(shirt))
   ok(commonest < w.length * .4, `${commonest} of ${w.length} walkers wear the same shirt`)
   return `${Object.keys(shirt).length} shirts, ${Object.keys(skin).length} skins, ${people.size} distinct people of ${w.length}`

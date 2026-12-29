@@ -228,7 +228,7 @@ MUT = [
  ('the gardens have no fences', 'src/props.js', '  if (district && fencedDistrict(district.name)) {', '  if (false) {'),
  ('downtown gets fenced too', 'src/props.js', "const fencedDistrict = name => name !== 'DOWNTOWN' && name !== 'THE STRIP'", 'const fencedDistrict = name => true'),
  ('the see-through silhouette is drawn in front, not behind', 'src/view.js', '    depthFunc: T2.GreaterDepth,   // only where something is IN FRONT', '    depthFunc: T2.LessEqualDepth,'),
- ('the silhouette is too dark to read on a pale wall', 'src/view.js', 'export const GHOST = { lift: 1.35, least: .55 }', 'export const GHOST = { lift: 1.0, least: 0 }'),
+ ('the silhouette is too dark to read on a pale wall', 'src/view.js', 'const GHOST = { lift: 1.35, least: .55 }', 'const GHOST = { lift: 1.0, least: 0 }'),
  ('the body is painted flat, with no shades', 'src/people.js', 'const LIT = 1.22, DIM = .72', 'const LIT = 1, DIM = 1'),
  ('the player on foot goes back to being boxes', 'src/crime.js', '  const g = buildHero()', "  const g = new T.Group(); g.add(new T.Mesh(new T.BoxGeometry(.5,.95,.4), solid(T, { color: '#f0e9d8' })))"),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),

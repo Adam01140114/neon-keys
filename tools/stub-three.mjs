@@ -92,6 +92,7 @@ class Mat {
 }
 
 export const THREE = {
+  GreaterDepth: 206, LessEqualDepth: 203, LessDepth: 201, AlwaysDepth: 207,
   Group: Obj3, Object3D: Obj3, Scene: Obj3, Mesh,
   // enough of a render target and a shader material for the outline pass to be built and
   // inspected without a GPU - the checks can then read its uniforms rather than its source text
@@ -165,6 +166,15 @@ const ctx2d = new Proxy(ctx2dState, {
 // empties that same array - so two readings taken either side of a redraw were the same object,
 // and a check comparing them was comparing a thing with itself. It read as "$9,999,999 drew 3272
 // marks and $9 drew 3272", which looks exactly like a HUD that ignores the money.
+// DEPTH COMPARISON CONSTANTS. The see-through silhouette turns the depth test round, and the
+// check for it asserted material.depthFunc === THREE.GreaterDepth. Neither name existed here, so
+// it compared undefined with undefined and passed just as happily with the test the right way
+// round - which is exactly what the sweep found.
+export const GreaterDepth = 206
+export const LessEqualDepth = 203
+export const LessDepth = 201
+export const AlwaysDepth = 207
+
 export const drawnFills = () => ctx2dState._fills.slice()
 export const forgetFills = () => ctx2dState._reset()
 const fakeCanvas = { width: 1, height: 1, getContext: () => ctx2d, style: {} }

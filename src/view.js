@@ -181,7 +181,9 @@ export function makeOutline(T2, w, h) {
 // far side paint over its near side - every face is "behind" some other face of the same car -
 // and the result flickers as it turns. A single colour makes self-overlap invisible, which is
 // why the classic version of this effect is a silhouette rather than a ghost.
-export const GHOST = { lift: 1.35, least: .55 }
+// not exported: a check that read this compared the silhouette's brightness against the very
+// number a mutation sets to zero, and passed on a silhouette lifted to nothing
+const GHOST = { lift: 1.35, least: .55 }
 
 // the silhouette is the car's own paint, lifted towards white so it reads against the pale
 // stucco this town is built from - a dark silhouette on a cream wall is a hole, not a car

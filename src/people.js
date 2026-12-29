@@ -212,27 +212,29 @@ function shade(hex, f) {
 
 const BODY_TEX = new Map()
 
-function textureFor(fit, skin) {
+// THE PAINTED BODY AS DATA, before it is a canvas.
+//
+// Five mutations survived the sweep the day this was written, every one of them mine, and they
+// all failed the same way: the checks asked the SOURCE (a regex for `LIT =`), or the OUTFIT
+// TABLE, or compared a measurement against the very constant being mutated. None of them asked
+// what was actually painted, so flattening the shading or forcing every body to one shape broke
+// nothing.
+//
+// So the painting is a pure function now. It returns the pixels, the canvas is a blit of them,
+// and a check can hold the drawn body in its hand.
+export function bodyPixels(fit, skin) {
   const look = lookOf(fit, skin)
-  const key = JSON.stringify(look)
-  if (BODY_TEX.has(key)) return BODY_TEX.get(key)
   const grid = (SHAPES.find(s2 => s2.key === look.shape) || SHAPES[0]).blank
-  const sh = sheet(PX.w, PX.h)
-  const x = sh.x
-  x.clearRect(0, 0, PX.w, PX.h)
-
-  // THE PART-TO-COLOUR TABLE. This is the whole trick: the blank body never changes, and a
-  // person is this lookup. An outfit with no `shirt` paints 's' in skin, which is his tank top.
   const paint = {
     o: look.outline, k: look.crown, h: look.head, e: look.eyes,
     s: look.shirt, a: look.arms, l: look.legs, f: look.shoes,
   }
-
+  const out = []
   for (let row = 0; row < PX.h && row < grid.length; row++) {
     const line = grid[row]
     for (let col = 0; col < PX.w && col < line.length; col++) {
       const ch = line[col]
-      if (ch === '.' ) continue
+      if (ch === '.') continue
       const base = paint[ch]
       if (!base) continue
       // lit on the left, shadow on the right - three values across the body, never a gradient
@@ -241,9 +243,20 @@ function textureFor(fit, skin) {
         const half = PX.w / 2
         c = col < half - 1 ? shade(base, LIT) : col > half + 1 ? shade(base, DIM) : base
       }
-      x.fillStyle = c
-      x.fillRect(col, row, 1, 1)
+      out.push({ x: col, y: row, part: ch, c })
     }
+  }
+  return out
+}
+
+function textureFor(fit, skin) {
+  const key = JSON.stringify(lookOf(fit, skin))
+  if (BODY_TEX.has(key)) return BODY_TEX.get(key)
+  const sh = sheet(PX.w, PX.h)
+  sh.x.clearRect(0, 0, PX.w, PX.h)
+  for (const px of bodyPixels(fit, skin)) {
+    sh.x.fillStyle = px.c
+    sh.x.fillRect(px.x, px.y, 1, 1)
   }
   const t = tex(sh)
   BODY_TEX.set(key, t)
