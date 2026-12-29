@@ -147,12 +147,27 @@ const OUTLINE_VERT = `
   }
 `
 
-// HOW FAR APART two neighbouring depths have to be to count as an edge, and the number was found
-// by sweeping it against the running game rather than guessed. At 0.0016 the pass drew 383 black
-// pixels on a 102,240-pixel frame - 0.37%, which is invisible, and I would have called the whole
-// feature broken rather than mistuned. Below about 0.0002 the count plateaus at 2% of the frame:
-// that plateau IS the set of real edges, and anything lower only costs fill rate.
-const OUTLINE_THRESH = 0.0002
+// HOW FAR APART two neighbouring depths have to be to count as an edge. Swept against the
+// running game, and swept a second time because the first reading was taken on the wrong side of
+// the knee.
+//
+// The sweep, three places on the island, share of the frame coming back near-black:
+//
+//     0.0002   1.25%        0.0008   0.41%
+//     0.0004   0.68%        0.0012   0.40%
+//     0.0006   0.44%        0.0016   0.40%
+//                           0.0032   0.35%
+//
+// It is FLAT from 0.0008 to 0.0016 and climbs steeply below 0.0006. The flat part is the set of
+// real silhouettes - every object in the town, found and no more - and the climb below it is
+// speckle: window bands, roof trim and anything slightly sloped, each firing a loose black dot.
+// At 0.0002 the picture had dotted lines crawling over every wall, which is what an outline is
+// least supposed to look like. His frames are 0.30% near-black; this plateau is 0.40%.
+//
+// The old note here read the climb as the plateau and set the value at the bottom of it. Taking
+// one reading and a direction is not a sweep - the shape is the whole information, and the knee
+// is the answer.
+const OUTLINE_THRESH = 0.0010
 
 export function makeOutline(T2, w, h) {
   const target = new T2.WebGLRenderTarget(w, h, {

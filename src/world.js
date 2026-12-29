@@ -14,7 +14,7 @@
 // direction can be judged.
 
 import { mix, pick, PAL, groundTex, windowTex, solid } from './pixels.js'
-import { dressBlock, palm, neonFor, SUN,  shadowAt, beginShadows, finishShadows, mergeLooseShadows } from './props.js'
+import { dressBlock, palm, neonFor, SUN,  shadowAt, beginShadows, finishShadows, mergeLooseShadows, powerPole } from './props.js'
 import { buildCar, PAINT } from './car.js'
 
 const T = window.THREE
@@ -748,6 +748,51 @@ export function buildWorld(scene) {
       }
     }
   }
+  // THE POWER LINE, run down one side of every street. Poles stand just outside the kerb so
+  // nothing drives into them, one at every block pitch, each carrying its wires on to where the
+  // next one stands. The last pole of a run carries none, because there is nothing to reach.
+  //
+  // It goes in here rather than in dressBlock because a wire has to know where the NEXT pole is,
+  // and a block does not know its neighbours. Laid before the shadows are swept up, so the poles
+  // are batched with everything else that never moves.
+  //
+  // MIDWAY ALONG A BLOCK, NOT AT ITS CORNERS. The first version put them at multiples of the
+  // pitch, which is exactly where the cross streets are, and every one landed on tarmac. And it
+  // asked surfaceAt for 'land' - a value that function has never returned; it answers grass,
+  // road, sand or water. Between the two, not a single pole was built, and the town looked no
+  // different. A placement rule has to be told what the ground actually says.
+  const plantable = (x, z) => surfaceAt(x, z) === 'grass' && !onRoad(x, z)
+  for (let c = 0; c <= TOWN.cols; c++) {
+    // ON THE PAVEMENT, NOT PAST IT. A pole set a whole pavement's width out from the kerb plus
+    // a little lands where the buildings start, and six of them came up inside one. The kerb
+    // runs from road/2 to road/2 + pave; halfway along it is where the lamps and the trees
+    // already stand.
+    const x = (c - TOWN.cols / 2) * TOWN.pitchX - TOWN.road / 2 - TOWN.pave * .5
+    for (let r = 0; r < TOWN.rows; r++) {
+      const z = (r - TOWN.rows / 2) * TOWN.pitchZ + TOWN.pitchZ / 2
+      if (!plantable(x, z)) continue
+      const g = powerPole(mix(c, r, 311), 0, plantable(x, z + TOWN.pitchZ) ? TOWN.pitchZ : 0)
+      g.position.set(x, 0, z)
+      scene.add(g)
+    }
+  }
+  for (let r = 0; r <= TOWN.rows; r++) {
+    const rz = (r - TOWN.rows / 2) * TOWN.pitchZ
+    const wide = Math.abs(rz - highwayZ) < .01 ? TOWN.highway : TOWN.road
+    const z = rz + wide / 2 + TOWN.pave * .5
+    for (let c = 0; c < TOWN.cols; c++) {
+      const x = (c - TOWN.cols / 2) * TOWN.pitchX + TOWN.pitchX / 2
+      if (!plantable(x, z)) continue
+      const g = powerPole(mix(c, r, 707), plantable(x + TOWN.pitchX, z) ? TOWN.pitchX : 0, 0)
+      g.position.set(x, 0, z)
+      // +PI/2, not -PI/2: the wire is built running along the pole's local +z, and a yaw of
+      // -PI/2 sends local +z to world -x - back down the street towards the pole before, where
+      // there is already a wire. The next pole is at +x.
+      g.rotation.y = Math.PI / 2
+      scene.add(g)
+    }
+  }
+
   // and sweep up the shadows the props built inside themselves - 1,829 separate transparent
   // meshes that never move, which is seven frames a second of sorting for nothing
   mergeLooseShadows(scene)

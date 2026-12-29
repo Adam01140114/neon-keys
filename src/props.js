@@ -45,8 +45,17 @@ export const SUN = { x: -LIGHT.x / flat, z: -LIGHT.z / flat, long: flat / LIGHT.
 
 // EXPORTED because the day-night cycle fades every cast shadow in the world by setting the
 // opacity on this ONE object. A shadow needs a sun; at midnight there is nothing to cast one.
+// PURPLE, WHICH IS WHAT THE VIDEO SAYS, and this was blue on the wrong side of blue. 2:39:
+// "the shadows are purple rather than gray because outside shadows are lit by the blue sky."
+// It was 0x1b2742 - red 27, green 39 - so green led red and the tint was a CYAN blue, the
+// opposite side of blue from purple. The check asked only whether blue beat red, which a cyan
+// passes as happily as a violet.
+//
+// Worked back from his frames instead: his lit tan reads #bfad91 and the same tan in shadow
+// #635b61, which at this opacity puts his tint near (19, 20, 55) - red and green level, blue
+// well over. 0x231f45 is that, and it is also what the sentence above describes.
 export const shadowMat = new T.MeshBasicMaterial({
-  color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false,
+  color: 0x231f45, transparent: true, opacity: .26, depthWrite: false,
 })
 
 // A shadow for a thing `h` tall and `r` across, lying on the ground at y, pointing down-sun.
@@ -249,6 +258,13 @@ export function palm(n) {
 // same hash as everything else, so a street looks mixed without anyone placing them.
 const LEAF = ['#3f7a35', '#468539', '#36702f', '#2f6a3a']
 const TURNING = ['#b8642c', '#a8532b', '#c2853a']
+// AND THE ONES IN FLOWER, which are a quarter of the colour in his frames and were missing here
+// entirely. Two of his wide shots are green all over bar a handful of trees in full red, and
+// measured against ours that is where most of the vivid area comes from: his frames hold .315 of
+// the picture at S>.45 and V>.35 against our .165. A canopy is the biggest single-coloured thing
+// at street level, so a red one is worth more vivid area than every sign in the district.
+// Sampled off his t=1042, where one reads #db442c.
+const BLOOM = ['#d8452c', '#c73a52', '#e0613a']
 // TREES ARE SPRITES, not models. The video: "I also knew I needed trees. And instead of making
 // them 3D models, I decided to take advantage of the camera and set them up like the characters -
 // 2D sprites that face the camera."
@@ -306,8 +322,15 @@ function shadeHex(hex, f) {
 function tree(n) {
   const g = new T.Group()
   const h = 5.2 + (n % 4) * .9
-  const col = (n >>> 6) % 5 === 0 ? pick(TURNING, n >>> 9) : pick(LEAF, n >>> 9)
-  const wide = h * .78
+  // a fifth turning, one in eleven in flower, the rest green - off the same hash as everything
+  // else, so a street mixes without anyone placing it
+  const col = (n >>> 6) % 11 === 3 ? pick(BLOOM, n >>> 9)
+            : (n >>> 6) % 5 === 0 ? pick(TURNING, n >>> 9)
+            : pick(LEAF, n >>> 9)
+  // WIDER CANOPIES, which cost nothing. A tree is one quad whatever its size, so canopy spread
+  // is the only way to add foliage to a frame without adding meshes to the town - and his are
+  // broad. .78 of the height was a tall thin thing; his read closer to square.
+  const wide = h * .95
 // CUT OUT, NOT BLENDED. These used to say `transparent: true` alongside the alphaTest, and the
 // two mean different things: alphaTest throws a texel away, `transparent` moves the whole mesh
 // into the blended queue, which is sorted back to front every frame and DRAWN AFTER EVERYTHING
@@ -402,6 +425,38 @@ function streetLamp(n) {
   g.add(pool)
   shadow(g, .8, .8, 5.2)
   g.userData.prop = 'lamp'   // so the town's mix of street furniture can be counted, not assumed
+  return g
+}
+// POWER POLES, AND THE WIRES BETWEEN THEM. There is not one of his street-level frames without
+// them: a creosote pole on the kerb, a crossarm near the top, and two wires running off to the
+// next one, cutting across the whole picture at an angle nothing else in the town has.
+//
+// They are worth more than their size suggests. Every other line in this game runs along the
+// road grid or stands upright; a slack wire crossing a junction is the one diagonal, and a
+// diagonal is what stops a grid of boxes reading as a grid of boxes.
+//
+// The wire is .16 m thick, not the .05 a real one would be. At 8 pixels to the metre .05 is a
+// third of a pixel - it would drop in and out between frames as the camera moved. .16 is about
+// one pixel and holds still, which is what being drawn at 480x270 asks for.
+const POLE = { high: 7.4, thick: .28, arm: 1.9, wire: .16, wood: '#6b513c', iron: '#3c3a39' }
+
+export function powerPole(n, spanX, spanZ) {
+  const g = new T.Group()
+  box(g, 0, POLE.high / 2, 0, POLE.thick, POLE.high, POLE.thick, POLE.wood)
+  box(g, 0, POLE.high - .7, 0, POLE.arm, .18, .18, POLE.iron)
+  box(g, 0, POLE.high - 1.5, 0, POLE.arm * .7, .16, .16, POLE.iron)
+  // the two wires, drawn as one long thin box each running to where the next pole stands. They
+  // are children of the pole, so the pole's own rotation carries them down the street.
+  if (spanX || spanZ) {
+    const len = Math.hypot(spanX, spanZ)
+    for (const [dy, out] of [[POLE.high - .7, POLE.arm * .34], [POLE.high - 1.5, -POLE.arm * .24]]) {
+      const w = new T.Mesh(new T.BoxGeometry(POLE.wire, POLE.wire, len), solid(T, { color: POLE.iron }))
+      w.position.set(out, dy, len / 2)
+      g.add(w)
+    }
+  }
+  shadow(g, POLE.thick, POLE.thick, POLE.high)
+  g.userData.prop = 'pole'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 export function bin(n) {
@@ -519,7 +574,13 @@ export function neonFor(n, w) {
 // sorted, while a hedge is an ordinary opaque box. So a yard leans to hedges and holds fewer
 // things, and the look survives because a hedge at five pixels per metre is a green mass and so
 // is a tree.
-const YARD = { least: 2, most: 4, clear: 15, treeIn: 4 }
+// HOW FULL THE MIDDLE OF A BLOCK IS. Two to four things in a 54-metre yard is a lawn with a
+// few dots on it, and from this camera a block interior was a quarter of the frame in one flat
+// green. His blocks are planted over: measured, his frames are 25.6% foliage against our 17.4%.
+// Raised with the sprites now drawn as opaque cut-outs rather than blended, which is what makes
+// the extra ones affordable - the old note here, that 1,046 trees cost five frames a second, was
+// measured when every one of them was being sorted against the others every frame.
+const YARD = { least: 5, most: 9, clear: 15, treeIn: 6 }
 
 // A FENCE ROUND THE BACK GARDEN - the last prop in the reference's street-level frames that had
 // no equivalent here.
@@ -594,7 +655,12 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district, na
     // and the hedge fighting over the single middle slot of the other half, and the town ended up
     // with nine bins in it. Three or four means every frontage has at least one slot that is free
     // to be something other than a light.
-    const count = 3 + (mix(n0, side, 5) % 2)
+    // FIVE OR SIX, NOT THREE OR FOUR. Planting the yards moved nothing a driver can see: the
+    // green share of a street view stayed at .174 against his .256, because a block's interior
+    // is behind its own buildings from this camera. What a street shows is its KERB, and both
+    // ends of a frontage are a lamp, so three slots meant one or two things per side that were
+    // not a light. Doubled, and the mix below leans harder on canopies.
+    const count = 5 + (mix(n0, side, 5) % 2)
     for (let i = 0; i < count; i++) {
       const n = mix(n0, side * 31 + i, 77)
       if (n % 7 === 0) continue
@@ -623,14 +689,19 @@ export function dressBlock(scene, c, r, bx, bz, b, pave, addParked, district, na
       // AND MORE OF IT IS A TREE. A leafy canopy is the thing that reads at five pixels per
       // metre - a palm is a trunk and a few pixels of frond, and a bin is three pixels. The
       // reference's streets are lined with canopies; ours were lined with bins and benches.
-      const what = n % 20
+      // TWENTY-TWO SLOTS, counted out so nothing falls off the end. Leaning the mix towards
+      // canopies by moving the tree's upper bound swallowed the bin's slot whole and the town
+      // built with no bins at all - the ranges are a ladder and raising one rung treads on the
+      // next. Written out as a ladder with its totals so it can be read in one look:
+      //   palm 4, tree 11, lamp 1, bin 2, mailbox 1, bench 2, hedge 1 - of 22.
+      const what = n % 22
       const g = ends ? streetLamp(n)
               : what < 4 ? palm(n)
-              : what < 12 ? tree(n)
-              : what < 13 ? streetLamp(n)
-              : what < 15 ? bin(n)
-              : what < 16 ? mailbox(n)
-              : what < 18 ? bench(n)
+              : what < 15 ? tree(n)
+              : what < 16 ? streetLamp(n)
+              : what < 18 ? bin(n)
+              : what < 19 ? mailbox(n)
+              : what < 21 ? bench(n)
               : hedge(n)
       g.position.set(x, 0, z)
       g.rotation.y = (side < 2 ? 0 : Math.PI / 2) + ((n >>> 9) % 5 - 2) * .05
