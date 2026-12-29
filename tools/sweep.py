@@ -243,6 +243,8 @@ MUT = [
  ('a shadow is the same shape whatever casts it', 'src/props.js', '  const across = Math.abs(w * sz) + Math.abs(d * sx)', '  const across = (w + d) * .4'),
  ('the town\'s shadows stop being merged into one mesh', 'src/world.js', '  beginShadows()', '  // no batch'),
  ('the props keep their own shadow meshes', 'src/world.js', '  mergeLooseShadows(scene)', '  // left loose'),
+ ('a shadow built from nothing passes silently', 'src/props.js', '  if (!(w > 0) || !(d > 0) || !(h >= 0)) throw new Error(`shadow(${w}, ${d}, ${h}) is not a size`)', '  if (false) throw new Error()'),
+ ('merging the shadows throws the buildings away', 'src/props.js', '  batch.on = true\n  for (const m of loose) {', '  beginShadows()\n  for (const m of loose) {'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

@@ -2148,6 +2148,25 @@ check('a shadow is the shape of the thing that casts it', () => {
   ok(inBatch > 1200, `only ${inBatch} shadows are merged - the town is drawing them one at a time`)
   ok(loose < 60, `${loose} shadow meshes are still loose in a town that never moves them`)
 
+  // AND THE MERGED GEOMETRY IS MADE OF NUMBERS. Widening shadow() from (group, r, h) to
+  // (group, w, d, h) left six callers passing the height where the depth now goes, so h was
+  // undefined, every length was NaN, and EVERY VERTEX IN THE TOWN'S SHADOWS CAME OUT NaN.
+  // Nothing threw, nothing drew, the frame rate improved, and this check - which counted quads
+  // in the buffer - went on reporting 1,759 merged shadows. Count what is drawn, not what was
+  // asked for.
+  let batchMesh = null
+  sc.traverse(o => { if (o.userData && o.userData.shadowBatch) batchMesh = o })
+  const verts = batchMesh.geometry.attributes.position.array
+  let bad = 0
+  for (let i = 0; i < verts.length; i++) if (!Number.isFinite(verts[i])) bad++
+  eq(bad, 0, `${bad} of ${verts.length} shadow vertices are not numbers - the shadows are invisible`)
+  // and they are somewhere on the island rather than a million metres away
+  let far = 0
+  for (let i = 0; i < verts.length; i += 3) if (Math.abs(verts[i]) > 2000 || Math.abs(verts[i + 2]) > 2000) far++
+  eq(far, 0, `${far} shadow vertices are off the map`)
+  // the buildings' shadows are in there too, not just the props'
+  ok(inBatch > 2000, `${inBatch} merged shadows - the ~1,500 building ones have been dropped`)
+
   return `16x7 throws ${aw.toFixed(0)}x${al.toFixed(0)}, turned ${bw.toFixed(0)}x${bl.toFixed(0)}, ${inBatch} merged`
 })
 

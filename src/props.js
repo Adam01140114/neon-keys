@@ -120,7 +120,9 @@ export function mergeLooseShadows(scene) {
   scene.traverse(o => {
     if (o.isMesh && o.material === shadowMat && !(o.userData && o.userData.shadowBatch)) loose.push(o)
   })
-  beginShadows()
+  // NOT beginShadows() - that empties the batch, and the buildings have already filled it. The
+  // first version called it here and silently threw away every building shadow on the island.
+  batch.on = true
   for (const m of loose) {
     let x = 0, y = 0, z = 0, n = m
     while (n) { x += n.position?.x ?? 0; y += n.position?.y ?? 0; z += n.position?.z ?? 0; n = n.parent }
@@ -160,8 +162,11 @@ export function finishShadows(scene) {
 // so a shop running east-west now throws a wide short shadow and the same shop turned ninety
 // degrees throws a narrow long one, which is what makes them read as cast rather than painted.
 export function shadow(group, w, d, h, y = .34) {
-  // one radius still works, for round things like a lamp post or a tree
-  if (d === undefined) { d = w; h = arguments[2]; }
+  // A SHADOW MADE OF NaN IS INVISIBLE AND SILENT. This signature used to be (group, r, h), and
+  // widening it to (group, w, d, h) left six callers passing the height where the depth now goes
+  // - so h was undefined, the length was NaN, and every vertex in the town's shadows came out
+  // NaN. Nothing threw. Nothing drew. The frame rate even improved.
+  if (!(w > 0) || !(d > 0) || !(h >= 0)) throw new Error(`shadow(${w}, ${d}, ${h}) is not a size`)
   const sx = Math.abs(SUN.x), sz = Math.abs(SUN.z)
   const across = Math.abs(w * sz) + Math.abs(d * sx)
   const along = Math.abs(w * sx) + Math.abs(d * sz) + h * SUN.long
@@ -216,7 +221,7 @@ export function palm(n) {
     f.rotation.z = droop            // fronds hang, which is the whole shape of a palm
   }
   box(g, Math.sin(lean) * h, h - .1, 0, 1.0, .5, 1.0, col)   // the crown knot
-  shadow(g, 1.9, h)
+  shadow(g, 1.9, 1.9, h)
   g.userData.prop = 'palm'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
@@ -302,7 +307,7 @@ function tree(n) {
   m.rotation.x = -(Math.PI / 2 - PITCH)
   m.position.y = h * .5
   g.add(m)
-  shadow(g, h * .34, h)
+  shadow(g, h * .34, h * .34, h)
   g.userData.prop = 'tree'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
@@ -374,7 +379,7 @@ function streetLamp(n) {
   // shadows at .34, because lamplight falls ON shadowed ground rather than under it.
   pool.position.set(3.4, .36, 0)
   g.add(pool)
-  shadow(g, .8, 5.2)
+  shadow(g, .8, .8, 5.2)
   g.userData.prop = 'lamp'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
@@ -382,7 +387,7 @@ export function bin(n) {
   const g = new T.Group()
   box(g, 0, .55, 0, .8, 1.1, .8, pick(['#2f6f4e', '#44515f'], n))
   box(g, 0, 1.15, 0, .92, .16, .92, '#262c38')
-  shadow(g, .6, 1.2)
+  shadow(g, .6, .6, 1.2)
   g.userData.prop = 'bin'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
@@ -391,14 +396,14 @@ export function bench(n) {
   box(g, 0, .45, 0, 2.2, .14, .7, '#a87f4e')
   box(g, 0, .78, -.3, 2.2, .5, .14, '#a87f4e')
   for (const s of [-1, 1]) box(g, s * .9, .22, 0, .14, .45, .64, '#4a505c')
-  shadow(g, 1.3, .9)
+  shadow(g, 1.3, 1.3, .9)
   g.userData.prop = 'bench'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
 export function hedge(n, w = 3.4) {
   const g = new T.Group()
   box(g, 0, .7, 0, w, 1.4, 1.1, pick(['#2f6b34', '#366f36', '#2a5f30'], n))
-  shadow(g, w * .6, 1.4)
+  shadow(g, w * .6, w * .6, 1.4)
   g.userData.prop = 'hedge'   // so the town's mix of street furniture can be counted, not assumed
   return g
 }
