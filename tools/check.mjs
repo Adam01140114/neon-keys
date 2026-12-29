@@ -2120,6 +2120,32 @@ check('every game pixel is the same square on screen', () => {
   const css = codeOf('../style.css')
   ok(!/#screen\{[^}]*width:\s*100%/.test(css.replace(/\s+/g, '')),
      'the stylesheet still stretches the canvas to the window')
+
+  // AND resize() ACTUALLY WRITES A WHOLE NUMBER ONTO THE CANVAS. Testing scaleOf alone let the
+  // mutation that goes back to a fractional stretch survive: the helper was still right, and
+  // nothing asked what the function that sizes the canvas did with it.
+  const made = {}
+  const realGet = globalThis.document.getElementById
+  globalThis.document.getElementById = id => (made[id] = made[id] || { style: {} })
+  const realW = globalThis.window.innerWidth, realH = globalThis.window.innerHeight
+  try {
+    for (const [w, h] of [[1920, 1080], [1512, 900], [1000, 700]]) {
+      globalThis.window.innerWidth = w; globalThis.window.innerHeight = h
+      view.resize({ gl: { setSize() {} } })
+      const px = parseInt(made.screen.style.width, 10)
+      const py = parseInt(made.screen.style.height, 10)
+      eq(px % view.WIDTH, 0, `a ${w}x${h} window gets a canvas ${px}px wide, which is not a whole multiple of ${view.WIDTH}`)
+      eq(py % view.HEIGHT, 0, `a ${w}x${h} window gets a canvas ${py}px tall, which is not a whole multiple of ${view.HEIGHT}`)
+      eq(px / view.WIDTH, py / view.HEIGHT, `the two axes are scaled differently - the pixels are not square`)
+      // the HUD rides exactly the same rectangle, or the readouts drift off the picture
+      eq(made.hud.style.width, made.screen.style.width, 'the HUD is a different size from the game')
+      eq(made.hud.style.top, made.screen.style.top, 'the HUD sits somewhere else on the screen')
+    }
+  } finally {
+    globalThis.document.getElementById = realGet
+    globalThis.window.innerWidth = realW; globalThis.window.innerHeight = realH
+  }
+
   return `1512x900 takes ${view.scaleOf(1512, 900)}x, 1920x1080 takes ${view.scaleOf(1920, 1080)}x`
 })
 
