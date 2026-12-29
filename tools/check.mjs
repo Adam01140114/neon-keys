@@ -3537,6 +3537,34 @@ check('the streets are furnished, not just lit', () => {
   ok(perSide > 4.2, `${onKerb.length} props over ${frontages} frontages is ${perSide.toFixed(1)} `
      + 'a side - at three slots a side this reads 3.4, and the streets look bare')
 
+  // THE POWER LINE REACHES THE NEXT POLE. A wire is built running along its pole's local +z and
+  // the pole is turned to face down the street, so a yaw of the wrong sign sends every wire on
+  // one of the two runs backwards - down the street that already has one, ending in mid-air. It
+  // is invisible in a still: two poles with a wire between them and two poles with a wire going
+  // the other way look identical until you follow one.
+  //
+  // So follow one. Take each wire's far end out to world space and ask whether a pole stands
+  // there. Nothing about the rotation is read; only where the wire ends up.
+  const poles = []
+  s.traverse(o => { if (o.userData && o.userData.prop === 'pole') poles.push(o) })
+  ok(poles.length > 150, `only ${poles.length} power poles in the town`)
+  let strung = 0, dangling = 0
+  for (const p2 of poles) {
+    const wires = p2.children.filter(c2 => c2.isMesh && c2.geometry && c2.geometry.parameters
+      && c2.geometry.parameters.depth > 20)
+    if (!wires.length) continue
+    strung++
+    const len = wires[0].geometry.parameters.depth
+    // the pole's own yaw, applied to the wire's local run down +z
+    const a = p2.rotation.y
+    const ex = p2.position.x + Math.sin(a) * len, ez = p2.position.z + Math.cos(a) * len
+    const near = poles.some(q => Math.hypot(q.position.x - ex, q.position.z - ez) < 3)
+    if (!near) dangling++
+  }
+  ok(strung > 100, `only ${strung} poles carry a wire at all`)
+  eq(dangling, 0, `${dangling} of ${strung} wires end where there is no pole - they are strung `
+     + 'the wrong way down the street')
+
   const quads = (n.tree || 0) + (n.palm || 0)
   ok(quads < 1800, `${quads} alphaTest quads in the town, over a budget set at 0.39 ms measured `
      + 'for 1,003 of them - re-time it in the game before raising this again')

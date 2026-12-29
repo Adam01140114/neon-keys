@@ -287,6 +287,8 @@ MUT = [
  ('no tree is ever in flower', 'src/props.js', "  const col = (n >>> 6) % 11 === 3 ? pick(BLOOM, n >>> 9)", "  const col = (n >>> 6) % 11 === 999 ? pick(BLOOM, n >>> 9)"),
  ('the canopies go thin again', 'src/props.js', "  const wide = h * .95", "  const wide = h * .5"),
  ('the outline threshold drops back onto the speckle', 'src/view.js', "const OUTLINE_THRESH = 0.0010", "const OUTLINE_THRESH = 0.0002"),
+ ('the wires are strung the wrong way down the street', 'src/world.js', "      g.rotation.y = Math.PI / 2", "      g.rotation.y = -Math.PI / 2"),
+ ('the power line loses its wires', 'src/props.js', "  if (spanX || spanZ) {", "  if (false) {"),
  ('the shadows go back to cyan', 'src/props.js', "  color: 0x231f45, transparent: true, opacity: .26, depthWrite: false,", "  color: 0x1b2742, transparent: true, opacity: .26, depthWrite: false,"),
  ('a tree goes back into the blended queue', 'src/props.js', "    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: false,", "    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: true,"),
  ('a person goes back into the blended queue', 'src/people.js', "    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: false,", "    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: true,"),
