@@ -16,7 +16,7 @@
 import { mix, pick, PAL, sheet, tex, solid } from './pixels.js'
 import { drawTextTo } from './hud.js'
 import { TOWN, onRoad } from './world.js'
-import { PITCH, YAW } from './view.js'
+import { PITCH, YAW, PPM } from './view.js'
 
 const T = window.THREE
 
@@ -293,34 +293,77 @@ export function hedge(n, w = 3.4) {
 // a cyan-and-red neon sign over a doorway, so these are not decoration - they are the thing that
 // turns a stucco box into a shop you could name. Drawn as an emissive slab: Basic, not Lambert, so
 // the sun does not shade it and it reads as lit rather than as painted.
-const SIGN_WORDS = ['DINER', 'MOTEL', 'BAR', 'TACOS', 'LIQUOR', 'MARINA', 'SUN', 'PALMS', 'CAFE', 'LAUNDRY']
+// NAMED PLACES, NOT TRADES. His map plan labels every business on the island - Walt's Hardware,
+// Earl's Barber, Lucky Pawn, Big Bob's, Salty's, North End Auto - and his street shots show them
+// drawn on two-line boards, a name over a trade, the way DOT'S DINER is lettered in teal over
+// red. A town signed DINER / BAR / MOTEL is a set of categories; a town signed DOCS and SALTYS
+// is a place somebody lives.
+//
+// No apostrophes: the font has none, and a pixel sign reads perfectly well without one.
+const SIGN_SHOPS = [
+  { name: 'DOTS',    trade: 'DINER' },
+  { name: 'SALTYS',  trade: 'BAR' },
+  { name: 'WALTS',   trade: 'HARDWARE' },
+  { name: 'EARLS',   trade: 'BARBER' },
+  { name: 'LUCKY',   trade: 'PAWN' },
+  { name: 'BIG BOBS', trade: 'TACOS' },
+  { name: 'DOCS',    trade: 'LIQUOR' },
+  { name: 'WELCHS',  trade: 'MARKET' },
+  { name: 'NORTH END', trade: 'AUTO' },
+  { name: 'SECOND TIME', trade: 'TIRES' },
+  { name: 'PEARL AND SON', trade: 'JEWELER' },
+  { name: 'SEA GRAPE', trade: 'MOTEL' },
+  { name: 'THE PALMS', trade: 'CAFE' },
+  { name: 'KEY',     trade: 'LAUNDRY' },
+  { name: 'MARINA',  trade: 'SUPPLY' },
+]
+// the panel the trade sits on, which is where most of a sign's colour comes from
+const SIGN_PANEL = ['#c4342f', '#1f6f8a', '#b8582a', '#2f6a3f', '#8a2f5a']
 const SIGN_COLS = [PAL.neonCyan, PAL.neonPink, PAL.neonAmber, '#7af07a']
 export function neonFor(n, w) {
   const g = new T.Group()
   const col = pick(SIGN_COLS, n)
-  const word = pick(SIGN_WORDS, n >>> 3)
+  const shop = pick(SIGN_SHOPS, n >>> 3)
+  const panel = pick(SIGN_PANEL, n >>> 7)
 
-  // THE SIGN IS A TEXTURE WITH THE WORD ON IT. It used to be a lit bar standing in for lettering,
-  // which was the honest choice while the font had holes in it - but at 5 px/m a 6 m shopfront is
-  // 30 pixels across and a four-letter word at scale 1 is 15, so it fits and it READS. The board
-  // is drawn at the size it will be seen, never scaled up, or the letters blur and the one thing
-  // the sign is for is lost.
-  const px = Math.max(24, Math.round(w * 5))
-  const sh = sheet(px, 11)
+  // THE SIGN IS A TEXTURE WITH THE SHOP'S NAME ON IT, on two lines: the name lit in neon over a
+  // coloured panel carrying the trade, which is how his diner board is lettered.
+  //
+  // AT THE SCALE THE GAME IS ACTUALLY DRAWN AT, read from view.js rather than typed here. This
+  // was a hard-coded 5, which was right until the camera moved to 7 px/m to match his framing -
+  // after which every sign in the town was drawn at five sevenths of the pixels it was shown at
+  // and blown up, so the one thing a sign is for went soft. A number that has to agree with
+  // another number in another file does not get typed twice.
+  const H = 14
+  const fits = (txt, wide) => txt.length * 4 - 1 <= wide - 2
+  const px = Math.max(28, Math.round(w * PPM))
+  const sh = sheet(px, H)
   sh.x.fillStyle = '#121726'
-  sh.x.fillRect(0, 0, px, 11)
+  sh.x.fillRect(0, 0, px, H)
+  // the trade's panel along the bottom, then a hairline of neon along the top
+  sh.x.fillStyle = panel
+  sh.x.fillRect(0, 8, px, H - 8)
   sh.x.fillStyle = col
   sh.x.fillRect(0, 0, px, 1)
-  sh.x.fillRect(0, 10, px, 1)
-  const wpx = word.length * 4 - 1
-  drawTextTo(sh.x, word, Math.max(1, Math.round((px - wpx) / 2)), 3, col, 1)
+
+  // A NAME THAT DOES NOT FIT IS NOT DRAWN AT ALL - half a word on a shopfront looks like a bug,
+  // and at this size there is no room to shrink into.
+  const put = (txt, y, c) => {
+    if (!fits(txt, px)) return false
+    drawTextTo(sh.x, txt, Math.max(1, Math.round((px - (txt.length * 4 - 1)) / 2)), y, c, 1)
+    return true
+  }
+  if (!put(shop.name, 2, col)) put(shop.trade, 2, col)
+  put(shop.trade, 9, '#f4efe2')
 
   const board = new T.Mesh(
-    new T.PlaneGeometry(w * .8, w * .8 * 11 / px),
+    new T.PlaneGeometry(w * .8, w * .8 * H / px),
     new T.MeshBasicMaterial({ map: tex(sh), transparent: false })
   )
   g.add(board)
-  g.word = word
+  // what this shop is called, so a check can read the sign rather than guess at it
+  g.word = shop.name
+  g.trade = shop.trade
   return g
 }
 

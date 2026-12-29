@@ -4438,7 +4438,27 @@ check('a shop sign has the word written on it', () => {
   const bars = fills.filter(f => f.w > 8)
   ok(bars.length >= 2, `only ${bars.length} wide fills - the board and its edges are not being drawn`)
   ok(letters.length > 10, `only ${letters.length} letter-sized marks on a sign reading ${JSON.stringify(sign.word)} - it is a blank board`)
-  return `"${sign.word}" drawn as ${letters.length} marks on a board of ${bars.length} bars`
+
+  // IT IS A NAMED PLACE, AND IT SAYS WHAT IT SELLS. His map plan labels every business on the
+  // island and his boards carry a name over a trade. A town signed DINER / BAR / MOTEL is a list
+  // of categories; a town signed DOCS and SALTYS is somewhere people live.
+  ok(sign.trade && sign.trade.length > 1, `the sign names no trade: ${JSON.stringify(sign.trade)}`)
+  const named = new Set(), trades = new Set()
+  for (let i = 0; i < 400; i++) { const g = propsMod.neonFor(i * 7919, 9); named.add(g.word); trades.add(g.trade) }
+  ok(named.size >= 8, `only ${named.size} shop names in the whole town`)
+
+  // DRAWN AT THE SCALE IT IS SHOWN AT. This was a hard-coded 5 px/m and stayed that way when the
+  // camera moved to 7, so every sign was drawn at five sevenths of its pixels and blown up - the
+  // one thing a sign is for, gone soft, with nothing failing.
+  stub.forgetFills()
+  propsMod.neonFor(1234567, 10)
+  const board = stub.drawnFills().filter(f => f.w > 8).sort((a, b) => b.w - a.w)[0]
+  ok(board, 'no board was drawn')
+  const want = Math.round(10 * view.PPM)
+  ok(Math.abs(board.w - want) <= 1,
+     `the sign board is ${board.w} pixels wide for a 10 m shop shown at ${view.PPM} px/m - it wants ${want}`)
+
+  return `"${sign.word} ${sign.trade}", ${named.size} shops, board ${board.w}px at ${view.PPM} px/m`
 })
 
 check('any car near you is one you can steal', () => {
