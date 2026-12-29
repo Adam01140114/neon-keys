@@ -3537,6 +3537,15 @@ check('the streets are furnished, not just lit', () => {
   ok(perSide > 4.2, `${onKerb.length} props over ${frontages} frontages is ${perSide.toFixed(1)} `
      + 'a side - at three slots a side this reads 3.4, and the streets look bare')
 
+  // AND NOT MOSTLY LIGHTS. Both ends of a frontage want to be a street lamp, and the line that
+  // keeps one of them free - a coin toss on the far end - is the only thing stopping a street
+  // being a row of lampposts. Flipping it back survived a whole sweep: the prop TOTALS barely
+  // move, because a lamp is a prop too, and nothing was asking what KIND the kerb carries.
+  // 27% of kerb props are lamps; with both ends taken it is 35%.
+  const lampShare = onKerb.filter(k => k === 'lamp').length / onKerb.length
+  ok(lampShare < .30, `${(lampShare * 100).toFixed(0)}% of everything on a kerb is a street lamp `
+     + '- the frontages have gone back to taking both ends for lights')
+
   // THE POWER LINE REACHES THE NEXT POLE. A wire is built running along its pole's local +z and
   // the pole is turned to face down the street, so a yaw of the wrong sign sends every wire on
   // one of the two runs backwards - down the street that already has one, ending in mid-air. It
@@ -6156,6 +6165,14 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
   //
   // Fixed, the island goes from half a percent of frame in shadow to sixteen, at a strength of
   // 0.67 against the reference's 0.68.
+  //
+  // A THIRD FAULT, AND IT HAD ALREADY HAPPENED ONCE. mergeLooseShadows sweeps the props' own
+  // shadows into the same batch the buildings are already in, and it opens that batch by setting
+  // the flag directly - because calling beginShadows() EMPTIES it, which silently throws every
+  // building shadow away. That exact bug shipped once and was found by eye. A sweep put it back
+  // and the whole suite passed: 4,702 quads in the batch became 3,190, the difference being the
+  // 1,512 buildings, and nothing counted them. Counting shadow MESHES cannot see it either -
+  // they are all one mesh. The quads inside it have to be counted.
   const scene = new stub.THREE.Scene()
   world.buildWorld(scene)
   let buildings = 0, shadows = 0, tooLow = 0
@@ -6166,8 +6183,11 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
   const pv = codeOf('world.js').match(/box\(w, (\.\d+), d, '#[0-9a-f]{6}'\); m\.position\.set\(x, (\.\d+), z\)/)
   ok(pv, 'cannot find the pavement slab in world.js to read its height from')
   const PAVE_Y = parseFloat(pv[2]) + parseFloat(pv[1]) / 2
+  let batched = 0, propsHere = 0
   scene.traverse(o => {
     if (o.userData?.building) buildings++
+    if (o.userData?.prop) propsHere++
+    if (o.userData?.shadowBatch) batched += o.userData.shadowBatch
     if (!o.isMesh || o.material !== propsMod.shadowMat) return
     // THE BUILDING SHADOWS ARE ONE MERGED MESH. Its own position is the origin and the height is
     // baked into every vertex, so walking up the parents reads 0 and says they are buried.
@@ -6186,6 +6206,14 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
      + 'stopped casting, and the dark beside them is only their own unlit side')
   eq(tooLow, 0, `${tooLow} shadows sit at or below the pavement at y ${PAVE_Y} - they are drawn `
      + 'underneath it and cannot be seen')
+  // EVERY BUILDING AND NEARLY EVERY PROP IS STILL IN THE BATCH, counted as QUADS. The town has
+  // 1,512 buildings and 3,580 props, and the batch comes to 4,702 - about nine props in ten
+  // carry a shadow. Emptying the batch when the props are swept in leaves 3,190, which is the
+  // props on their own.
+  const want = buildings + Math.round(propsHere * .8)
+  ok(batched >= want, `the merged shadow holds ${batched} quads for ${buildings} buildings and `
+     + `${propsHere} props - at least ${want} were expected, so something is being swept away `
+     + 'rather than swept up')
   // a shadow parented to a building turns with it, away from the sun; they hang on their own
   // unrotated groups instead
   let rotated = 0
@@ -6200,7 +6228,7 @@ check('buildings cast shadows, and shadows lie above the pavement', () => {
   const ws = propsMod.walkerShadow()
   ok(ws.position.y > PAVE_Y, `a walker's shadow sits at y ${ws.position.y} and the pavement top `
      + `is ${PAVE_Y} - it is drawn under the kerb that walkers stand on`)
-  return `${buildings} buildings, ${shadows} shadows, none under the pavement, none parented to a building`
+  return `${buildings} buildings, ${shadows} shadows, ${batched} quads batched, none under the pavement`
 })
 
 check('the district called THE STRIP is the lit one', () => {
