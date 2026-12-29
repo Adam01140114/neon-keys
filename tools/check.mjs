@@ -1962,6 +1962,26 @@ check('a house is not the size of a supermarket', () => {
   return `${foot.length} buildings, ${foot[0].toFixed(0)} to ${foot[foot.length-1].toFixed(0)} sq m, ${ratio.toFixed(1)}x`
 })
 
+check('a car is sprayed from its own model\'s palette', () => {
+  // "The script also randomizes the color of each car out of A SET PALETTE FOR THAT MODEL."
+  // One global list is why a purple van and a beige sports car turned up as readily as a red
+  // hatchback: the colours that make a hatchback look like a hatchback are not the ones that
+  // make a supercar look fast.
+  for (const b of car.BODIES) {
+    const coats = car.paintsFor(b.key)
+    ok(Array.isArray(coats) && coats.length >= 3, `${b.key} has ${coats && coats.length} paints`)
+    ok(coats.every(c => car.PAINT.includes(c)),
+       `${b.key} is sprayed a colour that is nowhere else in the town`)
+  }
+  // the models do NOT all share one list, or this is the global palette with extra steps
+  const lists = car.BODIES.map(b => car.paintsFor(b.key).join(' '))
+  ok(new Set(lists).size >= 4, `${new Set(lists).size} distinct palettes across ${car.BODIES.length} models`)
+  // an exotic is never beige and a box truck is never hot pink - the whole point of the split
+  ok(!car.paintsFor('exotic').includes('#d0cdc5'), 'the supercar comes in beige')
+  ok(!car.paintsFor('truck').includes('#d0548f'), 'the box truck comes in hot pink')
+  return `${new Set(lists).size} palettes over ${car.BODIES.length} models`
+})
+
 check('a car has lights, and they cost one mesh each', () => {
   // A car was a painted slab, a roof and a windscreen, which from this camera reads as a
   // coloured brick. Lights are what tell you which way a car is pointing before you are close

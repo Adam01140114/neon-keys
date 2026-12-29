@@ -33,6 +33,18 @@ export const PAINT = [
   '#8a56c4', '#d0cdc5', '#2b2f3a', '#28b4a8', '#d0548f',
 ]
 
+// A PALETTE PER MODEL, which is what he actually describes:
+//
+//   "The script also randomizes the color of each car out of A SET PALETTE FOR THAT MODEL."
+//
+// One palette for the whole town is why a purple van and a beige sports car turn up: the colours
+// that make a hatchback look like a hatchback are not the ones that make a supercar look fast.
+// An exotic is never beige; a box truck is never hot pink. The lists are drawn from PAINT so the
+// town keeps one coherent set of hues, and a model simply gets the slice of it that suits it.
+const P = Object.fromEntries(PAINT.map((c, i) => [
+  ['red', 'orange', 'gold', 'green', 'blue', 'purple', 'white', 'black', 'teal', 'pink'][i], c]))
+export const paintsFor = key => (BODIES.find(b => b.key === key) || {}).paint || PAINT
+
 // FOUR BODY SHAPES - hatch, van, pickup, sports - each carrying its own size in BODIES. This
 // said "one body shape for now, a hatchback" long after the other three arrived; it was the only
 // unfinished-sounding line left in the game's source and it was describing a version that had
@@ -73,15 +85,19 @@ export const BODIES = [
   // van is now nearly a cube, a pickup is a tall cab with a visibly empty hole behind it, and a
   // sports car is a slab you could not sit upright in.
   { key: 'hatch',  name: 'HATCH',  want: 'A HATCHBACK',  common: 10,
+    paint: [P.red, P.blue, P.white, P.teal, P.green, P.gold],
     len: 4.2, wide: 1.9, cabZ: -.06, cabLen: .46, cabH: .52, bed: false, low: .42,
     drive: { power: 1,    topSpeed: 1,    grip: 1    } },
   { key: 'van',    name: 'VAN',    want: 'A VAN',        common: 6,
+    paint: [P.white, P.blue, P.green, P.black, P.teal],
     len: 5.2, wide: 2.2, cabZ: -.02, cabLen: .88, cabH: 1.5, bed: false, low: .46,
     drive: { power: .87,  topSpeed: .90, grip: 1.06 } },
   { key: 'pickup', name: 'PICKUP', want: 'A PICKUP',     common: 7,
+    paint: [P.red, P.orange, P.white, P.black, P.green],
     len: 5.2, wide: 2.1, cabZ:  .22, cabLen: .30, cabH: .95, bed: true,  low: .44,
     drive: { power: .95,  topSpeed: .96, grip: .90  } },
   { key: 'sports', name: 'SPORTS', want: 'A SPORTS CAR', common: 2,
+    paint: [P.red, P.gold, P.black, P.blue, P.pink],
     len: 4.8, wide: 2.1, cabZ: -.08, cabLen: .30, cabH: .22, bed: false, low: .26,
     drive: { power: 1.18, topSpeed: 1.14, grip: 1.12 } },
   // THE TOP AND THE BOTTOM OF THE LINEUP. "They range from normal traffic all the way to a
@@ -92,9 +108,11 @@ export const BODIES = [
   // The exotic is `common: 1`, the rarest thing on the island by a factor of ten, which is the
   // whole point of it. Finding one should be an event.
   { key: 'truck',  name: 'BOX TRUCK', want: 'A BOX TRUCK', common: 3,
+    paint: [P.white, P.blue, P.green, P.black],
     len: 7.4, wide: 2.5, cabZ: .34, cabLen: .26, cabH: 1.9, bed: false, low: .54,
     drive: { power: .70, topSpeed: .76, grip: 1.14 } },
   { key: 'exotic', name: 'EXOTIC', want: 'SOMETHING EXOTIC', common: 1,
+    paint: [P.pink, P.gold, P.purple, P.teal, P.red],
     len: 4.9, wide: 2.2, cabZ: -.02, cabLen: .24, cabH: .16, bed: false, low: .20,
     drive: { power: 1.42, topSpeed: 1.34, grip: 1.22 } },
 ]

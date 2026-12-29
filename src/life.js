@@ -12,7 +12,7 @@
 // way it is going and where the next junction is.
 
 import { TOWN, highwayZ, surfaceAt, onRoad, nearRoadX, nearRoadZ, blockX, blockZ } from './world.js'
-import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, rarestBody, separate } from './car.js'
+import { buildCar, PAINT, CAR, bumpRadius, BODIES, bodyByWeight, rarestBody, separate, paintsFor } from './car.js'
 import { mix, pick, solid } from './pixels.js'
 import { buildPerson } from './people.js'
 import { shadowMat, walkerShadow } from './props.js'
@@ -92,11 +92,16 @@ export function makeTraffic(scene) {
     // mean hard to find, or the thing is not in the game. One guaranteed slot leaves it the
     // rarest car on the island by a wide margin, and leaves it findable.
     const body = i === WALKERS.rarest ? rarestBody() : bodyByWeight(mix(i, 17, 5))
-    const g = buildCar(PAINT[i % PAINT.length], body)
+    // SPRAYED FROM ITS OWN MODEL'S PALETTE - "the script also randomizes the color of each car
+    // out of a set palette for that model". Walking one global list by index meant a purple van
+    // and a beige sports car turned up as readily as a red hatchback.
+    const coats = paintsFor(body.key)
+    const coat = coats[mix(i, 29, 11) % coats.length]
+    const g = buildCar(coat, body)
     g.visible = false
     scene.add(g)
     // the colour is kept on the car, not just on its mesh, so a job can ask for one
-    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i, paint: PAINT[i % PAINT.length], body: body.key })
+    cars.push({ g, x: 0, z: 0, dir: 0, v: 0, want: 0, live: false, id: i, paint: coat, body: body.key })
   }
   return cars
 }
@@ -616,7 +621,8 @@ export function makeParked(scene) {
     drive.rotation.y = northSouth ? 0 : Math.PI / 2
     scene.add(drive)
 
-    const paint = pick(PAINT, n >>> 13)
+    // sprayed from its own model's palette, like the traffic: "a set palette for that model"
+    const paint = pick(paintsFor(body.key), n >>> 13)
     const g = buildCar(paint, body)
     g.position.set(x, 0, z)
     // pointing ALONG the street it is parked on, not across it
