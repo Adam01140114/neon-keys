@@ -235,6 +235,8 @@ MUT = [
  ('every shop in town has the same name', 'src/props.js', '  const shop = pick(SIGN_SHOPS, n >>> 3)', '  const shop = SIGN_SHOPS[0]'),
  ('every model shares one paint palette', 'src/car.js', 'export const paintsFor = key => (BODIES.find(b => b.key === key) || {}).paint || PAINT', 'export const paintsFor = key => PAINT'),
  ('traffic ignores its model palette', 'src/life.js', '    const coats = paintsFor(body.key)', '    const coats = PAINT'),
+ ('a taxi has no roof sign', 'src/car.js', '  if (body.roofSign) {', '  if (false) {'),
+ ('a taxi is not always yellow', 'src/car.js', '    paint: [P.gold],', '    paint: [P.gold, P.blue, P.green],'),
  ('tree sprites do not turn to the camera', 'src/props.js', '  m.rotation.y = YAW', '  m.rotation.y = 0'),
  ('tree sprites are not tilted to the view', 'src/props.js', '  m.rotation.x = -(Math.PI / 2 - PITCH)', '  m.rotation.x = 0'),
  ('the weapon wheel stops the world dead', 'src/main.js', "(G.wheel ? WHEEL.slow : 1)", '(G.wheel ? 0 : 1)'),

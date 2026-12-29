@@ -111,6 +111,21 @@ export const BODIES = [
     paint: [P.white, P.blue, P.green, P.black],
     len: 7.4, wide: 2.5, cabZ: .34, cabLen: .26, cabH: 1.9, bed: false, low: .54,
     drive: { power: .70, topSpeed: .76, grip: 1.14 } },
+  // A TAXI AND A BUS, both of which his lineup has and ours did not. They are the two vehicles
+  // that say "town" rather than "traffic": his street shots have two taxis parked outside the
+  // diner and a bus in the lineup, and neither reads as any of the six shapes above.
+  //
+  // A taxi is a saloon that is ALWAYS YELLOW - the palette below is one colour, which is the
+  // per-model palette doing exactly the job it was added for - and it carries a sign on the roof.
+  { key: 'taxi',   name: 'TAXI',   want: 'A TAXI',        common: 4,
+    paint: [P.gold],
+    len: 4.6, wide: 2.0, cabZ: -.04, cabLen: .48, cabH: .60, bed: false, low: .42, roofSign: true,
+    drive: { power: .96,  topSpeed: .98, grip: 1.02 } },
+  // a bus is long, slow and turns like a barge: the one vehicle that changes a street when it is on it
+  { key: 'bus',    name: 'BUS',    want: 'A BUS',         common: 2,
+    paint: [P.white, P.green, P.blue],
+    len: 9.6, wide: 2.6, cabZ: -.02, cabLen: .92, cabH: 2.0, bed: false, low: .56,
+    drive: { power: .62,  topSpeed: .70, grip: 1.18 } },
   { key: 'exotic', name: 'EXOTIC', want: 'SOMETHING EXOTIC', common: 1,
     paint: [P.pink, P.gold, P.purple, P.teal, P.red],
     len: 4.9, wide: 2.2, cabZ: -.02, cabLen: .24, cabH: .16, bed: false, low: .20,
@@ -208,6 +223,13 @@ export function buildCar(paint, body = BODIES[0]) {
   // wheels: dark blocks at the corners, just proud of the body
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     slab(g, sx * (wide / 2 - .06), .26, sz * (len * .31), .22, .5, .78, '#191d28')
+  }
+  // THE ROOF SIGN, which is the whole reason a taxi reads as a taxi from above. At this camera
+  // the roof is most of what you see of a car, so a small bright box on it is worth more than
+  // any amount of detail down the sides.
+  if (body.roofSign) {
+    slab(g, 0, low + .5 + body.cabH + .12, body.cabZ * len, wide * .34, .18, .5, '#1b1f2a')
+    slab(g, 0, low + .5 + body.cabH + .20, body.cabZ * len, wide * .28, .14, .42, '#f4e9c0')
   }
   g.userData.body = body.key
   return g

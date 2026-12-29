@@ -1969,7 +1969,10 @@ check('a car is sprayed from its own model\'s palette', () => {
   // make a supercar look fast.
   for (const b of car.BODIES) {
     const coats = car.paintsFor(b.key)
-    ok(Array.isArray(coats) && coats.length >= 3, `${b.key} has ${coats && coats.length} paints`)
+    // A MODEL MAY BE DELIBERATELY UNIFORM. A taxi is always yellow, which is the per-model
+    // palette doing precisely the job it was added for - so the bar is "has a palette at all",
+    // and the variety is asserted across models below rather than inside each one.
+    ok(Array.isArray(coats) && coats.length >= 1, `${b.key} has no palette at all`)
     ok(coats.every(c => car.PAINT.includes(c)),
        `${b.key} is sprayed a colour that is nowhere else in the town`)
   }
@@ -1979,6 +1982,28 @@ check('a car is sprayed from its own model\'s palette', () => {
   // an exotic is never beige and a box truck is never hot pink - the whole point of the split
   ok(!car.paintsFor('exotic').includes('#d0cdc5'), 'the supercar comes in beige')
   ok(!car.paintsFor('truck').includes('#d0548f'), 'the box truck comes in hot pink')
+  // A TAXI CARRIES ITS SIGN. At this camera the roof is most of what you see of a car, so a
+  // small bright box on it is worth more than any amount of detail down the sides - it is the
+  // whole reason a taxi reads as a taxi from above.
+  const cab = car.buildCar(car.paintsFor('taxi')[0], car.bodyOf('taxi'))
+  const onRoof = []
+  cab.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.parameters) return
+    if (o.position.y > car.bodyOf('taxi').cabH + 1) onRoof.push(o)
+  })
+  ok(onRoof.length >= 2, `a taxi has ${onRoof.length} things on its roof - no sign`)
+  // and no ordinary car grew one
+  const plain = car.buildCar('#d04547', car.bodyOf('hatch'))
+  let plainRoof = 0
+  plain.traverse(o => { if (o.isMesh && o.position.y > car.bodyOf('hatch').cabH + 1) plainRoof++ })
+  eq(plainRoof, 0, 'a hatchback is driving round with a taxi sign on it')
+
+  // and a taxi is always the one colour, which is what makes it read as a taxi
+  eq(car.paintsFor('taxi').length, 1, 'a taxi comes in more than one colour')
+  // every model but the uniform ones still has a real choice of coats
+  const choosy = car.BODIES.filter(b => car.paintsFor(b.key).length >= 3)
+  ok(choosy.length >= car.BODIES.length - 1,
+     `${car.BODIES.length - choosy.length} models are stuck on fewer than three colours`)
 
   // AND THE TRAFFIC ACTUALLY USES THEM. Checking paintsFor alone let the mutation that sprays
   // every car from the global list survive: the helper was still right, and nothing asked
