@@ -1577,3 +1577,21 @@ mutation survives, ask what ELSE changed since it last passed.
   assert on the data.
 - **When a number has to agree with a number in another file, import it.** The
   signs were drawn at a hard-coded 5 px/m for days after the camera moved to 7.
+- **A performance win that looks free probably broke the thing.** Shaping the
+  shadows properly cost 8 fps; after merging them into one mesh the cost read as
+  ZERO, which I took for the batching working. It was the shadows being gone -
+  every vertex NaN, nothing drawn, nothing thrown. Read the canvas: mean screen
+  brightness with the material shown and hidden. A shadow that darkens nothing
+  is not a shadow.
+- **Widening a function's signature breaks its callers silently in JS.**
+  `shadow(group, r, h)` became `shadow(group, w, d, h)` and six callers kept
+  passing the height into the depth. No error, just NaN. Change the call sites
+  in the same commit and make the function refuse a size that is not a size.
+- **The upscale must be a whole number.** 426x240 stretched to fill the window
+  gives a mixture of one- and two-pixel columns that crawls as the camera moves.
+  480x270 is 1920x1080 exactly four times over.
+- **Spawn rings are checked where the thing LANDS, not where the ring sampled.**
+  A walker is placed on the pavement of the block its sample fell in, up to most
+  of a block nearer; a car is snapped to the nearest lane. Both were re-checked
+  for water and road and neither for distance, so people appeared 11 m in front
+  of the car.

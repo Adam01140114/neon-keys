@@ -203,3 +203,19 @@ He was right on all three. The full transcript is now `TRANSCRIPT.md`.
 
 Still missing from his frames: a garbage truck and a biplane, lettering on the
 sides of trucks, and brick as a wall texture.
+
+### 28 December, second pass: resolution, shadows, pop-in
+
+Robert: "its like this one is a werid resolution or smthn... our sahdows are
+also weird and things spawn in and out of nowhere." All three were real.
+
+- **The upscale was fractional.** The canvas was CSS-stretched to the window, so
+  426 px landed on 820 at 1.925x - one- and two-pixel columns in a pattern that
+  crawls. The game draws at 480x270 now (1920x1080 exactly four times over) and
+  the upscale is always a whole number, letterboxed. PPM 8 keeps the 60 m frame.
+- **Shadows were the wrong shape** - a fixed width whatever the footprint, so a
+  long shop and a square house threw the same streak. They are the silhouette of
+  the box under the light now. That cost 8 fps, so all 3,271 static ones are one
+  mesh; measured back at 59.8.
+- **People spawned 11 metres in front of the car.** The ring sampled at 70 m but
+  nothing re-checked where they ENDED UP. 0 in-shot spawns over 600 frames now.
