@@ -219,3 +219,35 @@ also weird and things spawn in and out of nowhere." All three were real.
   mesh; measured back at 59.8.
 - **People spawned 11 metres in front of the car.** The ring sampled at 70 m but
   nothing re-checked where they ENDED UP. 0 in-shot spawns over 600 frames now.
+
+### 29 December: the comparison done with numbers
+
+Robert: *"It still doesn't look as cool as the video. Compare multiple
+screenshots of the game with our own and have an in depth ranking system to
+decide what to improve."* The method and the scoreboard are in
+[`RANKING.md`](RANKING.md). What it found, and what it cost to find:
+
+- **A sixth of every frame was clipped white.** Forty surfaces went over 255 in
+  full sun. The check that should have caught it scaled the gain by a constant
+  read off the ROAD - and the road is flat, so it takes the toon ramp's middle
+  band and never the top one. The check was calibrated on the wrong band.
+- **A third of every frame was in cast shadow**, because shadows were drawn
+  2.35 x height for a sun 23 degrees up while the light that shades the walls is
+  58 degrees up. Two files, one sun, never compared. The shadow check tested the
+  DIRECTION and never the HEIGHT.
+- **The see-through silhouette painted over the car it reveals** - 31% of it -
+  because it was drawn last, so the thing in front of it was the car's own body.
+  It wore the car's shape on foot, and it never worked behind a tree, because
+  trees were `transparent` and so drawn after it.
+- **The outline pass was drawing speckle.** Its threshold had been set from one
+  reading and a direction rather than from the shape of the curve, and sat on
+  the climb instead of the plateau.
+
+**And the lesson that nearly cost a day: put the codec on YOUR side.** His
+frames are H.264 and ours are not. Measured raw against his, our local detail
+looked SEVENTEEN TIMES short. Encode one of our own frames the way YouTube would
+and the same measurement moves from 0.022 to 0.333 against his 0.447 - a gap of
+1.2x. Dividing his numbers by a measured inflation factor works for one metric
+and drifts across others; it put his significant-colour count 2.4x over ours
+where the robust form of the same question said 1.2x. Encode our frames and
+compare the two as they are.
