@@ -202,6 +202,13 @@ export function makeGhost(T2, mesh, hex) {
     transparent: false, fog: false,
   })
   const g = mesh.clone(true)
+  // ONLY THE BODY GHOSTS. The headlight beam is a CHILD of the car, so the first version of this
+  // cloned it too - and a big transparent cone painted flat and drawn wherever it lay behind
+  // something put a pink slab across the road and the grass beside it. Anything that is not
+  // solid bodywork (the beam, a glow, a marker) is dropped rather than silhouetted.
+  const drop = []
+  g.traverse(o => { if (o.userData && o.userData.noGhost) drop.push(o) })
+  for (const o of drop) if (o.parent) o.parent.remove(o)
   g.traverse(o => { if (o.isMesh) { o.material = mat; o.renderOrder = 900 } })
   g.userData.ghost = true
   return g

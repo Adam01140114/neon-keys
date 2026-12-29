@@ -22,6 +22,8 @@ import { mix, pick, solid } from './pixels.js'
 import { shadowMat, walkerShadow } from './props.js'
 import { TOWN, surfaceAt } from './world.js'
 
+import { buildHero } from './people.js'
+
 const T = window.THREE
 
 // POINTS, NOT STARS. The video is explicit about this: "every crime is worth a certain amount of
@@ -118,13 +120,10 @@ export function makePolice(scene, n = POLICE_POOL) {
 // A WALKER YOU CONTROL. Deliberately the same shape as the pedestrians in life.js - the player on
 // foot should not be a different kind of thing from everyone else on the pavement.
 export function buildPlayerWalker() {
-  const g = new T.Group()
-  const mk = (w, h, d, col, y) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d),
-      solid(T, { color: col }))
-    m.position.y = y; return m
-  }
-  g.add(mk(.5, .5, .36, '#2d3550', .25), mk(.58, .95, .42, '#f0e9d8', .95), mk(.46, .46, .44, '#e8b48c', 1.66))
+  // JASON IS A BLANK BODY TOO. He was three boxes - a blob with a head - while every NPC around
+  // him had a drawn face, shaded clothes and an outline. The video builds every character from
+  // his sprite, so the player uses the same painter as the crowd and improves with it.
+  const g = buildHero()
   const sh = walkerShadow()   // see props.js: the sun used to be written out here
   g.add(sh)
   return g

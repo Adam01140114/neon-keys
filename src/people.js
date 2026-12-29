@@ -19,17 +19,71 @@
 // there is no `tankTop` flag anywhere here. An outfit that leaves `arms` out gets skin, which is
 // the same trick, and it is why this table can describe clothing it was never designed for.
 
-import { pick, solid } from './pixels.js'
+import { pick, sheet, tex } from './pixels.js'
+import { PITCH, YAW } from './view.js'
 
 const T = window.THREE
 
 // THE THREE BLANK BODIES. Proportions only - no colours, because colour is the outfit's job.
 export const SHAPES = [
-  { key: 'guy',   w: .55, h: .95, legs: .50, head: .45, y: .95, shoulder: 1 },
-  { key: 'woman', w: .48, h: .92, legs: .54, head: .43, y: .93, shoulder: .92 },
-  { key: 'big',   w: .70, h: 1.0, legs: .52, head: .49, y: .97, shoulder: 1.18 },
+  { key: 'guy',   blank: [
+    '....oooo....',
+    '...okkkko...',
+    '..okkkkkko..',
+    '..okhhhhko..',
+    '..okheehko..',
+    '..oohhhhoo..',
+    '...oshhso...',
+    '..osssssso..',
+    '.oasssssao..',
+    '.oasssssao..',
+    '.oasssssao..',
+    '..ossssso...',
+    '..ollllllo..',
+    '..olllllo...',
+    '..offooffo..',
+    '..offooffo..',
+  ] },
+  { key: 'woman', blank: [
+    '....oooo....',
+    '...okkkko...',
+    '...okkkko...',
+    '...ohhhho...',
+    '...oheeho...',
+    '...ohhhho...',
+    '....ohho....',
+    '...osssso...',
+    '..oassssao..',
+    '..oassssao..',
+    '...osssso...',
+    '...ollllo...',
+    '...ollllo...',
+    '...olllo....',
+    '...offoffo..',
+    '...offoffo..',
+  ] },
+  { key: 'big',   blank: [
+    '...oooooo...',
+    '..okkkkkko..',
+    '.okkkkkkkko.',
+    '.okhhhhhhko.',
+    '.okhheehhko.',
+    '..oohhhhoo..',
+    '..osshhsso..',
+    '.ossssssso..',
+    'oasssssssao.',
+    'oasssssssao.',
+    'oasssssssao.',
+    '.ossssssso..',
+    '.ollllllllo.',
+    '.olllllllo..',
+    '.offoooffo..',
+    '.offoooffo..',
+  ] },
 ]
-const shapeOf = key => SHAPES.find(s => s.key === key) || SHAPES[0]
+// the blanks, by name, for anything that wants one without walking SHAPES
+export const BLANKS = Object.fromEntries(SHAPES.map(s2 => [s2.key, s2.blank]))
+
 
 export const SKIN = ['#e8b48c', '#c98a5e', '#8c5a3c', '#f0cba6']
 
@@ -84,39 +138,150 @@ export const PEOPLE = OUTFITS.length
 // the nth townsperson, picked off a hash so the same walker is the same person every run
 export const outfitFor = n => OUTFITS[n % OUTFITS.length]
 
-// ask a built person for one of its parts by name, so nothing has to count children
-export const partOf = (g, name) => g.children.find(c => c.userData && c.userData.part === name) || null
+// THE PART-TO-COLOUR TABLE, and the source of truth about what a person is wearing.
+//
+// This used to be answered by reading the built mesh's children - partOf(g, 'shirt').material.
+// That only ever worked because a person WAS a stack of boxes, so the moment they became drawn
+// sprites every check that asked about clothing was asking the wrong object. Worse, it would
+// have gone on passing against box people that nothing in the game built any more.
+//
+// A person's clothing is DATA. Ask the data.
+export function paintOf(n) {
+  return lookOf(outfitFor(n), pick(SKIN, n >>> 17))
+}
 
-// BUILD ONE. Every part comes from the outfit, and anything the outfit does not mention falls
-// back to skin - which is how "a tank top is just his arms painted skin colour" works here too.
+// the part-to-colour table for one outfit, which is the only thing the painter needs
+function lookOf(fit, skin) {
+  return {
+    shape: fit.shape,
+    outline: '#15131a',
+    head: skin,
+    skin,
+    // hat covers hair covers head, which is the order he attaches them in
+    crown: fit.hat || fit.hair || skin,
+    hat: fit.hat || null,
+    hair: fit.hair || null,
+    specs: !!fit.specs,
+    eyes: fit.specs ? '#1b1b22' : '#2a2018',
+    shirt: fit.shirt || skin,     // no shirt means skin: that is his tank top
+    arms: fit.arms || skin,
+    legs: fit.legs || '#3a4252',
+    shoes: fit.shoes || '#2a2a30',
+  }
+}
+
+// ===================================================================== THE DRAWN BODY
+//
+// ROBERT: "the character and NPCs look like they have no detail at all compared to the ones in
+// the video". He was right, and the comment at the top of this file quietly admitted why: the
+// outfit TABLE copied his design, but the MEDIUM did not. His people are drawn pixel art with
+// shading and an outline; ours were stacks of flat-coloured boxes, which at this camera read as
+// a smudge with a head on it.
+//
+// This draws the body instead, exactly the way the transcript describes it:
+//
+//   "Instead of its real colors, every part is drawn in its own placeholder color. One for his
+//    shirt, one for his arms, one for his shorts, his shoes, and so on. EACH WITH A FEW SHADES
+//    FOR THE LIGHTING. Then the game goes through the body pixel by pixel and paints each part
+//    with whatever he's wearing."
+//
+// So there is ONE blank body per shape, written as a grid of part letters, and painting a person
+// is a lookup from letter to colour. A tank top really is arms painted skin colour: the outfit
+// leaves `shirt` out and the 's' cells resolve to skin. Nothing here knows what a tank top is.
+//
+// WHY 12 x 16. At PPM 7 a 2.3 m quad is 16 screen pixels tall, so ONE TEXEL IS ONE PIXEL and the
+// art lands on the game's own pixel grid instead of being resampled across it. Drawing at 32 or
+// 48 and scaling down would undo the whole retro look - that is the "slap a pixel filter on it"
+// mistake he opens the video by rejecting.
+const PX = { w: 12, h: 16, metre: 7 }
+
+// the blank bodies. one character per cell:
+//   . nothing   o outline   k hair   h head/skin   e eyes   s shirt   a arms
+//   l legs      f feet/shoes
+// THREE SHADES, which is the lighting rule the video states for every object: "an artist would
+// usually pick around three colors for an object: lit, kind of lit, and shadow". The left of the
+// body catches the light and the right falls away, so a person reads as round rather than flat.
+const LIT = 1.22, DIM = .72
+function shade(hex, f) {
+  const v = parseInt(hex.slice(1), 16)
+  const r = Math.min(255, Math.round(((v >> 16) & 255) * f))
+  const g = Math.min(255, Math.round(((v >> 8) & 255) * f))
+  const b = Math.min(255, Math.round((v & 255) * f))
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)
+}
+
+const BODY_TEX = new Map()
+
+function textureFor(fit, skin) {
+  const look = lookOf(fit, skin)
+  const key = JSON.stringify(look)
+  if (BODY_TEX.has(key)) return BODY_TEX.get(key)
+  const grid = (SHAPES.find(s2 => s2.key === look.shape) || SHAPES[0]).blank
+  const sh = sheet(PX.w, PX.h)
+  const x = sh.x
+  x.clearRect(0, 0, PX.w, PX.h)
+
+  // THE PART-TO-COLOUR TABLE. This is the whole trick: the blank body never changes, and a
+  // person is this lookup. An outfit with no `shirt` paints 's' in skin, which is his tank top.
+  const paint = {
+    o: look.outline, k: look.crown, h: look.head, e: look.eyes,
+    s: look.shirt, a: look.arms, l: look.legs, f: look.shoes,
+  }
+
+  for (let row = 0; row < PX.h && row < grid.length; row++) {
+    const line = grid[row]
+    for (let col = 0; col < PX.w && col < line.length; col++) {
+      const ch = line[col]
+      if (ch === '.' ) continue
+      const base = paint[ch]
+      if (!base) continue
+      // lit on the left, shadow on the right - three values across the body, never a gradient
+      let c = base
+      if (ch !== 'o' && ch !== 'e') {
+        const half = PX.w / 2
+        c = col < half - 1 ? shade(base, LIT) : col > half + 1 ? shade(base, DIM) : base
+      }
+      x.fillStyle = c
+      x.fillRect(col, row, 1, 1)
+    }
+  }
+  const t = tex(sh)
+  BODY_TEX.set(key, t)
+  return t
+}
+
+// JASON, the one the whole system was built from: "I took Jason's sprite and turned it into a
+// blank body." So the player is not a special case with its own art - he is a blank body and one
+// line of outfit, exactly like the other thirty-four, and he gets every improvement they get.
+//
+// He was three boxes until now, which is why the player on foot read as a coloured blob while
+// the crowd around him had faces.
+export function buildHero() {
+  // written here rather than as a constant of its own: he is one line of outfit like everybody
+  // else, and a separate JASON table would be a second place for his look to drift
+  return buildFrom({ shape: 'guy', shirt: '#f0e9d8', legs: '#2d3550', shoes: '#2a2a30', hair: '#3a2b1e' },
+                   SKIN[0])
+}
+
+// A PERSON AS A CAMERA-FACING QUAD, set up the way the video sets up its trees and characters:
+// "2D sprites that face the camera". Same fixed rotation the trees use.
 export function buildPerson(n) {
-  const fit = outfitFor(n)
-  const s = shapeOf(fit.shape)
-  const skin = pick(SKIN, n >>> 4)
+  return buildFrom(outfitFor(n), pick(SKIN, n >>> 17), n)
+}
+
+function buildFrom(fit, skin, n) {
+  const w = PX.w / PX.metre, h = PX.h / PX.metre
+  const m = new T.Mesh(new T.PlaneGeometry(w, h),
+    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: true,
+                              alphaTest: .5, side: T.DoubleSide }))
+  m.rotation.y = YAW
+  m.rotation.x = -(Math.PI / 2 - PITCH)
   const g = new T.Group()
-  // EVERY PART IS NAMED, not numbered. The crowd check read children[1] for the shirt, which
-  // was true of the old one-shape walker and became the SHOES the moment the build order
-  // changed - it reported four shirt colours in a town of thirty-four outfits. Anything that
-  // wants a person's shirt should ask for the shirt.
-  const part = (name, w, h, d, y, col) => {
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), solid(T, { color: col }))
-    m.position.y = y
-    m.userData.part = name
-    g.add(m)
-    return m
-  }
-  part('legs',  s.w * .92, s.legs, .36, s.legs * .5 + .06, fit.legs || skin)
-  part('shoes', s.w * .94, .12, .38, .06, fit.shoes || '#2a2a30')
-  part('shirt', s.w * s.shoulder, s.h, .4, s.y, fit.shirt || skin)   // bare skin with no shirt
-  const headY = s.y + s.h * .5 + s.head * .5 + .04
-  part('head',  s.head, s.head, s.head * .94, headY, skin)
-  // THE PIECES THAT GO ON THE HEAD, exactly as he describes them: separate, attached, optional.
-  if (fit.hair) part('hair', s.head * 1.04, s.head * .34, s.head * .98, headY + s.head * .40, fit.hair)
-  if (fit.hat)  part('hat', s.head * 1.22, s.head * .26, s.head * 1.16, headY + s.head * .56, fit.hat)
-  if (fit.specs) {
-    const sp = part('specs', s.head * 1.02, s.head * .16, .06, headY + s.head * .08, '#20242e')
-    sp.position.z = s.head * .5
-  }
+  m.position.y = h / 2
+  g.add(m)
   g.userData.person = fit.shape
+  // WHO THIS IS. A sprite has no parts to interrogate, so it carries its own identity and
+  // anything that wants to know what it is wearing asks paintOf(who).
+  if (n !== undefined) g.userData.who = n
   return g
 }

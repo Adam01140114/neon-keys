@@ -57,6 +57,17 @@ class Obj3 {
   add(...o) { for (const c of o) if (c) c.parent = this; this.children.push(...o); return this }
   remove(o) { const i = this.children.indexOf(o); if (i >= 0) { this.children.splice(i, 1); if (o) o.parent = null } return this }
   traverse(f) { f(this); for (const c of this.children) c.traverse && c.traverse(f) }
+  // CLONE, because the see-through silhouette is a clone of whatever the player is wearing, and
+  // without this the check for it died rather than failing - which is a check that tests nothing
+  // dressed up as a check that is broken.
+  clone(deep = true) {
+    const c = new this.constructor(this.geometry, this.material)
+    c.position.set(this.position.x, this.position.y, this.position.z)
+    c.rotation.set?.(this.rotation.x, this.rotation.y, this.rotation.z)
+    c.userData = { ...this.userData }
+    if (deep) for (const k of this.children) if (k.clone) c.add(k.clone(true))
+    return c
+  }
 }
 class Mesh extends Obj3 {
   // isMesh, because real three.js sets it and every check that wants to walk the scene asks for

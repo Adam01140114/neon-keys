@@ -141,6 +141,8 @@ let pinned = null
 // headlights on the player and on every police car: flat lit quads parented to the car, so they
 // turn with it for free and cost one transparent plane each
 const beam = makeBeam()
+// the beam is a child of the car, so the see-through silhouette has to be told to leave it out
+beam.userData.noGhost = true
 
 // The player's state that the HUD reads. Money and wanted are stubs until step 8 puts police in -
 // the readouts are built now so the layout is settled before anything depends on it.
@@ -890,6 +892,17 @@ function frame(raw) {
 
   me.mesh.position.set(me.x, 0, me.z)
   me.mesh.rotation.y = me.a
+
+  // THE SEE-THROUGH SILHOUETTE FOLLOWS WHATEVER THE PLAYER IS. It rides the car when you are
+  // driving and the body when you are on foot, because behind a shopfront on foot is every bit
+  // as lost as behind one in a car. It is only drawn where something covers it - see makeGhost.
+  const worn = inCar ? me.mesh : (foot && foot.g)
+  if (ghost && worn) {
+    ghost.visible = true
+    ghost.position.copy(worn.position)
+    ghost.rotation.copy(worn.rotation)
+    ghost.scale.copy(worn.scale)
+  } else if (ghost) ghost.visible = false
 
   // The camera sits ahead of the car by a little of its own velocity, so you see where you are
   // going rather than where you are. Snapped to the pixel grid by aimAt - without that the whole

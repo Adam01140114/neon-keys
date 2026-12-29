@@ -1308,7 +1308,7 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   ok(peopleMod.PEOPLE >= 34, `only ${peopleMod.PEOPLE} townspeople - the video has 34`)
 
   // the three bodies really are different shapes, not one shape three times
-  const widths = new Set(peopleMod.SHAPES.map(s2 => s2.w))
+  const widths = new Set(peopleMod.SHAPES.map(s2 => s2.blank.join('')))
   eq(widths.size, 3, 'the three bodies are the same width')
 
   // every shape gets used by the outfits, and every outfit names a shape that exists
@@ -1324,17 +1324,35 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   // exist and that the outfits mention all three says nothing about what buildPerson does with
   // them: the mutation that made every person SHAPES[0] passed all of that happily. Build one of
   // each and measure.
+  // MEASURED ON THE SILHOUETTE THAT IS ACTUALLY DRAWN. This used to read
+  // partOf(g, 'shirt').geometry.parameters.width off a stack of boxes - which stopped meaning
+  // anything the moment people became drawn sprites, and would have gone on passing against a
+  // body nothing in the game builds any more.
   const widthOf = shape => {
-    const i = Array.from({ length: peopleMod.PEOPLE }, (_, k) => k)
-      .find(k => peopleMod.outfitFor(k).shape === shape)
-    const g = peopleMod.buildPerson(i)
-    return peopleMod.partOf(g, 'shirt').geometry.parameters.width
+    const rows = peopleMod.BLANKS[shape]
+    return Math.max(...rows.map(r => r.replace(/\.+$/, '').length - (r.length - r.replace(/^\.+/, '').length)))
   }
   const w = { guy: widthOf('guy'), woman: widthOf('woman'), big: widthOf('big') }
+  // named outright, so a blank nothing draws cannot sit here looking load-bearing
+  ok(peopleMod.BLANKS.woman.length === 16 && peopleMod.BLANKS.big.length === 16,
+     'a blank body is missing rows')
   eq(new Set(Object.values(w)).size, 3,
-     `the three bodies build to widths ${JSON.stringify(w)} - they are the same person`)
+     `the three bodies draw to widths ${JSON.stringify(w)} - they are the same person`)
   ok(w.big > w.guy && w.guy > w.woman,
      `the bigger person is not the widest: ${JSON.stringify(w)}`)
+
+  // every blank is the same grid size, or the part letters land on the wrong pixels
+  for (const k of Object.keys(peopleMod.BLANKS)) {
+    const rows = peopleMod.BLANKS[k]
+    eq(rows.length, 16, `the ${k} blank is ${rows.length} rows, not 16`)
+    ok(rows.every(r => r.length === 12), `the ${k} blank has a row that is not 12 wide`)
+  }
+
+  // THE LIGHTING RULE, on the body as on everything else: "around three colors for an object:
+  // lit, kind of lit, and shadow". A flat-painted person is the thing Robert called no detail.
+  const litCode = codeOf('people.js')
+  ok(/LIT\s*=\s*[\d.]+/.test(litCode) && /DIM\s*=\s*[\d.]+/.test(litCode),
+     'the body is painted flat - no lit and shadow shades')
 
   // A TANK TOP IS ARMS PAINTED SKIN COLOUR - his example, kept literally. There is no vest flag:
   // an outfit that leaves the shirt out gets skin, and that is the whole mechanism.
@@ -1343,26 +1361,22 @@ check('a townsperson is a blank body plus one line of outfit', () => {
   let bare = 0
   for (let i = 0; i < peopleMod.PEOPLE; i++) if (!peopleMod.outfitFor(i).shirt) bare++
   ok(bare > 0, 'nobody in town is in their shirtsleeves - the no-shirt path is never taken')
-  // and such a person really is built with skin on the torso
+  // and such a person really is painted with skin on the torso
   const skinSet = new Set(peopleMod.SKIN)
   for (let i = 0; i < peopleMod.PEOPLE; i++) {
     if (peopleMod.outfitFor(i).shirt) continue
-    const g = peopleMod.buildPerson(i)
-    const shirt = peopleMod.partOf(g, 'shirt')
-    ok(skinSet.has('#' + shirt.material.color.getHexString?.() || ''),
+    ok(skinSet.has(peopleMod.paintOf(i).shirt),
        'a person with no shirt is not wearing their own skin')
     break
   }
 
-  // hats and hair are separate pieces that go ON the head, and a hat sits above the hair
+  // hats and hair are separate pieces attached to the head, and A HAT COVERS THE HAIR
   let withHat = 0, withHair = 0, withSpecs = 0
   for (let i = 0; i < peopleMod.PEOPLE; i++) {
-    const g = peopleMod.buildPerson(i)
-    const head = peopleMod.partOf(g, 'head')
-    const hat = peopleMod.partOf(g, 'hat'), hair = peopleMod.partOf(g, 'hair')
-    if (hat) { withHat++; ok(hat.position.y > head.position.y, `outfit ${i} wears its hat below its head`) }
-    if (hair) { withHair++; ok(hair.position.y > head.position.y, `outfit ${i} wears its hair below its head`) }
-    if (peopleMod.partOf(g, 'specs')) withSpecs++
+    const look = peopleMod.paintOf(i)
+    if (look.hat) { withHat++; eq(look.crown, look.hat, `outfit ${i} wears a hat that its hair shows through`) }
+    else if (look.hair) { withHair++; eq(look.crown, look.hair, `outfit ${i} has hair that does not reach its head`) }
+    if (look.specs) { withSpecs++; ok(look.eyes !== peopleMod.paintOf(i).skin, `outfit ${i} wears sunglasses the colour of its face`) }
   }
   ok(withHat > 2 && withHair > 8 && withSpecs > 2,
      `${withHat} hats, ${withHair} heads of hair, ${withSpecs} pairs of sunglasses - too few to notice`)
@@ -1963,6 +1977,41 @@ check('a car has lights, and they cost one mesh each', () => {
   ok(front[0] > 0, 'the headlights are at the back')
   ok(back[0] < 0, 'the tail lights are at the front')
   return `two lamp meshes a car, white at ${front[0].toFixed(1)}, red at ${back[0].toFixed(1)}`
+})
+
+check('you can see yourself behind a building', () => {
+  // ROBERT NAMED THIS ONE: "it doesnt even have that affect that lets you see your car when its
+  // being blocked by a building/tree". He was right, and worse, it was not in FROM-THE-VIDEO.md
+  // either - my transcript pass never recorded it, so no check could have missed it. Without it
+  // a chase behind a row of shops is a chase you cannot see, and the car reads as having fallen
+  // through the world.
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())
+  const g = view.makeGhost(THREE, box, '#2a2f3e')
+  let mat = null
+  g.traverse(o => { if (o.isMesh) mat = o.material })
+  ok(mat, 'the silhouette has nothing to draw')
+
+  // THE INVERTED DEPTH TEST IS THE WHOLE FEATURE. GreaterDepth passes only where the fragment
+  // lies BEHIND what is already drawn, so the silhouette appears exactly on the pixels where
+  // something covers the player. With a normal test it would just be the car drawn twice.
+  eq(mat.depthFunc, THREE.GreaterDepth, 'the silhouette is drawn in front of the town, not behind it')
+  // and it must not write depth, or the outline pass that reads the depth texture afterwards
+  // would trace an outline round a thing that is not visible
+  eq(mat.depthWrite, false, 'the silhouette writes depth and will corrupt the outline pass')
+
+  // IT HAS TO READ ON A PALE WALL. This town is built from cream stucco; a dark silhouette on it
+  // is a hole, not a car. Every paint in the game must come back light enough to see.
+  const lift = car.PAINT.map(hex => view.ghostColour(THREE, hex))
+  const dimmest = Math.min(...lift.map(c => (c.r + c.g + c.b) / 3))
+  ok(dimmest >= view.GHOST.least * .98,
+     `the darkest car ghosts to ${dimmest.toFixed(2)} - invisible against pale stucco`)
+
+  // and the game actually moves it onto the player every frame, car or on foot
+  const code = codeOf('main.js')
+  ok(/ghost\.position\.copy/.test(code), 'the silhouette is built and never moved onto the player')
+  ok(/inCar \? me\.mesh : \(foot && foot\.g\)/.test(code),
+     'the silhouette follows the car but not the player on foot')
+  return `GreaterDepth, no depth write, darkest paint ghosts to ${dimmest.toFixed(2)}`
 })
 
 check('the world is drawn at the scale the reference is drawn at', () => {
@@ -3217,8 +3266,10 @@ check('the crowd is not one person repeated', () => {
     // the head of the old single-shape walker - and became the shoes and the shirt the moment
     // people gained legs, hair and hats. It reported four shirt colours in a town of 34 outfits
     // while the crowd was more varied than it had ever been.
-    const a = String(peopleMod.partOf(p.g, 'shirt').material.color)
-    const b = String(peopleMod.partOf(p.g, 'head').material.color)
+    // ASK THE DATA. A drawn sprite has no 'shirt' child to read a material off, so the walker
+    // carries who it is and the clothing comes from the same table that painted it.
+    const look = peopleMod.paintOf(p.g.userData.who)
+    const a = look.shirt, b = look.skin
     shirt[a] = (shirt[a] || 0) + 1; skin[b] = (skin[b] || 0) + 1; people.add(a + '|' + b)
   }
   // the colours are private to life.js, so assert the SHAPE of the mix rather than the values
