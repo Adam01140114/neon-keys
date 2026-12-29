@@ -14,7 +14,7 @@
 
 import { speedFactor } from './wreck.js'
 
-import { solid } from './pixels.js'
+import { solid, mix, pick, sideTex, FIRMS, SANITATION } from './pixels.js'
 
 const T = window.THREE
 
@@ -109,7 +109,7 @@ export const BODIES = [
   // whole point of it. Finding one should be an event.
   { key: 'truck',  name: 'BOX TRUCK', want: 'A BOX TRUCK', common: 3,
     paint: [P.white, P.blue, P.green, P.black],
-    len: 7.4, wide: 2.5, cabZ: .34, cabLen: .26, cabH: 1.9, bed: false, low: .54,
+    len: 7.4, wide: 2.5, cabZ: .34, cabLen: .26, cabH: 1.9, bed: false, low: .54, sideBoard: true,
     drive: { power: .70, topSpeed: .76, grip: 1.14 } },
   // A TAXI AND A BUS, both of which his lineup has and ours did not. They are the two vehicles
   // that say "town" rather than "traffic": his street shots have two taxis parked outside the
@@ -120,17 +120,39 @@ export const BODIES = [
   { key: 'taxi',   name: 'TAXI',   want: 'A TAXI',        common: 4,
     paint: [P.gold],
     len: 4.6, wide: 2.0, cabZ: -.04, cabLen: .48, cabH: .60, bed: false, low: .42, roofSign: true,
+    uniform: true,   // a taxi is always yellow: see `uniform` below
     drive: { power: .96,  topSpeed: .98, grip: 1.02 } },
   // a bus is long, slow and turns like a barge: the one vehicle that changes a street when it is on it
   { key: 'bus',    name: 'BUS',    want: 'A BUS',         common: 2,
     paint: [P.white, P.green, P.blue],
-    len: 9.6, wide: 2.6, cabZ: -.02, cabLen: .92, cabH: 2.0, bed: false, low: .56,
+    len: 9.6, wide: 2.6, cabZ: -.02, cabLen: .92, cabH: 2.0, bed: false, low: .56, sideBoard: true,
     drive: { power: .62,  topSpeed: .70, grip: 1.18 } },
+  // THE GARBAGE TRUCK, which his lineup has and this island did not - REFERENCE-FRAMES.md has it
+  // twice, once in the vehicle row at t=476 and once in the street at t=700 with LETTERING ON ITS
+  // SIDE. It is not a repainted box truck: the read from above is a tall open HOPPER behind a
+  // short cab, which is a silhouette nothing else here has, and it is the slowest thing that
+  // moves. Always the same municipal green, the way the taxi is always yellow.
+  { key: 'garbage', name: 'GARBAGE TRUCK', want: 'A GARBAGE TRUCK', common: 2,
+    // MUNICIPAL GREEN, and taken from PAINT rather than typed. A colour of its own is the one
+    // thing the town's palette rule forbids - every model's coats come out of the same ten, so
+    // that an island seen at once has one set of hues. The hopper is what tells it from a green
+    // van, not the paint.
+    paint: [P.green],
+    len: 7.0, wide: 2.5, cabZ: .36, cabLen: .24, cabH: 1.25, bed: false, low: .56,
+    hopper: true, sideBoard: true, uniform: true,
+    drive: { power: .62, topSpeed: .68, grip: 1.16 } },
   { key: 'exotic', name: 'EXOTIC', want: 'SOMETHING EXOTIC', common: 1,
     paint: [P.pink, P.gold, P.purple, P.teal, P.red],
     len: 4.9, wide: 2.2, cabZ: -.02, cabLen: .24, cabH: .16, bed: false, low: .20,
     drive: { power: 1.42, topSpeed: 1.34, grip: 1.22 } },
 ]
+
+// A MODEL THAT IS MEANT TO COME IN ONE COLOUR SAYS SO. Two of them do - a taxi is yellow and a
+// bin lorry is municipal green, and that is the per-model palette doing exactly the job it was
+// added for. It is marked in the table rather than counted in a check, because "how many models
+// are allowed to be uniform" is a number that goes up by one every time one is added and tells
+// you nothing; "is this model one of the ones that means it" is the question worth asking.
+export const uniformBodies = () => BODIES.filter(b => b.uniform).map(b => b.key)
 
 export const bodyOf = key => BODIES.find(b => b.key === key) || BODIES[0]
 
@@ -230,6 +252,38 @@ export function buildCar(paint, body = BODIES[0]) {
   if (body.roofSign) {
     slab(g, 0, low + .5 + body.cabH + .12, body.cabZ * len, wide * .34, .18, .5, '#1b1f2a')
     slab(g, 0, low + .5 + body.cabH + .20, body.cabZ * len, wide * .28, .14, .42, '#f4e9c0')
+  }
+  // THE HOPPER. A short cab with a tall open box behind it, a lip round the top so the box reads
+  // as open rather than as a second roof, and the loading plate across the back. Four meshes, and
+  // they are what make this read as a bin lorry from 52 degrees up rather than as a green van.
+  if (body.hopper) {
+    const hw = wide - .18, hh = 2.0, hz = -len * .13, hl = len * .56
+    slab(g, 0, low + .5 + hh / 2 - .25, hz, hw, hh, hl, shade(paint, .9)).userData.paint = true
+    slab(g, 0, low + .5 + hh - .22, hz, hw + .12, .16, hl + .12, '#2b3a30')
+    slab(g, 0, low + .5 + hh / 2 - .35, hz - hl / 2 - .25, hw - .2, hh * .8, .34, '#39473b')
+  }
+  // AND WHAT IT SAYS DOWN THE SIDE. A box truck here was a white box, and in his frames a white
+  // box is the one thing that always carries a word. The panel is a thin slab just proud of the
+  // body on each side, lettered at eight texels to the metre - the size it is actually seen at.
+  if (body.sideBoard) {
+    // THE FIRM IS HASHED OFF THE PAINT AND THE SHAPE, so the same lorry says the same thing every
+    // time it comes past, and two lorries in one street do not have to agree.
+    const word = body.key === 'garbage' ? SANITATION
+               : pick(FIRMS, mix(paint.charCodeAt(1), paint.charCodeAt(3), body.len * 10))
+    // THE BOARD IS WIDE ENOUGH FOR THE WORD. This was len * .52, and the check written the same
+    // afternoon found what nobody could see: a 29-texel board on the bin lorry and a 31 on the box
+    // truck, against 31 and 47 texels of word - so the two vehicles his frames letter were the two
+    // driving round with blank signs. sideTex refuses a word that does not fit rather than
+    // clipping it, which is right, and which is exactly why it goes quiet instead of going wrong.
+    const bw = len * .72, bh = 1.0
+    const map = sideTex(word, '#1d2433', paint, Math.round(bw * 8), Math.round(bh * 8))
+    for (const sx of [-1, 1]) {
+      const m = new T.Mesh(new T.PlaneGeometry(bw, bh), solid(T, { map }))
+      m.position.set(sx * (wide / 2 + .02), low + .5 + body.cabH * .42, body.hopper ? -len * .13 : 0)
+      m.rotation.y = sx * Math.PI / 2
+      m.userData.lettered = word
+      g.add(m)
+    }
   }
   g.userData.body = body.key
   return g

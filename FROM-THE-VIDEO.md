@@ -251,3 +251,32 @@ and the same measurement moves from 0.022 to 0.333 against his 0.447 - a gap of
 and drifts across others; it put his significant-colour count 2.4x over ours
 where the robust form of the same question said 1.2x. Encode our frames and
 compare the two as they are.
+
+---
+
+## 29 December, later: drawing the surfaces
+
+Robert, after the first comparison: *"It still doesn't look as cool as the
+video. why is it so hard to just create the same exact looking game?"*
+
+The honest answer, and it is in REFERENCE-FRAMES.md in his own words - he
+describes the technique as "combining pixel art and 3D graphics". The geometry
+is 3D like ours. The SURFACES are drawn by hand. Ours were flat colours, and no
+amount of lighting work fixes a flat colour.
+
+What that cost, measured: cut a frame into 8x8 tiles, find the flat ones (three
+colours or fewer - 55.7% of every frame) and raycast through them, and building
+ROOFS own 35.2% of them. The camera looks down at 52 degrees, so roofs are the
+biggest thing in shot, and every one was a painted lid.
+
+Done since: shingles, felt with seams, brick, lorry lettering, a garbage truck,
+a biplane. Edge density went from 1.19x under his to 1.01x, rich tiles from
+1.44x to 1.26x. 178 checks and 412 mutations.
+
+The gap that is left is not a surface gap any more. His picture is MORE flat
+than ours overall while holding MORE dense tiles - he alternates big quiet areas
+with concentrated detail, and we are now evenly covered. That is composition,
+and composition is the part a generator does not give you for free: everything
+it makes is a little bit different and nothing is special. It is the real answer
+to "why is it so hard to make the same exact game" - his world was placed by a
+person, one decision at a time, and ours is a hash.

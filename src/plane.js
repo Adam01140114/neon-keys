@@ -135,3 +135,47 @@ export function buildPlane(paint = '#e8e4d8') {
   g.userData.plane = true
   return g
 }
+
+// --------------------------------------------------------------------------------- THE BIPLANE
+//
+// REFERENCE-FRAMES.md, t=476, lists what his vehicle row has and this island did not: "A city
+// BUS, a GARBAGE TRUCK, a BIPLANE, a seaplane." The first three are in now. This is the fourth,
+// and it is a real aircraft you walk up to and fly rather than scenery in the sky - his is in
+// the LINEUP, which is a row of things you can get into.
+//
+// IT FLIES THE SAME WAY, deliberately. stepPlane is the whole flight model and it is shared:
+// "I made the flying mechanics pretty easy and basic, so the plane pretty much just steers like
+// a car." A second flight model would be a second game to learn for the sake of one more shape.
+//
+// WHAT MAKES IT READ AS A BIPLANE from 52 degrees up is the SECOND WING. From above you see a
+// wing, and one wing is a seaplane; two wings with daylight between them, offset so the lower
+// one shows past the upper, is the only thing at this size that says biplane. The struts are
+// three meshes that are mostly there for the shadow they cast between the wings.
+export const BIPLANE_AT = { x: -502, z: 281, a: Math.PI / 2 }
+
+export function buildBiplane(paint = '#c4553f') {
+  const g = new T.Group()
+  const mat = c => solid(T, { color: c })
+  const add = (w, h, d, x, y, z, c) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c))
+    m.position.set(x, y, z)
+    g.add(m)
+    return m
+  }
+  add(1.5, 1.3, 7.0, 0, 1.3, 0, paint)             // fuselage, shorter and fatter than the seaplane's
+  add(10.6, .30, 1.9, 0, 2.5, .6, paint)           // UPPER wing, over the cockpit
+  add(9.4, .30, 1.7, 0, 1.0, -.2, paint)           // LOWER wing, set back so both show from above
+  for (const sx of [-1, 1]) {
+    add(.22, 1.2, .22, sx * 2.4, 1.75, .4, '#8e8574')     // the struts between the wings
+    add(.22, 1.2, .22, sx * 4.3, 1.75, .4, '#8e8574')
+  }
+  add(3.8, .26, 1.2, 0, 1.9, -3.0, paint)          // tailplane
+  add(.26, 1.5, 1.1, 0, 2.5, -3.1, paint)          // fin
+  add(1.2, 1.0, .9, 0, 1.5, 3.3, '#2e3442')        // the cowling
+  add(.30, 2.8, .18, 0, 1.5, 3.8, '#3d4454')       // and the propeller disc, edge on
+  for (const sx of [-1, 1]) add(.34, .62, .62, sx * 1.5, .32, 1.1, '#191d28')   // wheels, not floats
+  add(.26, .44, .44, 0, .24, -2.9, '#191d28')                                    // and a tailwheel
+  g.userData.plane = true
+  g.userData.biplane = true
+  return g
+}

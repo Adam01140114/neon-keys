@@ -12,7 +12,7 @@ import { buildWorld, TOWN, onRoad, pushOut, solidCount, surfaceAt, districtAt, D
 import { makeTraffic, makeWalkers, stepTraffic, stepWalkers, setWalkerWalls, shoveClearOfCars, makeParked } from './life.js'
 import { AIMS, WEAPONS, weaponOf, snapAim, aimFromScreen, shoot, punch, stepBullets, ready, canShoot, addShake, stepShake, shakeOffset, knockDown, makeTracers, stepTracers, makeFlash, stepFlash, wheelPick, inPoliceRange, WHEEL, SHAKE, POLICE_GUN, DEFAULT_WEAPON } from './guns.js'
 import { BURN, gradeDamage, stepBurn, shedPart, makePlume, stepPlume, isBurning, isSmoking, isGone } from './wreck.js'
-import { PLANE, stepPlane, buildPlane, canExit } from './plane.js'
+import { PLANE, stepPlane, buildPlane, buildBiplane, BIPLANE_AT, canExit } from './plane.js'
 import { startMission, stepMission, missionHint, missionMark, atGiver, giverPrompt, makeGiverMark, driveTruck, makePack, stepPack, makeDropMark, MISSIONS, BRIAN, CHASE, PIER } from './missions.js'
 import { makeHud, drawHud, drawMap } from './hud.js'
 import { makePolice, buildPlayerWalker, stepFoot, setFootWalls, carNear, stepWanted, stepPolice, stepBust, witnessed, commitCrime, WANTED } from './crime.js'
@@ -85,8 +85,20 @@ makeGiverMark(scene)   // Brian's door, or there is no way to find the missions
 const planeMesh = buildPlane()
 planeMesh.position.set(PIER.x, 0, PIER.z)
 scene.add(planeMesh)
-const plane = { x: PIER.x, z: PIER.z, y: 0, a: Math.PI, v: 0, flying: false, mesh: planeMesh }
-let inPlane = false
+const plane = { x: PIER.x, z: PIER.z, y: 0, a: Math.PI, v: 0, flying: false, mesh: planeMesh, kind: 'seaplane' }
+
+// AND THE BIPLANE, on the south beach. TWO aircraft rather than one is why `inPlane` became
+// `flown`: a boolean can only say whether you are flying, and the question the rest of this
+// file asks is WHICH ONE - the sugar run follows the SEAPLANE wherever it has been left, and a
+// boolean would have had it follow whichever aircraft you were last sitting in.
+const biMesh = buildBiplane()
+biMesh.position.set(BIPLANE_AT.x, 0, BIPLANE_AT.z)
+biMesh.rotation.y = BIPLANE_AT.a
+scene.add(biMesh)
+const biplane = { x: BIPLANE_AT.x, z: BIPLANE_AT.z, y: 0, a: BIPLANE_AT.a, v: 0, flying: false,
+                  mesh: biMesh, kind: 'biplane' }
+const aircraft = [plane, biplane]
+let flown = null
 
 // outlines, if the machine will give us a depth texture - and the game is playable without them,
 // so a device that cannot do it gets the old single-pass render rather than a black screen
@@ -267,19 +279,26 @@ function act() {
   // so the key goes back to being the car door.
   // GETTING IN AND OUT OF THE PLANE, on the same key as a car. It only lets go on the water,
   // because stepping out at cruise height would drop you onto the island from 24 metres.
-  if (inPlane) {
-    const wet = surfaceAt(plane.x, plane.z) === 'water'
-    if (!canExit(plane, wet)) {
+  if (flown) {
+    const wet = surfaceAt(flown.x, flown.z) === 'water'
+    if (!canExit(flown, wet)) {
       G.say = { text: wet ? 'NOT OUT HERE  TAXI TO LAND' : 'NOT UP HERE', until: G.t + 1.6 }
       return
     }
-    inPlane = false
-    foot.x = plane.x + 3; foot.z = plane.z
+    foot.x = flown.x + 3; foot.z = flown.z
+    flown = null
     return
   }
-  if (!inCar && Math.hypot(foot.x - plane.x, foot.z - plane.z) < PLANE.aboard) {
-    inPlane = true
-    return
+  // THE NEAREST ONE, not the first in the list. With two aircraft on the island a loop that
+  // takes the first within range is a loop that takes whichever happens to be written first,
+  // and they are never both in range anyway - until the day somebody parks one next to the other.
+  if (!inCar) {
+    let near = null, best = PLANE.aboard
+    for (const a of aircraft) {
+      const d = Math.hypot(foot.x - a.x, foot.z - a.z)
+      if (d < best) { best = d; near = a }
+    }
+    if (near) { flown = near; return }
   }
 
   if (!G.mission && atGiver(G)) {
@@ -638,11 +657,11 @@ function frame(raw) {
   // FLY IT, with the same two inputs that drive a car - which is the video's whole design for
   // this: "I made the flying mechanics pretty easy and basic, so the plane pretty much just
   // steers like a car."
-  if (inPlane) {
-    stepPlane(plane, input, dt)
-    plane.mesh.position.set(plane.x, plane.y, plane.z)
-    plane.mesh.rotation.y = plane.a
-    G.plane = plane
+  if (flown) {
+    stepPlane(flown, input, dt)
+    flown.mesh.position.set(flown.x, flown.y, flown.z)
+    flown.mesh.rotation.y = flown.a
+    G.plane = flown
     // the fire button lets the load go
     if (AIM.firing && !G.heldFire && G.mission) G.mission.wantDrop = true
     G.heldFire = AIM.firing
@@ -654,7 +673,7 @@ function frame(raw) {
     // mission. They are gone rather than drawn.
   } else G.plane = null
 
-  const who = inPlane ? plane : (inCar ? me : foot)
+  const who = flown || (inCar ? me : foot)
   stepTraffic(traffic, who, dt, now)
   // everything that can shove somebody out of the way: the car you are driving, when you are in
   // one, and all the traffic. Built fresh each frame rather than kept, because `inCar` changes.
@@ -814,7 +833,7 @@ function frame(raw) {
   if (said) G.say = { text: said, until: now + 2.2 }
   G.aimSx = AIM.sx; G.aimSy = AIM.sy; G.onFoot = !inCar
   // where the seaplane is, always - the sugar run's second step follows it rather than the pier
-  G.planeAt = { x: plane.x, z: plane.z }
+  G.planeAt = { x: plane.x, z: plane.z }   // the SEAPLANE, always: the sugar run is its mission
   G.missionHint = missionHint(G)
   G.atGiver = !G.mission && atGiver(G)
   G.giverPrompt = giverPrompt()

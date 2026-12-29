@@ -1222,8 +1222,11 @@ check('the plane flies like a car, and the sugar run is three steps', () => {
   eq(plane.canExit({ y: 0 }, true), false, 'you can step out of a seaplane onto the open sea')
   eq(plane.canExit({ y: 0 }, false), true, 'you cannot get out over dry land')
   // and the game asks what is underneath before it lets you
-  ok(/surfaceAt\(plane\.x, plane\.z\) === 'water'/.test(codeOf('main.js')),
-     'the game never looks at what is under the plane before opening the door')
+  // THE AIRCRAFT YOU ARE IN, which since the biplane arrived is `flown` and not `plane`: there
+  // are two of them on the island now and `plane` is the seaplane specifically, which the sugar
+  // run follows wherever it has been left.
+  ok(/surfaceAt\(flown\.x, flown\.z\) === 'water'/.test(codeOf('main.js')),
+     'the game never looks at what is under the aircraft before opening the door')
 
   // THE MISSION, and it is locked until the rent is collected
   const sugar = missions.MISSIONS.find(m => m.id === 'sugar')
@@ -2003,12 +2006,17 @@ check('a car is sprayed from its own model\'s palette', () => {
   plain.traverse(o => { if (o.isMesh && o.position.y > car.bodyOf('hatch').cabH + 1) plainRoof++ })
   eq(plainRoof, 0, 'a hatchback is driving round with a taxi sign on it')
 
-  // and a taxi is always the one colour, which is what makes it read as a taxi
-  eq(car.paintsFor('taxi').length, 1, 'a taxi comes in more than one colour')
-  // every model but the uniform ones still has a real choice of coats
-  const choosy = car.BODIES.filter(b => car.paintsFor(b.key).length >= 3)
-  ok(choosy.length >= car.BODIES.length - 1,
-     `${car.BODIES.length - choosy.length} models are stuck on fewer than three colours`)
+  // A MODEL COMES IN ONE COLOUR ONLY IF IT SAYS SO. This used to be "all but one model has three
+  // coats", which is a number that has to be edited every time a uniform model is added - and
+  // editing it is indistinguishable from an ordinary model quietly losing its palette. The table
+  // marks the ones that mean it, and this asserts the two agree BOTH WAYS.
+  const meant = new Set(car.uniformBodies())
+  ok(meant.has('taxi'), 'a taxi is no longer marked as the one-colour model it has to be')
+  for (const b of car.BODIES) {
+    const coats = car.paintsFor(b.key).length
+    if (meant.has(b.key)) eq(coats, 1, `${b.key} is marked as a one-colour model but has ${coats} coats`)
+    else ok(coats >= 3, `${b.key} is stuck on ${coats} colours and nothing says it should be`)
+  }
 
   // AND THE TRAFFIC ACTUALLY USES THEM. Checking paintsFor alone let the mutation that sprays
   // every car from the global list survive: the helper was still right, and nothing asked
@@ -6463,9 +6471,20 @@ check('every roof in the town is drawn on rather than painted', () => {
     if (Math.abs(spanU - wantU) > .01 || Math.abs(spanV - wantV) > .01)
       badScale.push(`${P.width.toFixed(1)}x${P.depth.toFixed(1)} roof tiled ${spanU.toFixed(2)}x${spanV.toFixed(2)}, wanted ${wantU.toFixed(2)}x${wantV.toFixed(2)}`)
   })
+  // EVERY BUILDING, NOT THE TOWN. A total was the first version of this and a sweep walked
+  // straight through it: take the drawing off the FLAT roofs and 1,803 drawn roofs remain for
+  // 1,512 buildings, because the pitched ones and the set-back upper floors still carry theirs.
+  // The town passes while two thirds of the roofs in shot are blank lids again.
+  let bare = 0
+  scene.traverse(g => {
+    if (!g.userData?.h) return
+    let has = false
+    g.traverse(o => { const t = o.userData?.drawn; if (t && t !== 'brick') has = true })
+    if (!has) bare++
+  })
   ok(buildings > 1000, `only ${buildings} buildings to look at`)
   eq(painted, 0, `${painted} of ${roofs} roofs are still a flat colour with nothing drawn on them`)
-  ok(roofs >= buildings, `${roofs} drawn roofs for ${buildings} buildings - some building has none`)
+  eq(bare, 0, `${bare} of ${buildings} buildings have no drawn roof at all - a flat colour lid again`)
   eq(badScale.length, 0, `the roof texture is not scaled to the roof: ${badScale.slice(0, 3).join('; ')}`)
   // BOTH KINDS, because a town of nothing but felt is the flat-lid town this was meant to fix.
   for (const k of ['shingle', 'tar'])
@@ -6479,12 +6498,22 @@ check('a building is roofed one way, not two', () => {
   // the building was. Invisible to any count - the roofs were all there, and both kinds existed.
   const scene = new stub.THREE.Scene()
   world.buildWorld(scene)
+  // READ THE TEXTURE, NOT THE LABEL. Reading userData.drawn was the first version, and a sweep
+  // went through it: felt the upper floor while still LABELLING it shingle and the two agree
+  // perfectly - about a roof that is not the one drawn. pixels.js caches one texture per kind and
+  // colour, so two roofs of the same kind on the same building are the identical object, and
+  // identity is a thing no label can lie about.
   const mixed = []
   scene.traverse(g => {
     if (!g.userData?.h || !g.children) return
-    const seen = new Set()
-    g.traverse(o => { const t = o.userData?.drawn; if (t && t !== 'brick') seen.add(t) })
-    if (seen.size > 1) mixed.push([...seen].join('+'))
+    const maps = new Set(), labels = new Set()
+    g.traverse(o => {
+      const t = o.userData?.drawn
+      if (!t || t === 'brick') return
+      labels.add(t)
+      if (o.material?.map) maps.add(o.material.map)
+    })
+    if (maps.size > 1 || labels.size > 1) mixed.push([...labels].join('+') + ' / ' + maps.size + ' textures')
   })
   eq(mixed.length, 0, `${mixed.length} buildings wear two kinds of roof at once (${mixed.slice(0, 3).join(', ')})`)
   return 'no building wears a shingled pitch under a felt lid'
@@ -6568,6 +6597,138 @@ check('brick is brick coloured, and a minority of the town', () => {
   ok(bg.w === 32 && bg.h === 32, 'brickTex no longer lays the mortar down first')
   ok(lum(bg.c) > lum('#8b4a3b') + 4, `the mortar ${bg.c} is no lighter than the brick, so no course shows`)
   return `${brick} of ${buildings} buildings in brick (${(share * 100).toFixed(1)}%), mortar lighter than the brick`
+})
+
+check('the big vehicles carry lettering, and it is readable', () => {
+  // REFERENCE-FRAMES.md, t=700: "A garbage truck with LETTERING ON ITS SIDE." A box truck here
+  // was a plain white box, and in his frames a white box is the one thing that always carries a
+  // word. Two ways this goes wrong quietly: the panel is there with nothing drawn on it, and the
+  // word is drawn at a size that cannot be read - the shopfront signs learned the second one
+  // already, which is why neonFor refuses a name that does not fit rather than clipping it.
+  const lettered = [], bare = [], tooLong = []
+  for (const b of car.BODIES) {
+    const g = car.buildCar(car.paintsFor(b.key)[0], b)
+    let boards = 0, word = null, panelPx = 0
+    g.traverse(o => {
+      if (!o.userData?.lettered) return
+      boards++; word = o.userData.lettered
+      panelPx = Math.round((o.geometry?.parameters?.width || 0) * 8)
+    })
+    if (b.sideBoard) { lettered.push(b.key); eq(boards, 2, `a ${b.key} has ${boards} lettered sides, not one each`) }
+    else if (boards) bare.push(b.key)
+    if (!word) continue
+    eq(pixels.missingGlyphs(word).length, 0, `a ${b.key} says ${JSON.stringify(word)}, which has letters the font cannot draw`)
+    // AND IT FITS THE BOARD IT IS ON. sideTex refuses a word too long for its panel rather than
+    // clipping it, which is right - and means a lorry can drive round with a blank sign and
+    // nothing counts as wrong. Ask the drawing's own rule about the panel this lorry really has.
+    if (!pixels.sideFits(word, panelPx)) tooLong.push(`${b.key}: ${JSON.stringify(word)} on a ${panelPx}-texel board`)
+  }
+  eq(tooLong.length, 0, `lorries driving round with a blank sign - ${tooLong.join('; ')}`)
+  eq(bare.length, 0, `${bare.join(', ')} grew lettering nothing asked for`)
+  ok(lettered.length >= 3, `only ${lettered.length} models carry a word down the side`)
+  // AND THE WORD IS ACTUALLY DRAWN. sideTex refuses a word too long for the panel, exactly the
+  // way the shopfront signs do - so a panel can exist, be the right size, and be blank. Count
+  // the ink: the glyphs are 3x5 at one texel, so a nine-letter word is well over a hundred marks.
+  for (const word of [...pixels.FIRMS, pixels.SANITATION]) {
+    stub.forgetFills()
+    pixels.sideTex(word, '#111111', '#eeeeee', 29, 13)   // a short panel, the smallest in use
+    const ink = stub.drawnFills().filter(f => f.c === '#111111').length
+    const fits = word.length * 4 - 1 <= 29 - 4
+    if (fits) ok(ink > word.length * 4, `${JSON.stringify(word)} fits a 29-texel panel but drew only ${ink} marks`)
+    else eq(ink, 0, `${JSON.stringify(word)} is too long for a 29-texel panel and was clipped onto it anyway`)
+  }
+  // AND THE BOARD STANDS OFF THE PAINT. The first version filled the whole panel cream and put
+  // the word on a slightly darker band of it, which on a cream box truck is invisible except for
+  // the band: every lorry in the town wore a dark stripe and none of them said anything. A sign
+  // is a board fixed TO a vehicle, so most of the panel has to be a colour the vehicle is not.
+  const lum = h => { const n = parseInt(h.slice(1), 16); return .299 * ((n >>> 16) & 255) + .587 * ((n >>> 8) & 255) + .114 * (n & 255) }
+  const PAINT = '#4aa35c'
+  stub.forgetFills()
+  pixels.sideTex('GULF CO', '#1d2433', PAINT, 41, 11)
+  const area = 41 * 11
+  const board = stub.drawnFills().filter(f => f.w * f.h > area * .5 && Math.abs(lum(f.c) - lum(PAINT)) > 40)
+  ok(board.length >= 1, `the sign board is drawn in the lorry's own colour, so nothing on it reads`)
+  return `${lettered.join(', ')} lettered, ${pixels.FIRMS.length} firms and ${JSON.stringify(pixels.SANITATION)}`
+})
+
+check('a garbage truck reads as one from above', () => {
+  // His lineup has one and this island did not. It is not a repainted box truck: from 52 degrees
+  // up what you see is a tall open HOPPER behind a short cab, and that silhouette is the whole
+  // read. A check that only asked whether the model existed would pass on a green van.
+  const b = car.bodyOf('garbage')
+  eq(b.key, 'garbage', 'there is no garbage truck in the lineup')
+  const g = car.buildCar(car.paintsFor('garbage')[0], b)
+  const boxes = []
+  g.traverse(o => { if (o.isMesh && o.geometry?.parameters?.width) boxes.push(o) })
+  // the hopper: taller than the cab, and sitting BEHIND it
+  const cabTop = b.low + .5 + b.cabH
+  const tall = boxes.filter(o => o.position.y > cabTop * .6 && o.position.z < b.cabZ * b.len)
+  ok(tall.length >= 2, `nothing stands behind the cab - ${tall.length} meshes back there`)
+  const high = Math.max(...boxes.map(o => o.position.y + (o.geometry.parameters.height || 0) / 2))
+  // BY A MARGIN YOU CAN SEE. The first version asked only that the hopper be taller, and it was -
+  // by six centimetres, which at eight pixels to the metre is half a pixel. A silhouette nobody
+  // can see is not a silhouette; half a metre is four pixels and reads.
+  ok(high > cabTop + .4, `the tallest thing on it reaches ${high.toFixed(2)} and the cab is ${cabTop.toFixed(2)} - that is a van`)
+  // and it is the slowest thing on the island, which is the other half of what a bin lorry is
+  const slower = car.BODIES.filter(o => o.drive.topSpeed < b.drive.topSpeed)
+  eq(slower.length, 0, `${slower.map(o => o.key).join(', ')} is slower than the garbage truck`)
+  return `hopper ${high.toFixed(1)} m over a ${cabTop.toFixed(1)} m cab, top speed ${b.drive.topSpeed}`
+})
+
+check('the biplane is a second aircraft, parked somewhere you can reach', () => {
+  // REFERENCE-FRAMES.md, t=476: his vehicle row has "a city BUS, a GARBAGE TRUCK, a BIPLANE, a
+  // seaplane" and this island had one of the four. A biplane is in the LINEUP, which is a row of
+  // things you get INTO - so this is a real aircraft and not scenery in the sky.
+  const g = plane.buildBiplane()
+  const boxes = []
+  g.traverse(o => { if (o.isMesh && o.geometry?.parameters?.width) boxes.push(o) })
+  ok(boxes.length >= 10, `a biplane made of ${boxes.length} pieces is a paper dart`)
+  // TWO WINGS WITH DAYLIGHT BETWEEN THEM. From 52 degrees up you see a wing, and one wing is a
+  // seaplane - the second wing, lower and set back so it shows past the upper one, is the only
+  // thing at this size that says biplane. A check that only asked whether the model existed
+  // would pass on a repainted seaplane.
+  const wings = boxes.filter(o => o.geometry.parameters.width > 7).sort((a, b) => b.position.y - a.position.y)
+  eq(wings.length, 2, `${wings.length} wings - a biplane has two`)
+  const gap = wings[0].position.y - wings[1].position.y
+  ok(gap > .8, `the wings are ${gap.toFixed(2)} m apart, which from above is one wing`)
+  ok(Math.abs(wings[0].position.z - wings[1].position.z) > .3,
+     'the wings are stacked exactly, so the lower one is invisible from above')
+  ok(wings[1].geometry.parameters.width < wings[0].geometry.parameters.width,
+     'both wings are the same span, so neither reads as the lower one')
+  // IT HAS WHEELS, NOT FLOATS. The seaplane's floats are what let it sit on the sea; a biplane
+  // that kept them would be a seaplane with two wings, and canExit would be lying about it.
+  const under = boxes.filter(o => o.position.y < .8 && o.geometry.parameters.depth < 1.4)
+  ok(under.length >= 3, `only ${under.length} wheels under it`)
+  // AND IT IS PARKED SOMEWHERE YOU CAN WALK TO AND TAKE OFF FROM: on the island, on open ground,
+  // and not on top of the seaplane.
+  const at = plane.BIPLANE_AT
+  const surf = world.surfaceAt(at.x, at.z)
+  ok(surf === 'sand' || surf === 'grass', `the biplane is parked on ${surf}`)
+  for (let d = -18; d <= 18; d += 6) {
+    const s1 = world.surfaceAt(at.x + Math.sin(at.a) * d, at.z + Math.cos(at.a) * d)
+    ok(s1 === 'sand' || s1 === 'grass', `${d} m along its run the ground is ${s1} - there is no room to take off`)
+  }
+  const pier = world.PIER || null
+  if (pier) ok(Math.hypot(at.x - pier.x, at.z - pier.z) > 120,
+               'the biplane is parked on top of the seaplane')
+  return `two wings ${gap.toFixed(1)} m apart, ${under.length} wheels, parked on ${surf}`
+})
+
+check('the island holds two aircraft and knows which one you are in', () => {
+  // `inPlane` was a boolean, which can only say WHETHER you are flying. With two aircraft the
+  // question every line downstream asks is WHICH - above all the sugar run, which follows the
+  // SEAPLANE wherever it has been left. A boolean would have had it follow whichever aircraft
+  // you were last sitting in, and the mission would still have worked perfectly whenever that
+  // was the seaplane, which is most of the time.
+  const code = codeOf('main.js')
+  ok(/const aircraft = \[/.test(code), 'the island keeps only one aircraft')
+  ok(!/\binPlane\b/.test(code), 'main.js still carries the old one-aircraft flag')
+  ok(/G\.planeAt = \{ x: plane\.x, z: plane\.z \}/.test(code),
+     'the sugar run no longer follows the seaplane specifically')
+  ok(/stepPlane\(flown,/.test(code), 'the game flies something other than the aircraft you are in')
+  // and getting in takes the NEAREST, not the first one written down
+  ok(/best = PLANE\.aboard/.test(code), 'climbing aboard no longer measures the distance')
+  return 'two aircraft, the sugar run still follows the seaplane'
 })
 
 const w = Math.max(...out.map(o => o[1].length))

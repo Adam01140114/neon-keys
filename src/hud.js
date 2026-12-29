@@ -19,63 +19,20 @@ import { TOWN, surfaceAt } from './world.js'
 // squashed into the left of the picture with the money readout floating mid-screen - and the
 // whole suite stayed green.
 import { WIDTH, HEIGHT } from './view.js'
+// THE FONT LIVES IN pixels.js NOW, which is the bottom of the drawing stack. It was here,
+// and pixels.js wanting to letter the side of a lorry made the import go round in a circle:
+// pixels -> hud -> world -> props -> pixels, and the module that lost the race came up with
+// its constants uninitialised. Moving the glyphs down removes the cycle rather than adding
+// one. Re-exported, so props.js and the HUD both still take their letters from one table.
+import { GLYPH, drawTextTo, missingGlyphs } from './pixels.js'
+export { drawTextTo, missingGlyphs }
 import { WANTED } from './crime.js'
 import { WEAPONS, wheelAt, weaponOf } from './guns.js'
 
 // A 3x5 FONT, as bitmasks. Each glyph is five rows of three bits, top row first. Only the
 // characters a HUD needs - digits, money, a few words - because every one is drawn by hand and an
 // alphabet nobody uses is an alphabet nobody checked.
-const GLYPH = {
-  '0': [0b111, 0b101, 0b101, 0b101, 0b111], '1': [0b010, 0b110, 0b010, 0b010, 0b111],
-  '2': [0b111, 0b001, 0b111, 0b100, 0b111], '3': [0b111, 0b001, 0b111, 0b001, 0b111],
-  '4': [0b101, 0b101, 0b111, 0b001, 0b001], '5': [0b111, 0b100, 0b111, 0b001, 0b111],
-  '6': [0b111, 0b100, 0b111, 0b101, 0b111], '7': [0b111, 0b001, 0b010, 0b010, 0b010],
-  '8': [0b111, 0b101, 0b111, 0b101, 0b111], '9': [0b111, 0b101, 0b111, 0b001, 0b111],
-  '$': [0b011, 0b110, 0b011, 0b110, 0b010], ',': [0b000, 0b000, 0b000, 0b010, 0b100],
-  ' ': [0, 0, 0, 0, 0],
-  'M': [0b101, 0b111, 0b111, 0b101, 0b101], 'P': [0b111, 0b101, 0b111, 0b100, 0b100],
-  'H': [0b101, 0b101, 0b111, 0b101, 0b101], 'K': [0b101, 0b110, 0b100, 0b110, 0b101],
-  'E': [0b111, 0b100, 0b110, 0b100, 0b111], 'Y': [0b101, 0b101, 0b010, 0b010, 0b010],
-  'S': [0b111, 0b100, 0b111, 0b001, 0b111], 'N': [0b101, 0b111, 0b111, 0b111, 0b101],
-  'O': [0b111, 0b101, 0b101, 0b101, 0b111], 'W': [0b101, 0b101, 0b111, 0b111, 0b101],
-  'A': [0b111, 0b101, 0b111, 0b101, 0b101], 'T': [0b111, 0b010, 0b010, 0b010, 0b010],
-  'D': [0b110, 0b101, 0b101, 0b101, 0b110], 'R': [0b111, 0b101, 0b110, 0b101, 0b101],
-  'I': [0b111, 0b010, 0b010, 0b010, 0b111], 'V': [0b101, 0b101, 0b101, 0b101, 0b010],
-  // THE REST OF THE ALPHABET, added because "OLD TOWN" drew as "O D TOWN". The table had only the
-  // letters the HUD happened to need when it was written, and a missing glyph here renders as a
-  // BLANK rather than throwing - so the first district name containing an L silently lost it.
-  // A partial alphabet is a bug waiting for its first word.
-  'B': [0b110, 0b101, 0b110, 0b101, 0b110], 'C': [0b111, 0b100, 0b100, 0b100, 0b111],
-  'F': [0b111, 0b100, 0b110, 0b100, 0b100], 'G': [0b111, 0b100, 0b101, 0b101, 0b111],
-  'J': [0b001, 0b001, 0b001, 0b101, 0b111], 'L': [0b100, 0b100, 0b100, 0b100, 0b111],
-  'Q': [0b111, 0b101, 0b101, 0b111, 0b011], 'U': [0b101, 0b101, 0b101, 0b101, 0b111],
-  'X': [0b101, 0b101, 0b010, 0b101, 0b101], 'Z': [0b111, 0b001, 0b010, 0b100, 0b111],
-  '.': [0, 0, 0, 0, 0b010], '-': [0, 0, 0b111, 0, 0], '/': [0b001, 0b001, 0b010, 0b100, 0b100],
-  '+': [0, 0b010, 0b111, 0b010, 0], '!': [0b010, 0b010, 0b010, 0, 0b010],
-}
 
-// EVERY LETTER THE GAME CAN ACTUALLY SHOW, checked against the table rather than assumed. Any
-// word the HUD draws has to be made of these, and this is the list to look at when one comes out
-// with a hole in it.
-export const missingGlyphs = text =>
-  [...text.toUpperCase()].filter(c => !(c in GLYPH))
-
-// THE FONT, LENT TO THE WORLD. The neon signs in props.js have been picking a word since step 5
-// and drawing a blank bar, because there was nowhere to get letters from. Now that the alphabet
-// is complete they can have it - and they take the HUD's exact glyphs rather than a second set,
-// so a word on a shopfront and a word on the HUD are made of the same pixels. Two fonts in a game
-// this size is one font too many.
-export function drawTextTo(ctx, s, px, py, col, scale = 1) {
-  ctx.fillStyle = col
-  let cx = px
-  for (const ch of s.toUpperCase()) {
-    const g = GLYPH[ch]
-    if (g) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++)
-      if (g[r] & (1 << (2 - b))) ctx.fillRect(cx + b * scale, py + r * scale, scale, scale)
-    cx += 4 * scale
-  }
-  return cx - px - scale
-}
 
 export function makeHud() {
   const c = document.createElement('canvas')

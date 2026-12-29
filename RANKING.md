@@ -54,18 +54,30 @@ render path, outline pass included.
 Both sides at 480x270, both through the same H.264 encode. Ratio is his over
 ours; 1.00 is a match.
 
-| What | His | Ours, start | Ours, now | Ratio now |
+**A correction to the column this table used to carry.** The "ours" figures
+below were first taken through `gl.render(scene, cam)`, which is NOT how the
+game draws - it skips the outline pass entirely, so every number came off a
+picture no player ever sees. Outlines are black, so dropping them flattered our
+saturation and our colour counts and understated our edge density. The harness
+is now a file, `tools/boot.js`, which renders through the real two-pass path for
+exactly that reason, and the "before" column here was re-taken by stashing the
+work and measuring the previous commit through it. Nothing below is carried over
+from the old reading.
+
+| What | His | Ours, before | Ours, now | Ratio now |
 |---|---|---|---|---|
-| Mean value (brightness) | .550 | .601 | **.558** | **1.00** |
-| Foliage share | .256 | .174 | **.262** | **1.00** |
-| Saturation | .294 | .262 | **.274** | 1.07 |
-| Colour bins over 0.1% of frame | 94.6 | - | **78.7** | 1.20 |
-| 8x8 tiles holding 8+ colours | .447 | - | **.361** | 1.24 |
-| Vivid area (S>.45, V>.35) | .263 | .153 | **.201** | 1.31 |
-| Edge density | .1436 | .101 | **.104** | 1.38 |
-| Colours per 8x8 tile | 10.16 | - | **6.79** | 1.50 |
-| Distinct colours | 829 | - | **537** | 1.54 |
-| Colours carrying 99% of frame | 417 | - | **213** | 1.96 |
+| Mean value (brightness) | .550 | .556 | **.549** | **1.00** |
+| Edge density | .1436 | .1202 | **.1420** | **1.01** |
+| Saturation | .294 | .263 | **.266** | 1.10 |
+| Colour bins over 0.1% of frame | 94.6 | 72.6 | **83.9** | 1.13 |
+| 8x8 tiles holding 8+ colours | .447 | .310 | **.355** | 1.26 |
+| Vivid area (S>.45, V>.35) | .263 | .168 | **.176** | 1.49 |
+| Colours per 8x8 tile | 10.16 | 6.04 | **6.72** | 1.51 |
+| Distinct colours | 829 | 483 | **503** | 1.65 |
+| Colours carrying 99% of frame | 417 | 189 | **215** | 1.94 |
+
+Foliage share is not in this table any more: it was matched at 1.00 and nothing
+since has touched planting.
 
 Measured raw (no encode, so these are ours against a corrected figure of his):
 
@@ -120,19 +132,60 @@ beat red.
 
 ---
 
+## Finding out WHERE the flat area was
+
+The ranking above says our frames hold less local detail than his, and says
+nothing about where. So the frame was cut into 8x8 tiles, the FLAT ones found -
+three colours or fewer after a 4-bit quantise, **55.7% of every frame** - and a
+ray fired from the camera through the middle of a sample of them to ask the
+scene what surface owned each one:
+
+| What owns a flat tile | Share |
+|---|---|
+| **Building roof** | **35.2%** |
+| Ground | 24.9% |
+| Shadow | 14.3% |
+| Building wall | 10.3% |
+
+The camera looks down at 52 degrees. Roofs are the single largest thing in shot
+and every one of them was one solid colour: a fifth of the whole frame with
+nothing drawn on it. That is the answer REFERENCE-FRAMES.md already had in one
+sentence - "the GEOMETRY is 3D like ours, but the SURFACES are hand-drawn pixel
+art, and ours are flat colours" - with a number on it.
+
+**One false lead on the way, worth recording.** A first pass attributed 13.2% of
+flat tiles to a warm circle and I nearly went looking for it. There are 643 of
+them, one under every street lamp - and their opacity is zero in daylight. A
+raycaster does not know about opacity, so it had been reporting the lamp pools
+instead of the ground underneath. Skipping anything drawn at opacity 0 moved
+those 13.2% into "ground", where they belonged.
+
+So: shingles on the pitched roofs, felt with seams and a mend on the flat ones,
+brick on an eighth of the walls, lettering down the side of every lorry, a
+garbage truck and a biplane. Four faults were found by looking rather than by
+measuring and each is written into the code where it happened - shingles too
+fine to survive a tilted roof, tones that straddled the base colour and left a
+pale roof looking scratched, seams drawn in both directions making a grid, and
+two lorries whose words were too long for their boards, so the two vehicles his
+frames letter were the two saying nothing.
+
+---
+
 ## What is left
 
-Nothing is more than 1.6x out except the two colour-count metrics, and those two
-disagree with the robust version of the same question by enough that they should
-not be chased on their own. The remaining honest gaps, in order:
+1. **Vivid area, 1.49x** - saturated accents. His come from signage, awnings and
+   paintwork, not from the building colour: "the vibrancy is in the SIGNAGE AND
+   THE PROPS, not in the building paint" (REFERENCE-FRAMES.md). This is now the
+   largest honest gap.
+2. **Colours per tile, 1.51x**, and the two raw colour counts behind it (1.65x
+   and 1.94x). These moved the least and they are the ones to trust least on
+   their own: they disagree with the robust version of the same question - tiles
+   holding 8+ colours, now 1.26x - by more than the gap itself.
+3. **We are now LESS flat than he is**: .474 against his .555, having started at
+   .537. His picture alternates big flat areas with dense detail and ours is
+   more evenly covered. Adding more texture will make this worse, not better;
+   what is left is a composition difference, which is about where detail is put
+   rather than how much there is.
 
-1. **Colours per tile, 1.50x** - his art alternates big flat areas with dense
-   detail; ours is more evenly middling everywhere. His frames are MORE flat
-   than ours overall (.555 against .519) while holding more rich tiles. That is
-   a composition difference, not a palette one.
-2. **Edge density, 1.38x** - more distinct objects per square metre, which is
-   the same answer as 1.
-3. **Vivid area, 1.31x** - more saturated accents: signage, awnings, more of
-   his red roofs and flowering trees.
-4. **Still missing from his frames entirely**: a garbage truck, a biplane,
-   lettering on the sides of trucks, and brick as a wall texture.
+Nothing from the "missing entirely" list remains: the garbage truck, the
+biplane, the truck lettering and the brick are all in.

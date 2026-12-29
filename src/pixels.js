@@ -179,6 +179,59 @@ export function solid(T, opts) {
   return new T.MeshToonMaterial({ ...opts, gradientMap: toonBands(T) })
 }
 
+
+export const GLYPH = {
+  '0': [0b111, 0b101, 0b101, 0b101, 0b111], '1': [0b010, 0b110, 0b010, 0b010, 0b111],
+  '2': [0b111, 0b001, 0b111, 0b100, 0b111], '3': [0b111, 0b001, 0b111, 0b001, 0b111],
+  '4': [0b101, 0b101, 0b111, 0b001, 0b001], '5': [0b111, 0b100, 0b111, 0b001, 0b111],
+  '6': [0b111, 0b100, 0b111, 0b101, 0b111], '7': [0b111, 0b001, 0b010, 0b010, 0b010],
+  '8': [0b111, 0b101, 0b111, 0b101, 0b111], '9': [0b111, 0b101, 0b111, 0b001, 0b111],
+  '$': [0b011, 0b110, 0b011, 0b110, 0b010], ',': [0b000, 0b000, 0b000, 0b010, 0b100],
+  ' ': [0, 0, 0, 0, 0],
+  'M': [0b101, 0b111, 0b111, 0b101, 0b101], 'P': [0b111, 0b101, 0b111, 0b100, 0b100],
+  'H': [0b101, 0b101, 0b111, 0b101, 0b101], 'K': [0b101, 0b110, 0b100, 0b110, 0b101],
+  'E': [0b111, 0b100, 0b110, 0b100, 0b111], 'Y': [0b101, 0b101, 0b010, 0b010, 0b010],
+  'S': [0b111, 0b100, 0b111, 0b001, 0b111], 'N': [0b101, 0b111, 0b111, 0b111, 0b101],
+  'O': [0b111, 0b101, 0b101, 0b101, 0b111], 'W': [0b101, 0b101, 0b111, 0b111, 0b101],
+  'A': [0b111, 0b101, 0b111, 0b101, 0b101], 'T': [0b111, 0b010, 0b010, 0b010, 0b010],
+  'D': [0b110, 0b101, 0b101, 0b101, 0b110], 'R': [0b111, 0b101, 0b110, 0b101, 0b101],
+  'I': [0b111, 0b010, 0b010, 0b010, 0b111], 'V': [0b101, 0b101, 0b101, 0b101, 0b010],
+  // THE REST OF THE ALPHABET, added because "OLD TOWN" drew as "O D TOWN". The table had only the
+  // letters the HUD happened to need when it was written, and a missing glyph here renders as a
+  // BLANK rather than throwing - so the first district name containing an L silently lost it.
+  // A partial alphabet is a bug waiting for its first word.
+  'B': [0b110, 0b101, 0b110, 0b101, 0b110], 'C': [0b111, 0b100, 0b100, 0b100, 0b111],
+  'F': [0b111, 0b100, 0b110, 0b100, 0b100], 'G': [0b111, 0b100, 0b101, 0b101, 0b111],
+  'J': [0b001, 0b001, 0b001, 0b101, 0b111], 'L': [0b100, 0b100, 0b100, 0b100, 0b111],
+  'Q': [0b111, 0b101, 0b101, 0b111, 0b011], 'U': [0b101, 0b101, 0b101, 0b101, 0b111],
+  'X': [0b101, 0b101, 0b010, 0b101, 0b101], 'Z': [0b111, 0b001, 0b010, 0b100, 0b111],
+  '.': [0, 0, 0, 0, 0b010], '-': [0, 0, 0b111, 0, 0], '/': [0b001, 0b001, 0b010, 0b100, 0b100],
+  '+': [0, 0b010, 0b111, 0b010, 0], '!': [0b010, 0b010, 0b010, 0, 0b010],
+}
+
+// EVERY LETTER THE GAME CAN ACTUALLY SHOW, checked against the table rather than assumed. Any
+// word the HUD draws has to be made of these, and this is the list to look at when one comes out
+// with a hole in it.
+export const missingGlyphs = text =>
+  [...text.toUpperCase()].filter(c => !(c in GLYPH))
+
+// THE FONT, LENT TO THE WORLD. The neon signs in props.js have been picking a word since step 5
+// and drawing a blank bar, because there was nowhere to get letters from. Now that the alphabet
+// is complete they can have it - and they take the HUD's exact glyphs rather than a second set,
+// so a word on a shopfront and a word on the HUD are made of the same pixels. Two fonts in a game
+// this size is one font too many.
+export function drawTextTo(ctx, s, px, py, col, scale = 1) {
+  ctx.fillStyle = col
+  let cx = px
+  for (const ch of s.toUpperCase()) {
+    const g = GLYPH[ch]
+    if (g) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++)
+      if (g[r] & (1 << (2 - b))) ctx.fillRect(cx + b * scale, py + r * scale, scale, scale)
+    cx += 4 * scale
+  }
+  return cx - px - scale
+}
+
 // ------------------------------------------------------------------------ DRAWN SURFACES
 //
 // WHY THIS EXISTS, measured rather than guessed. Robert kept saying his looked more detailed
@@ -297,3 +350,49 @@ export function brickTex(base) {
     return tex(sh)
   })
 }
+
+// ------------------------------------------------------------------ LETTERING ON THE SIDE
+//
+// From REFERENCE-FRAMES.md, t=700: "A garbage truck with LETTERING ON ITS SIDE." A box truck
+// here was a white box, and a white box is the one thing in his frames that always says
+// something. This is also, measured, where the remaining colour gap lives: his vivid area is
+// 1.48x ours, and the comment in PAL has it right - "the vibrancy is in the SIGNAGE AND THE
+// PROPS, not in the building paint".
+//
+// AT THE SIZE IT IS SEEN. A box truck is 7.4 m long and its side band about 1.6 m, which at 8
+// texels to the metre is 59 x 13 - so the texture is drawn at exactly that and the letters are
+// the HUD's own 3x5 glyphs at one texel each. Anything finer is gone before it reaches the
+// screen; anything coarser and the word will not fit.
+const BOARD = '#efe7d2'
+
+export const sideFits = (word, px) => word.length * 4 - 1 <= px - 4
+
+export function sideTex(word, ink, panel, px = 59, py = 13) {
+  return once(`side:${word}:${ink}:${panel}:${px}x${py}`, () => {
+    const sh = sheet(px, py), { x } = sh
+    // THE VEHICLE'S OWN COLOUR BEHIND, AND A LIGHT BOARD ON IT. The first version filled the
+    // whole panel cream and put the word on a slightly darker band, which on a cream box truck
+    // is invisible except for the band - so every lorry in the town wore a dark stripe down its
+    // side and none of them said anything. A sign is a board fixed TO a vehicle, so it has to be
+    // drawn as one: the paint, then the board inset from it, then the letters.
+    x.fillStyle = panel
+    x.fillRect(0, 0, px, py)
+    x.fillStyle = BOARD
+    x.fillRect(2, 2, px - 4, py - 4)
+    x.fillStyle = shade(BOARD, .86)
+    x.fillRect(2, py - 3, px - 4, 1)          // a shadow line under the board, so it stands off
+    const wide = word.length * 4 - 1
+    // A WORD THAT DOES NOT FIT IS NOT DRAWN, the same rule the shopfront signs follow: half a
+    // word on the side of a lorry looks like a bug, and there is no room here to shrink into.
+    // The rule is a function so a check can ask it the same question the drawing asks - a silent
+    // blank board is otherwise indistinguishable from a lorry that simply has nothing to say.
+    if (sideFits(word, px)) drawTextTo(x, word, Math.round((px - wide) / 2), Math.round((py - 5) / 2), ink, 1)
+    return tex(sh)
+  })
+}
+
+// WHAT THE LORRIES SAY. Short on purpose, and the limit is not a guess: the narrowest lettered
+// board on the island is the bin lorry's at forty texels, which by sideFits holds nine
+// characters. 'PALM FREIGHT' was twelve and drew nothing at all.
+export const FIRMS = ['KEYS HAUL', 'SUNSHINE', 'GULF CO', 'DELMAR', 'PALM CO', 'BAYSIDE']
+export const SANITATION = 'CITY SAN'
