@@ -1006,6 +1006,8 @@ if (location.search.includes('watch')) import('./watch.js').then(({ makeWatchdog
 })
 requestAnimationFrame(frame)
 addEventListener('resize', () => resize(view))
+// and once at startup, or the canvas keeps the stretched size the stylesheet used to give it
+resize(view)
 document.getElementById('boot').classList.add('gone')
 
 // ------------------------------------------------------------------------------------ the title

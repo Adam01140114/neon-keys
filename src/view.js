@@ -27,7 +27,17 @@ const T = window.THREE
 // spawn ring is sized against it. They were made private in an export audit that asked only
 // whether another MODULE imported them - the checks are a consumer too, which is the rule that
 // audit wrote down and that this is the first case of.
-export const WIDTH = 426, HEIGHT = 240   // 16:9, and 426 is wide enough to read a street
+// 480x270, WHICH IS 1920x1080 EXACTLY FOUR TIMES OVER.
+//
+// It was 426x240. That is 16:9 and wide enough to read a street, but it divides nothing anybody
+// owns: a 1920-wide screen takes 4.5 of them, so the integer upscale below had to drop to 4 and
+// letterbox away a fifth of the screen - and on a narrower window it fell to 1x and the game
+// came up postage-stamp sized. 480x270 goes into 1920x1080 four times with nothing left over,
+// and into 1440x810 three times.
+//
+// Robert: "its like this one is a werid resolution or smthn, the one in the video looked a lot
+// cleaner."
+export const WIDTH = 480, HEIGHT = 270
 // Exported because a check reads them: these two angles ARE the art direction, and the comment at
 // the top of this file says so at length while nothing held them to it. A camera at 20 degrees is
 // a different game.
@@ -67,7 +77,7 @@ export const YAW   = 32 * Math.PI / 180  // and round from due north
 // unchanged at 60. What it costs is warning - 61 metres of road ahead instead of 85 - which is
 // a real trade and the reason the number is written down here with its reasoning rather than
 // tuned quietly.
-export const PPM   = 7
+export const PPM   = 8
 
 // BLACK OUTLINES ROUND EVERYTHING, which the video calls "a big part of the pixel art style" and
 // which is the last thing on its list that this game did not do.
@@ -283,6 +293,36 @@ export function aimAt(cam, x, z, snap = true) {
 // Fit the upscaled canvas into the window without ever stretching a pixel out of square.
 // style.css does the work with object-fit; this only keeps the backing store honest if the
 // window changes shape.
+// EVERY PIXEL A CRISP SQUARE, which is the thing the video opens by insisting on:
+//
+//   "the game actually draws itself at a smaller resolution and blows it up so that every pixel
+//    is a crisp square"
+//
+// The canvas was stretched with CSS width:100%;height:100%, so a 426-wide frame landed on an
+// 820-wide window at 1.925x. With image-rendering:pixelated that does NOT give you big pixels -
+// it gives you a mixture of two-pixel and one-pixel columns, in a pattern that crawls as the
+// camera moves. It also stretched the two axes by different amounts, so the pixels were not even
+// square. That is most of what "ours looks like a weird resolution" is.
+//
+// So the upscale is an INTEGER, worked out here and written onto the canvas in CSS pixels, with
+// the leftover left as letterbox. A 1512x900 window takes 3x and shows 1278x720 of game.
+export function scaleOf(winW, winH) {
+  return Math.max(1, Math.min(Math.floor(winW / WIDTH), Math.floor(winH / HEIGHT)))
+}
+
 export function resize(view) {
   view.gl.setSize(WIDTH, HEIGHT, false)
+  const k = scaleOf(window.innerWidth || WIDTH, window.innerHeight || HEIGHT)
+  const w = WIDTH * k, h = HEIGHT * k
+  for (const id of ['screen', 'hud']) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    el.style.width = w + 'px'
+    el.style.height = h + 'px'
+    el.style.left = Math.floor(((window.innerWidth || w) - w) / 2) + 'px'
+    el.style.top = Math.floor(((window.innerHeight || h) - h) / 2) + 'px'
+    el.style.right = 'auto'
+    el.style.bottom = 'auto'
+  }
+  return k
 }

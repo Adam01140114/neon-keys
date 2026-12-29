@@ -20,7 +20,7 @@
 // the same trick, and it is why this table can describe clothing it was never designed for.
 
 import { pick, sheet, tex } from './pixels.js'
-import { PITCH, YAW } from './view.js'
+import { PITCH, YAW, PPM } from './view.js'
 
 const T = window.THREE
 
@@ -193,7 +193,9 @@ function lookOf(fit, skin) {
 // art lands on the game's own pixel grid instead of being resampled across it. Drawing at 32 or
 // 48 and scaling down would undo the whole retro look - that is the "slap a pixel filter on it"
 // mistake he opens the video by rejecting.
-const PX = { w: 12, h: 16, metre: 7 }
+// the metre figure is the game's own scale, imported rather than typed: a sprite drawn at a
+// different number of pixels per metre than the screen uses is the blurry-sign bug again
+const PX = { w: 12, h: 16, metre: PPM }
 
 // the blank bodies. one character per cell:
 //   . nothing   o outline   k hair   h head/skin   e eyes   s shirt   a arms

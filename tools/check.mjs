@@ -1524,7 +1524,7 @@ check('every object has a black outline, drawn in one pass from depth', () => {
   // 3,500 solids is 3,500 extra draw calls a frame. This does it in ONE: render to a texture
   // keeping the depth, then a single full-screen quad blacks out the pixels whose depth
   // disagrees with their neighbours'.
-  const o = view.makeOutline(stub.THREE, 426, 240)
+  const o = view.makeOutline(stub.THREE, view.WIDTH, view.HEIGHT)
   ok(o.target.depthTexture, 'the outline pass keeps no depth - it has nothing to find edges in')
   eq(o.target.minFilter, stub.THREE.NearestFilter, 'the outline target is being filtered smooth')
 
@@ -2097,6 +2097,30 @@ check('you can see yourself behind a building', () => {
   ok(/inCar \? me\.mesh : \(foot && foot\.g\)/.test(code),
      'the silhouette follows the car but not the player on foot')
   return `GreaterDepth, no depth write, darkest paint ghosts to ${dimmest.toFixed(2)}`
+})
+
+check('every game pixel is the same square on screen', () => {
+  // "the game actually draws itself at a smaller resolution and blows it up so that EVERY PIXEL
+  // IS A CRISP SQUARE" - the thing the video opens by insisting on, and the thing ours was not
+  // doing. The canvas was stretched with CSS width:100%;height:100%, so a 426-wide frame landed
+  // on an 820-wide window at 1.925x: with image-rendering:pixelated that is not big pixels, it
+  // is a mixture of two-pixel and one-pixel columns in a pattern that crawls as the camera
+  // moves, and the two axes were stretched by different amounts so they were not even square.
+  for (const [w, h] of [[1512, 900], [1920, 1080], [820, 829], [1280, 720], [640, 480]]) {
+    const k = view.scaleOf(w, h)
+    eq(k, Math.floor(k), `a window of ${w}x${h} scales the game by ${k}, which is not a whole number`)
+    ok(k >= 1, `a window of ${w}x${h} scales the game to nothing`)
+    ok(view.WIDTH * k <= w && view.HEIGHT * k <= h,
+       `${view.WIDTH * k}x${view.HEIGHT * k} of game does not fit a ${w}x${h} window`)
+    // and the next size up genuinely would not fit, or we are letterboxing more than we need
+    ok(view.WIDTH * (k + 1) > w || view.HEIGHT * (k + 1) > h,
+       `a ${w}x${h} window could take ${k + 1}x and is only using ${k}x`)
+  }
+  // the stylesheet must not stretch it back
+  const css = codeOf('../style.css')
+  ok(!/#screen\{[^}]*width:\s*100%/.test(css.replace(/\s+/g, '')),
+     'the stylesheet still stretches the canvas to the window')
+  return `1512x900 takes ${view.scaleOf(1512, 900)}x, 1920x1080 takes ${view.scaleOf(1920, 1080)}x`
 })
 
 check('the world is drawn at the scale the reference is drawn at', () => {
@@ -2773,12 +2797,12 @@ check('every banner the game can print fits across the frame', () => {
   const over = []
   for (const [text, scale] of [...longest, ...fromSource]) {
     const w = hud.textWidth(text, scale)
-    if (w > 426 - 12) over.push(`${text} is ${w}px at scale ${scale}`)
+    if (w > view.WIDTH - 12) over.push(`${text} is ${w}px at scale ${scale}`)
     eq(hud.missingGlyphs(text).length, 0, `undrawable: ${text}`)
   }
   eq(over.length, 0, 'too wide for the frame:\n    ' + over.join('\n    '))
   const widest = Math.max(...longest.map(([t, sc]) => hud.textWidth(t, sc)))
-  return `${longest.length} written by hand and ${fromSource.length} read from main.js, widest ${widest}px of 426`
+  return `${longest.length} written by hand and ${fromSource.length} read from main.js, widest ${widest}px of ${view.WIDTH}`
 })
 
 check('you can be arrested on foot, not just in a car', () => {
@@ -4375,13 +4399,14 @@ check('a sprint route turns at the shore instead of piling up against it', () =>
 })
 
 check('the frame covers as much town as it is meant to', () => {
-  // view.js calls PPM the number that decides the whole art direction: at 5 pixels a metre a
-  // 426x240 frame is about 85 by 48 metres of town, which is the block-and-a-bit the reference
-  // frames show. Change it and everything downstream quietly moves with it - the spawn ring is
-  // sized from the frame, and traffic born outside it never drives into shot.
+  // view.js calls PPM the number that decides the whole art direction. This check used to say
+  // the frame should hold about 85 metres, which was written when the game drew 426x240 at 5
+  // pixels a metre - and it was measured off an OVERHEAD frame from his lane-editor chapter,
+  // where scale cannot be judged. His street-level frames hold about SIXTY. The two checks
+  // disagreed for a day; this is the one that was wrong.
   const across = view.WIDTH / view.PPM
   const down = view.HEIGHT / view.PPM
-  ok(across > 60 && across < 120, `the frame is ${across.toFixed(0)} m across - the reference sits around 85`)
+  ok(across > 50 && across < 70, `the frame is ${across.toFixed(0)} m across - his street-level frames hold about 60`)
   ok(down > 30 && down < 70, `the frame is ${down.toFixed(0)} m deep - the reference sits around 48`)
   // and the traffic ring has to start outside that frame but not miles outside it
   const half = Math.hypot(across, down) / 2
@@ -4741,7 +4766,7 @@ check('the HUD draws what the game is actually doing', () => {
   const poor = draw({ money: 9 })
   const rich = draw({ money: 9999999 })
   eq(offScale(rich).length, 0, `${offScale(rich).length} HUD pixels are drawn at a coordinate that is not a number`)
-  ok(rightmost(rich) <= 426, `the money readout reaches x=${rightmost(rich)} on a 426 pixel frame`)
+  ok(rightmost(rich) <= view.WIDTH, `the money readout reaches x=${rightmost(rich)} on a ${view.WIDTH} pixel frame`)
   ok(marks(rich) > marks(poor), `$9,999,999 drew ${marks(rich)} marks and $9 drew ${marks(poor)}`)
 
   // the speed readout answers to the speed
