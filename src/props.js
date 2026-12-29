@@ -264,7 +264,7 @@ const TURNING = ['#b8642c', '#a8532b', '#c2853a']
 // the picture at S>.45 and V>.35 against our .165. A canopy is the biggest single-coloured thing
 // at street level, so a red one is worth more vivid area than every sign in the district.
 // Sampled off his t=1042, where one reads #db442c.
-const BLOOM = ['#d8452c', '#c73a52', '#e0613a']
+export const BLOOM = ['#d8452c', '#c73a52', '#e0613a']
 // TREES ARE SPRITES, not models. The video: "I also knew I needed trees. And instead of making
 // them 3D models, I decided to take advantage of the camera and set them up like the characters -
 // 2D sprites that face the camera."
@@ -353,6 +353,12 @@ function tree(n) {
   g.add(m)
   shadow(g, h * .34, h * .34, h)
   g.userData.prop = 'tree'   // so the town's mix of street furniture can be counted, not assumed
+  // WHICH PALETTE THIS ONE CAME OUT OF, hung on the tree rather than worked out again. The
+  // colour is baked into a canvas texture, and a check running headless has no texels to read -
+  // so without this the only thing a check could ask is whether the SOURCE still mentions BLOOM,
+  // which is asking the rule instead of the result. Three mutations survived a sweep on exactly
+  // that: no tree in flower, thin canopies and half-empty kerbs all passed unnoticed.
+  g.userData.leaf = col
   return g
 }
 

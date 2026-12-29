@@ -3499,6 +3499,38 @@ check('the streets are furnished, not just lit', () => {
   // So the budget moved to where the measurement put it, and the thing that actually matters -
   // that they are opaque - is asserted in the silhouette check, where it belongs, because a
   // blended sprite also cannot be seen through.
+  // WHAT IS ACTUALLY PLANTED, asked of the built town rather than of the mix that chose it.
+  // Three mutations walked through a whole sweep here: no tree in flower, canopies cut to half
+  // their width and kerbs back to three slots a side all passed, because the only things being
+  // counted were totals and the only thing being read was the source.
+  const leaves = []
+  s.traverse(o => { if (o.userData && o.userData.leaf) leaves.push(o.userData.leaf) })
+  const inFlower = leaves.filter(h => propsMod.BLOOM.includes(h)).length
+  ok(inFlower > leaves.length * .04,
+     `${inFlower} of ${leaves.length} trees are in flower - his frames carry them and a town `
+     + 'with none is short the most saturated thing at street level')
+
+  // THE CANOPY SPREAD, off the built quad. A tree is one mesh whatever its size, so its width is
+  // the only free foliage in the game, and a thin one is a stick.
+  const spreads = []
+  s.traverse(o => { if (o.userData && o.userData.leaf) o.traverse(m => {
+    if (m.isMesh && m.geometry && m.geometry.parameters && m.geometry.parameters.height > 1)
+      spreads.push(m.geometry.parameters.width / m.geometry.parameters.height) }) })
+  const thin = spreads.filter(r => r < .8).length
+  eq(thin, 0, `${thin} of ${spreads.length} canopies are under .8 as wide as they are tall`)
+
+  // AND THE KERBS CARRY SOMETHING. A count cannot tell you where a thing is - the fences taught
+  // that - so this asks how many props stand in the PAVEMENT BAND either side of a road centre,
+  // which is the strip a driver actually sees.
+  const onKerb = []
+  s.traverse(o => { if (!o.userData || !o.userData.prop) return
+    const dx = Math.abs(o.position.x - world.nearRoadX(o.position.x))
+    const dz = Math.abs(o.position.z - world.nearRoadZ(o.position.z))
+    const band = v => v > world.TOWN.road / 2 - .2 && v < world.TOWN.road / 2 + world.TOWN.pave + 1.2
+    if (band(dx) || band(dz)) onKerb.push(o.userData.prop) })
+  ok(onKerb.length > 900, `only ${onKerb.length} props stand on a kerb in the whole town - the `
+     + 'streets are bare whatever the totals say')
+
   const quads = (n.tree || 0) + (n.palm || 0)
   ok(quads < 1800, `${quads} alphaTest quads in the town, over a budget set at 0.39 ms measured `
      + 'for 1,003 of them - re-time it in the game before raising this again')
