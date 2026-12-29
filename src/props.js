@@ -16,7 +16,7 @@
 import { mix, pick, PAL, sheet, tex, solid } from './pixels.js'
 import { drawTextTo } from './hud.js'
 import { TOWN, onRoad } from './world.js'
-import { PITCH, YAW, PPM } from './view.js'
+import { PITCH, YAW, PPM, LIGHT } from './view.js'
 
 const T = window.THREE
 
@@ -29,7 +29,19 @@ const T = window.THREE
 // INVERTED, so every shadow on the island lay on the same side as the light rather than opposite
 // it. It looked plausible in an isometric view, which is why it stood - nothing compared the two
 // numbers until a mutation that flipped the whole vector survived and sent me looking.
-export const SUN = { x: .82, z: -.57, long: 2.35 }
+// AND THE LENGTH WAS NEVER MEASURED EITHER. It was 2.35 - a thing of height 1 throwing a
+// shadow 2.35 along the ground, which is a sun 23 degrees above the horizon. The light in
+// view.js is at (-.5, 1, .35): its horizontal part is .61 against a vertical of 1, so the sun
+// that SHADES the buildings is 58 degrees up and the shadows they CAST were drawn for a
+// different time of day, nearly four times too long.
+//
+// It cost 29.8% of every frame. A shadow on tarmac is the darkest thing in the picture, and a
+// third of the screen being the darkest thing in it is what put a fifth of our pixels below
+// value .34 where his frames keep 7%. The strength was never the problem - his shadows drop a
+// surface by 44.7 levels and ours by 44.4, which is the same shadow - there was simply four
+// times too much of it.
+const flat = Math.hypot(LIGHT.x, LIGHT.z)
+export const SUN = { x: -LIGHT.x / flat, z: -LIGHT.z / flat, long: flat / LIGHT.y }
 
 // EXPORTED because the day-night cycle fades every cast shadow in the world by setting the
 // opacity on this ONE object. A shadow needs a sun; at midnight there is nothing to cast one.

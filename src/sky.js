@@ -23,17 +23,38 @@
 const T = window.THREE
 
 // A key frame per part of the day. Hours are game hours; the cycle interpolates between them.
+//
+// THE DAY SUN CAME DOWN BY A QUARTER, because the old one was off the top of the range. A lit
+// wall got ambient .85 plus sun .58 through the ramp's lit band - a gain of 1.295 on red - and
+// a wall is #cbc6bd, so red came out at 263 and the screen gave back 255. Twelve to seventeen
+// per cent of every frame had a channel pinned, 6-13% of it at exactly 255, and all of it was
+// wall and pavement. A clipped pixel carries no colour and no shading, so the brightest sixth
+// of the picture was flat white-cream with the detail cut off it - which is most of why this
+// looked washed out beside the reference while the shapes underneath were right.
+//
+// .45 was not picked for taste. It is where three surfaces land on his at once, measured off
+// his frames at 480x270: a lit wall #eeddbd against his #eeddbb, the same wall shaded #b6a992
+// against his #bbaa99, grass #6f9a45 against his #779944. The lit-to-shaded ratio comes out
+// .76 where his is .785, so the form on a wall is his as well, not just the colour.
 const KEYS = [
   { h: 0,  sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .1 },
   { h: 5,  sun: [0x2a3356, .10], amb: [0x4760a4, .76], sea: 0x252b43, shade: .16 },
-  { h: 7,  sun: [0xffbb7a, .45], amb: [0xcbbfae, .70], sea: 0x2b7083, shade: .44 },
-  { h: 12, sun: [0xfff1cf, .58], amb: [0xe0d6c4, .85], sea: 0x289099, shade: .52 },
-  { h: 17, sun: [0xffd49a, .52], amb: [0xdccdb6, .78], sea: 0x2b8995, shade: .6 },
-  { h: 19, sun: [0xff9a5c, .34], amb: [0xa89aa0, .60], sea: 0x3b6579, shade: .4 },
+  { h: 7,  sun: [0xffbb7a, .35], amb: [0xcbbfae, .70], sea: 0x2b7083, shade: .44 },
+  { h: 12, sun: [0xfff1cf, .45], amb: [0xe0d6c4, .85], sea: 0x289099, shade: .52 },
+  { h: 17, sun: [0xffd49a, .40], amb: [0xdccdb6, .78], sea: 0x2b8995, shade: .6 },
+  { h: 19, sun: [0xff9a5c, .26], amb: [0xa89aa0, .60], sea: 0x3b6579, shade: .4 },
   { h: 20.5, sun: [0x6a4b7a, .14], amb: [0x5468b4, .76], sea: 0x293e52, shade: .18 },
   { h: 22, sun: [0x1c2648, .06], amb: [0x435ca2, .74], sea: 0x201d33, shade: .1 },
   { h: 24, sun: [0x16203c, .05], amb: [0x3f58a0, .74], sea: 0x1e172b, shade: .1 },
 ]
+
+// DUSK IS A FRACTION OF THE SUN, NOT A NUMBER. Both thresholds below used to be absolute sun
+// powers - .30 for "the world is dark", .45 for "the lamps come on" - which is a number owned by
+// the table above typed out somewhere else. Lowering the day sun to stop the walls clipping moved
+// noon under the old .30 and turned the street lamps on at nine in the morning, and the check
+// that caught it had to be read twice before it was obvious why. They are fractions of the
+// table's own brightest hour now, so the table can move and dusk stays where it is.
+const PEAK = Math.max(...KEYS.map(k => k.sun[1]))
 
 const lerp = (a, b, t) => a + (b - a) * t
 function mixHex(a, b, t) {
@@ -56,7 +77,7 @@ export function skyAt(hour) {
     // HOW DARK IS IT, as one number other systems can ask. Headlights, the light bar's reach and
     // the lit windows all want the same answer, and three systems each deciding for themselves
     // when night starts is three systems that disagree at dusk.
-    night: Math.max(0, Math.min(1, (0.30 - lerp(a.sun[1], b.sun[1], t)) / 0.26)),
+    night: Math.max(0, Math.min(1, (PEAK * .517 - lerp(a.sun[1], b.sun[1], t)) / (PEAK * .448))),
     // AND WHEN THE LIGHTS GO ON, which is a different question and needs its own number. `night`
     // is about how dark the WORLD is and is still 0 at seven in the evening; a street lamp and a
     // pair of headlights come on well before that, because the sun has been dropping for hours.
@@ -64,7 +85,7 @@ export function skyAt(hour) {
     // This started life as a constant inside props.js and lasted one commit before it became the
     // second definition of dusk in the codebase - which is precisely what the paragraph above
     // warns about. Both now live here, next to each other, where the disagreement is visible.
-    lit: Math.max(0, Math.min(1, (0.45 - lerp(a.sun[1], b.sun[1], t)) / 0.30)),
+    lit: Math.max(0, Math.min(1, (PEAK * .776 - lerp(a.sun[1], b.sun[1], t)) / (PEAK * .517))),
   }
 }
 

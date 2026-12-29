@@ -37,6 +37,13 @@ const T = window.THREE
 //
 // Robert: "its like this one is a werid resolution or smthn, the one in the video looked a lot
 // cleaner."
+// WHERE THE SUN HANGS. One place, because two things read it and they used to disagree: this
+// file shades the buildings with it, and props.js lays every cast shadow on the ground from it.
+// The shadow length is not a number anybody gets to choose - it is how far along the ground a
+// thing of height 1 reaches, which is the light's horizontal part over its vertical part, and
+// props.js works it out from here rather than carrying its own.
+export const LIGHT = { x: -.5, y: 1, z: .35 }
+
 export const WIDTH = 480, HEIGHT = 270
 // Exported because a check reads them: these two angles ARE the art direction, and the comment at
 // the top of this file says so at length while nothing held them to it. A camera at 20 degrees is
@@ -252,7 +259,7 @@ export function makeView(canvas) {
   // a constant that has quietly drifted from its twin is a bug that has not gone off yet.
   const noon = skyAt(12)
   const sun = new T.DirectionalLight(noon.sunCol, noon.sunPow)
-  sun.position.set(-.5, 1, .35)
+  sun.position.set(LIGHT.x, LIGHT.y, LIGHT.z)
   scene.add(sun, new T.AmbientLight(noon.ambCol, noon.ambPow))
 
   return { gl, scene, cam, aim: aimAt.bind(null, cam) }

@@ -283,7 +283,9 @@ MUT = [
  ('walker shadows sink under the kerb', 'src/props.js', "  sh.position.set(SUN.x * 2.2, .34, SUN.z * 2.2)", "  sh.position.set(SUN.x * 2.2, .04, SUN.z * 2.2)"),
  ('the frame gets wider and the HUD does not', 'src/view.js', 'export const WIDTH = 480, HEIGHT = 270', 'export const WIDTH = 520, HEIGHT = 270'),
  ('the first frame is lit by a stale literal', 'src/view.js', '  const noon = skyAt(12)', '  const noon = { sunCol: 0xfff1cf, sunPow: .55, ambCol: 0xbfd4ff, ambPow: .85 }'),
- ('shadows fall towards the sun', 'src/props.js', "export const SUN = { x: .82, z: -.57, long: 2.35 }", "export const SUN = { x: -.82, z: .57, long: 2.35 }"),
+ ('shadows fall towards the sun', 'src/props.js', "export const SUN = { x: -LIGHT.x / flat, z: -LIGHT.z / flat, long: flat / LIGHT.y }", "export const SUN = { x: LIGHT.x / flat, z: LIGHT.z / flat, long: flat / LIGHT.y }"),
+ ('shadows go back to being drawn for a different sun', 'src/props.js', "export const SUN = { x: -LIGHT.x / flat, z: -LIGHT.z / flat, long: flat / LIGHT.y }", "export const SUN = { x: -LIGHT.x / flat, z: -LIGHT.z / flat, long: 2.35 }"),
+ ('the scene hangs its sun somewhere of its own again', 'src/view.js', "  sun.position.set(LIGHT.x, LIGHT.y, LIGHT.z)", "  sun.position.set(-.5, 1, .35)"),
  ('shadows all point one fixed way', 'src/props.js', '  m.rotation.z = -Math.atan2(SUN.x, SUN.z)', '  m.rotation.z = 0'),
  ('traffic forgets which side of the road', 'src/life.js', '  if (dir === 0) return [0,  LANE]       // east', '  if (dir === 0) return [0, -LANE]       // east'),
  ('every car drives down the centre line', 'src/life.js', 'const LANE = TOWN.lane / 2', 'const LANE = 0'),
@@ -428,7 +430,10 @@ MUT = [
  ('the road paint stops being lit','src/world.js', 'new T.PlaneGeometry(w, d), solid(T, { color: col })', 'new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: col })'),
  ('the markings run through junctions', 'src/world.js', 'if (hi < at || lo > to) continue', 'if (true) continue'),
  ('the shadows never lengthen', 'src/sky.js', '    shade: lerp(a.shade, b.shade, t),', '    shade: a.shade,'),
- ('lit becomes the same number as night', 'src/sky.js', '    lit: Math.max(0, Math.min(1, (0.45 - lerp(a.sun[1], b.sun[1], t)) / 0.30)),', '    lit: Math.max(0, Math.min(1, (0.30 - lerp(a.sun[1], b.sun[1], t)) / 0.26)),'),
+ ('lit becomes the same number as night', 'src/sky.js', '    lit: Math.max(0, Math.min(1, (PEAK * .776 - lerp(a.sun[1], b.sun[1], t)) / (PEAK * .517))),', '    lit: Math.max(0, Math.min(1, (PEAK * .517 - lerp(a.sun[1], b.sun[1], t)) / (PEAK * .448))),'),
+ ('the day sun goes back over the top of the range', 'src/sky.js', '{ h: 12, sun: [0xfff1cf, .45]', '{ h: 12, sun: [0xfff1cf, .58]'),
+ ('the clipping check is calibrated down to the middle band again', 'tools/check.mjs', '  const lightOf = (amb, sun) => amb + sun * top', '  const lightOf = (amb, sun) => (amb + sun) * 0.912'),
+ ('dusk is pinned to a number the sky table no longer uses', 'src/sky.js', 'const PEAK = Math.max(...KEYS.map(k => k.sun[1]))', 'const PEAK = 0.58'),
 ]
 def go(label, path, old, new=None):
     # a mutation is one (old, new) pair, or a list of them when the change needs two edits -

@@ -2123,8 +2123,16 @@ check('a shadow is the shape of the thing that casts it', () => {
     last = across
   }
   // and a taller one throws a longer one
+  // AND A TALLER ONE THROWS A LONGER ONE, BY THE SUN'S OWN SLOPE. This used to read
+  // `tall > short + 10` - a number with nothing behind it, which passed happily while the cast
+  // shadows were drawn for a sun 23 degrees up and the buildings were shaded by one 58 degrees
+  // up. Height times SUN.long is the only answer there is, and SUN.long now comes from the light
+  // view.js actually hangs, so this ties the drawn shadow to the lit scene in one line.
   const [, short] = widthOf(10, 10, 4), [, tall] = widthOf(10, 10, 20)
-  ok(tall > short + 10, `a 20 m building's shadow is ${tall.toFixed(0)} m against a 4 m one's ${short.toFixed(0)}`)
+  const grew = tall - short, slope = 16 * propsMod.SUN.long
+  ok(grew > 1, `16 m of height added ${grew.toFixed(1)} m of shadow - height has stopped counting`)
+  ok(Math.abs(grew - slope) < .5, `16 m of height added ${grew.toFixed(1)} m of shadow where the `
+     + `sun's slope says ${slope.toFixed(1)} m`)
 
   // THE COLOUR IS BLUE, NOT GREY - "the shadows are purple rather than gray because outside
   // shadows are lit by the blue sky", which is the one bit of art direction the video states
@@ -5920,9 +5928,21 @@ check('shadows fall away from the light that is actually there', () => {
   //
   // Two numbers in two files that must agree is exactly what a check is for.
   const src = codeOf('view.js')
-  const m = src.match(/sun\.position\.set\(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\)/)
+  const m = src.match(/LIGHT = \{ x: ([-\d.]+), y: ([-\d.]+), z: ([-\d.]+) \}/)
   ok(m, 'cannot find where view.js puts the sun')
-  const lx = parseFloat(m[1]), lz = parseFloat(m[3])
+  const lx = parseFloat(m[1]), ly = parseFloat(m[2]), lz = parseFloat(m[3])
+  ok(src.includes('sun.position.set(LIGHT.x, LIGHT.y, LIGHT.z)'),
+     'view.js has gone back to hanging the sun somewhere other than LIGHT, so the shadows on the '
+     + 'ground and the shading on the walls can drift apart again')
+  // AND THE LENGTH, which is the half of this nobody was checking. The direction agreed for ten
+  // steps while the LENGTH did not: shadows were laid 2.35 x height for a sun 23 degrees up
+  // while the walls were lit by one at 58, and the only visible symptom was that a third of
+  // every frame was in shadow.
+  const slope = Math.hypot(lx, lz) / ly
+  ok(Math.abs(propsMod.SUN.long - slope) < .01,
+     `shadows are drawn ${propsMod.SUN.long.toFixed(2)} x height while the light at `
+     + `(${lx}, ${ly}, ${lz}) casts them ${slope.toFixed(2)} x - the ground and the walls `
+     + 'disagree about where the sun is')
   // light travels from its position toward the origin, so the shadow runs the other way
   const wantX = -lx, wantZ = -lz
   const dot = propsMod.SUN.x * wantX + propsMod.SUN.z * wantZ
@@ -6082,26 +6102,46 @@ check('nothing blows out to pure white in daylight', () => {
   // had been cut off.
   //
   // The gain is taken from the sky table rather than guessed: at the brightest hour a lit face
-  // gets the ambient plus the sun, and whatever a surface's colour is gets multiplied by that.
-  // CALIBRATED, NOT MODELLED. ambient-plus-sun is the gain a face would get if it pointed
-  // straight at the sun, and nothing in this town does: the model says 1.33 on red where the
-  // screen says 1.21. Written uncalibrated, this check reported nineteen clipping surfaces while
-  // a pixel count of the same frame found exactly zero - a check more confident than the picture.
+  // gets the ambient plus the sun through the toon ramp's TOP BAND, and whatever a surface's
+  // colour is gets multiplied by that.
   //
-  // CAL is that ratio, read off one known pair: the road's #515061 renders #625b62, so the real
-  // gains are 1.21 / 1.14 / 1.01 against a model of 1.33 / 1.25 / 1.11. Keeping the model and
-  // scaling it means a brighter ambient still moves the answer, which a hard-coded 1.21 would not.
-  const CAL = 0.912
+  // THIS CHECK WAS CALIBRATED AGAINST THE WRONG BAND AND PASSED A TOWN THAT WAS CLIPPING.
+  // It used to scale ambient-plus-sun by CAL = 0.912, a ratio read off one known pair - "the
+  // road's #515061 renders #625b62". The road is FLAT. The sun is not overhead, so a flat face
+  // lands in the ramp's MIDDLE band, never the top one: that pair measures the middle band and
+  // the check then used it as the ceiling. It tested red at 1.21 where a sunlit WALL really gets
+  // 1.295, so it cleared 203 x 1.21 = 245 and missed 203 x 1.295 = 263.
+  //
+  // Forty surfaces were over. A frame counted 12.8% of its pixels with red pinned at exactly 255
+  // - walls and pavement, 16,600 of them - while the comment below this check said there were
+  // about a thousand and every one was a light. The lesson is the one that keeps costing a
+  // session: a constant lifted from a measurement is only as good as the thing it was measured
+  // on, and the top band is not a number to calibrate at all. It is written down in pixels.js.
+  const top = (() => {
+    const g = pixels.toonBands(stub.THREE)
+    const d = g.image.data
+    return d[d.length - 3] / 255          // the lit band, as the ramp itself spells it
+  })()
+  // ONE EXPRESSION FOR THE GAIN, so the fixture below exercises the same arithmetic the town is
+  // judged by. Written inline it could be weakened back to a calibration constant and nothing
+  // would notice, because the only thing that reads it is the loop underneath.
+  const lightOf = (amb, sun) => amb + sun * top
   const gain = ch => {
     let best = 0
     for (let h = 6; h <= 19; h += .5) {
       const s = skyMod.skyAt(h)
       const amb = ((s.ambCol >> (16 - ch * 8)) & 255) / 255 * s.ambPow
       const sun = ((s.sunCol >> (16 - ch * 8)) & 255) / 255 * s.sunPow
-      best = Math.max(best, (amb + sun) * CAL)
+      best = Math.max(best, lightOf(amb, sun))
     }
     return best
   }
+  // THE RULE, PUT THROUGH THE CASE IT MISSED. These are the numbers that were in the sky table
+  // on the day a frame came back with 12.8% of its pixels pinned: ambient .85 of #e0d6c4, sun
+  // .58 of #fff1cf, and a wall of #cbc6bd whose red is 203. A rule that cannot fail on that is
+  // not measuring anything, and the one that shipped could not - it cleared it at 245.
+  ok(203 * lightOf(.85 * 0.878, .58 * 1.0) > 255,
+     'the clipping rule has stopped catching the wall that really was clipping')
   const g = [gain(0), gain(1), gain(2)]
   const over = []
   const look = (name, hex) => {
@@ -6119,11 +6159,13 @@ check('nothing blows out to pure white in daylight', () => {
   car.PAINT.forEach(c => look('paint', c))
   eq(over.length, 0, `${over.length} surfaces clip in full sun, losing their shading: `
      + over.slice(0, 4).join('; '))
-  // WHAT THIS DELIBERATELY LEAVES ALONE. A frame still has about 1,000 clipped pixels in it and
-  // every one belongs to something that IS a light: headlights at #fff3c4, neon amber at
-  // #ffb23f, the lamp heads, the lit windows. A light at the top of the range is a light doing
-  // its job; a WALL there has lost its shading. Same boundary the unlit-overlay check draws, and
-  // the reason this check names its surfaces rather than scanning every colour in the source.
+  // WHAT THIS DELIBERATELY LEAVES ALONE. A frame still has about 1% of its pixels at the top of
+  // the range and every one belongs to something that IS a light: headlights at #fff3c4, neon
+  // amber at #ffb23f, neon pink, the lamp heads, the lit windows. A light at the top of the
+  // range is a light doing its job; a WALL there has lost its shading. Same boundary the
+  // unlit-overlay check draws, and the reason this check names its surfaces rather than scanning
+  // every colour in the source. The figure is a pixel count of a real frame, not an estimate:
+  // #ffc93f and #ff6495 together came to 0.8%, against 12.8% for the walls.
   return `gain up to ${g.map(v => v.toFixed(2)).join('/')}, nothing over 255`
 })
 
