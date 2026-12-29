@@ -2167,6 +2167,17 @@ check('a shadow is the shape of the thing that casts it', () => {
   // the buildings' shadows are in there too, not just the props'
   ok(inBatch > 2000, `${inBatch} merged shadows - the ~1,500 building ones have been dropped`)
 
+  // AND A SHADOW MADE OF NOTHING IS REFUSED, LOUDLY. The old signature was (group, r, h) and the
+  // new one is (group, w, d, h), so for one afternoon six callers passed the height where the
+  // depth goes: h undefined, every length NaN, every vertex NaN, nothing drawn and nothing
+  // thrown. A size that is not a size has to be an error, not a silent NaN.
+  let threw = false
+  try { propsMod.shadow(new stub.THREE.Group(), 2, undefined, 3) } catch (e) { threw = true }
+  ok(threw, 'shadow() accepts an undefined depth and builds NaN geometry out of it')
+  threw = false
+  try { propsMod.shadow(new stub.THREE.Group(), 2, 2, undefined) } catch (e) { threw = true }
+  ok(threw, 'shadow() accepts an undefined height and builds NaN geometry out of it')
+
   return `16x7 throws ${aw.toFixed(0)}x${al.toFixed(0)}, turned ${bw.toFixed(0)}x${bl.toFixed(0)}, ${inBatch} merged`
 })
 
