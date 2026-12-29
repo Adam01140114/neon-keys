@@ -308,8 +308,17 @@ function tree(n) {
   const h = 5.2 + (n % 4) * .9
   const col = (n >>> 6) % 5 === 0 ? pick(TURNING, n >>> 9) : pick(LEAF, n >>> 9)
   const wide = h * .78
+// CUT OUT, NOT BLENDED. These used to say `transparent: true` alongside the alphaTest, and the
+// two mean different things: alphaTest throws a texel away, `transparent` moves the whole mesh
+// into the blended queue, which is sorted back to front every frame and DRAWN AFTER EVERYTHING
+// OPAQUE. Nothing about this art needs blending - every texel is fully on or fully off.
+//
+// It cost the effect Robert asked for by name. The see-through silhouette is opaque and tests
+// against the depth already written; trees and people were blended, so they had not been drawn
+// when the silhouette ran and it could not see them. "You can see your car when it's being
+// blocked by a building/tree" worked behind buildings and never once behind a tree.
   const m = new T.Mesh(new T.PlaneGeometry(wide, h),
-    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: true,
+    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: false,
                               alphaTest: .5, side: T.DoubleSide }))
   // THE FIXED ROTATION THAT FACES THE CAMERA. Yaw to turn it to the camera's heading, then tilt
   // back by whatever is left of a right angle after the pitch, so the quad is square-on to the

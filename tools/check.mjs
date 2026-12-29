@@ -2121,6 +2121,22 @@ check('you can see yourself behind a building', () => {
   ok(spriteMat.map, 'a sprite ghosts to a solid rectangle - the cutout has been thrown away')
   ok(spriteMat.alphaTest > 0, 'the ghost of a sprite keeps no alpha test, so it is a rectangle again')
 
+  // AND THE THINGS IT HAS TO SEE THROUGH MUST BE DRAWN BEFORE IT. The silhouette is opaque and
+  // tests against the depth already written. A mesh marked `transparent` is held back into the
+  // blended queue and drawn after everything opaque, so at silhouette time it has not been drawn
+  // and cannot be in front of anything. Trees and people were marked that way, which is why the
+  // effect worked behind a building and never once behind a tree - the half of Robert's sentence
+  // that was never tested. Nothing in this art needs blending: every texel is on or off.
+  const cutouts = []
+  const tscene = new stub.THREE.Scene()
+  world.buildWorld(tscene)
+  tscene.traverse(o => { if (o.isMesh && o.material && o.material.alphaTest > 0) cutouts.push(o.material) })
+  cutouts.push(peopleMod.buildPerson(12345).children[0].material)
+  ok(cutouts.length > 50, `only ${cutouts.length} cut-out sprites in the whole town`)
+  const blended = cutouts.filter(m => m.transparent)
+  eq(blended.length, 0, `${blended.length} cut-out sprites of ${cutouts.length} are in the blended `
+     + 'queue, so they are drawn after the silhouette and cannot be seen through')
+
   // and the game actually moves it onto the player every frame, car or on foot
   const code = codeOf('main.js')
   ok(/ghost\.position\.copy/.test(code), 'the silhouette is built and never moved onto the player')

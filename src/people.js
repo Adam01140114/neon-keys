@@ -286,8 +286,11 @@ export function buildPerson(n) {
 
 function buildFrom(fit, skin, n) {
   const w = PX.w / PX.metre, h = PX.h / PX.metre
+  // cut out rather than blended - see the note on the tree sprite in props.js for what the
+  // difference costs: a blended sprite is drawn after the see-through silhouette and so cannot
+  // be seen through
   const m = new T.Mesh(new T.PlaneGeometry(w, h),
-    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: true,
+    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: false,
                               alphaTest: .5, side: T.DoubleSide }))
   m.rotation.y = YAW
   m.rotation.x = -(Math.PI / 2 - PITCH)

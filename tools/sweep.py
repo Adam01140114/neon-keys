@@ -283,6 +283,8 @@ MUT = [
  ('walker shadows sink under the kerb', 'src/props.js', "  sh.position.set(SUN.x * 2.2, .34, SUN.z * 2.2)", "  sh.position.set(SUN.x * 2.2, .04, SUN.z * 2.2)"),
  ('the frame gets wider and the HUD does not', 'src/view.js', 'export const WIDTH = 480, HEIGHT = 270', 'export const WIDTH = 520, HEIGHT = 270'),
  ('the first frame is lit by a stale literal', 'src/view.js', '  const noon = skyAt(12)', '  const noon = { sunCol: 0xfff1cf, sunPow: .55, ambCol: 0xbfd4ff, ambPow: .85 }'),
+ ('a tree goes back into the blended queue', 'src/props.js', "    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: false,", "    new T.MeshBasicMaterial({ map: treeTexture(col, (n >>> 11) & 15), transparent: true,"),
+ ('a person goes back into the blended queue', 'src/people.js', "    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: false,", "    new T.MeshBasicMaterial({ map: textureFor(fit, skin), transparent: true,"),
  ('the silhouette goes back to being drawn last', 'src/view.js', "export const PASS = { ghost: 500, worn: 600 }", "export const PASS = { ghost: 900, worn: 0 }"),
  ('the worn thing stops being drawn after its own ghost', 'src/main.js', "  drawInPass(mesh, PASS.worn)", "  drawInPass(mesh, 0)"),
  ('a sprite ghosts to a rectangle again', 'src/view.js', "    if (!src || !src.map) return plain", "    if (true) return plain"),
